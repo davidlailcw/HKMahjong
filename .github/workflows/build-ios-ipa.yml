@@ -1,0 +1,99 @@
+name: Build iOS IPA (HKMahjong)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: 'iOS Bundle Identifier (default works with Sideloadly / AltStore)'
+        required: false
+        default: 'com.hkmahjong.ios'
+      enable_game_center:
+        description: 'Include Game Center entitlement (requires Paid Apple Developer account; keep OFF for Free Apple ID)'
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  build-ios-ipa:
+    name: Test Engine & Build iOS .ipa
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode & Swift versions
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Run HKMahjongEngine unit tests (香港麻雀總例)
+        working-directory: Packages/HKMahjongEngine
+        run: swift test --parallel
+
+      - name: Install XcodeGen & generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate --spec project.yml
+
+      - name: Build unsigned Release iOS .app
+        env:
+          BUNDLE_ID: ${{ github.event.inputs.bundle_id || 'com.hkmahjong.ios' }}
+          ENABLE_GC: ${{ github.event.inputs.enable_game_center || 'false' }}
+        run: |
+          ENTITLEMENTS_ARG=""
+          if [ "$ENABLE_GC" = "true" ]; then
+            ENTITLEMENTS_ARG="CODE_SIGN_ENTITLEMENTS=HKMahjongApp/HKMahjong.entitlements"
+          else
+            ENTITLEMENTS_ARG="CODE_SIGN_ENTITLEMENTS="
+          fi
+
+          xcodebuild \
+            -project HKMahjong.xcodeproj \
+            -scheme HKMahjong \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            $ENTITLEMENTS_ARG \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package HKMahjong-iOS.ipa & verify permissions
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/HKMahjong.app"
+          test -d "$APP_PATH" || (echo "ERROR: HKMahjong.app not found!" && exit 1)
+
+          # Verify Info.plist contains Bluetooth / Local Network / Bonjour keys for airplane P2P
+          /usr/libexec/PlistBuddy -c "Print :NSBluetoothAlwaysUsageDescription" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :NSLocalNetworkUsageDescription" "$APP_PATH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :NSBonjourServices:0" "$APP_PATH/Info.plist"
+
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -r -y ../HKMahjong-iOS.ipa Payload
+          ls -lh ../HKMahjong-iOS.ipa
+
+      - name: Upload HKMahjong-iOS.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HKMahjong-iOS-IPA
+          path: build/HKMahjong-iOS.ipa
+          retention-days: 30
+
+      - name: Attach .ipa to GitHub Release (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/HKMahjong-iOS.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

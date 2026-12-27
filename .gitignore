@@ -1,0 +1,14 @@
+# Xcode & SwiftPM
+.DS_Store
+build/
+DerivedData/
+*.xcarchive
+*.ipa
+*.xcuserstate
+xcuserdata/
+.swiftpm/
+Packages/HKMahjongEngine/.build/
+
+# Node.js Server
+Server/node_modules/
+Server/dist/

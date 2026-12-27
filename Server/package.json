@@ -1,0 +1,21 @@
+{
+  "name": "hkmahjong-server",
+  "version": "1.0.0",
+  "description": "Online multiplayer room & targeted-relay WebSocket server for HKMahjong iOS",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "tsx watch src/server.ts",
+    "test": "tsc && node --test dist/server.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

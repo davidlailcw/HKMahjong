@@ -176,14 +176,14 @@ final class HKMahjongEngineTests: XCTestCase {
         let res9 = ScoringEngine.evaluate(concealedTiles: hand, exposedMelds: [], flowers: [], context: nineWaitDiscard)
         XCTAssertTrue(res9?.fanItems.contains(where: { $0.type == .nineGates }) ?? false)
 
-        // 食出銃 on 2萬 (removing 2萬 leaves 1113455678999, NOT 叫九扉!) -> NOT 九子連環 (falls back to 清一色 7 + 門清 1 + 平糊 1 = 9番)
+        // 食出銃 on 2萬 (removing 2萬 leaves 1113455678999, NOT 叫九扉!) -> NOT 九子連環 (falls back to 清一色 7 + 門前清 1 = 8番, since 111 & 999 are triplets)
         let nonNineWaitDiscard = WinContext(
             winnerSeat: 0, seatWind: .east, prevailingWind: .east,
             isSelfDraw: false, winningTile: .suit(.wan, 2), discarderSeat: 1, ruleConfig: .hkmaNoFlowers
         )
         let resNon9 = ScoringEngine.evaluate(concealedTiles: hand, exposedMelds: [], flowers: [], context: nonNineWaitDiscard)
         XCTAssertFalse(resNon9?.fanItems.contains(where: { $0.type == .nineGates }) ?? true)
-        XCTAssertEqual(resNon9?.cappedFan, 9)
+        XCTAssertEqual(resNon9?.cappedFan, 8)
     }
 
     func testThirteenOrphans() {

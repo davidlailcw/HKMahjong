@@ -420,7 +420,7 @@ public final class GameEngine {
             guard seat == activeSeat else { return false }
             return handlePlayerTurnAction(action, seat: seat, justCalledMeld: justCalledMeld)
 
-        case let .awaitingClaims(discarderSeat, tile, eligibleSeats, var responses):
+        case .awaitingClaims(let discarderSeat, let tile, let eligibleSeats, var responses):
             guard eligibleSeats.contains(seat), responses[seat] == nil else { return false }
             guard isClaimActionLegal(action, seat: seat, discarderSeat: discarderSeat, tile: tile) else {
                 return false
@@ -450,7 +450,7 @@ public final class GameEngine {
             )
             return true
 
-        case let .awaitingRobKong(kongerSeat, tile, isConcealedKong, eligibleSeats, var responses):
+        case .awaitingRobKong(let kongerSeat, let tile, let isConcealedKong, let eligibleSeats, var responses):
             guard eligibleSeats.contains(seat), responses[seat] == nil else { return false }
             guard action == .claimWin || action == .pass else { return false }
             responses[seat] = action

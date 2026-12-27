@@ -1,8 +1,9 @@
-const CACHE_NAME = 'hkmahjong-pwa-v2';
+const CACHE_NAME = 'hkmahjong-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './assets/tiles_sprite.webp',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -22,7 +23,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Network-first for HTML so updates appear immediately when online, with instant offline fallback in Airplane Mode!
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const isDoc = event.request.mode === 'navigate' || event.request.destination === 'document';

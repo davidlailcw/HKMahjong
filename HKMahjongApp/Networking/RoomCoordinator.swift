@@ -591,7 +591,7 @@ public final class RoomCoordinator: ObservableObject {
                     self.scheduleGraceTakeover(forSeat: seat, peerId: peerId)
                 } else {
                     self.seatByPeerId.removeValue(forKey: peerId)
-                    self.roomSnapshot.seats[seat] = LobbySeat.empty(seat: seat)
+                    self.roomSnapshot.seats[seat] = self.defaultAISeat(seat: seat)
                     self.broadcastLobbySnapshot()
                 }
             }
@@ -694,10 +694,26 @@ public final class RoomCoordinator: ObservableObject {
         }
     }
 
+    private func defaultAISeat(seat: Int) -> LobbySeat {
+        let botNames = ["電腦・阿東", "電腦・陳生", "電腦・芳姐", "電腦・發哥"]
+        return LobbySeat(
+            seat: seat,
+            peerId: nil,
+            name: botNames[seat % botNames.count],
+            originalHumanName: nil,
+            isHost: false,
+            isAI: true,
+            isTemporarilyAITakeover: false,
+            isReady: true,
+            isConnected: true
+        )
+    }
+
     private func initHostLobby(code: String, mode: MultiplayerMode, localPeerId: String) {
         seatByPeerId = [localPeerId: 0]
         localSeat = 0
-        var seats = (0..<4).map { LobbySeat.empty(seat: $0) }
+        // Default 3 AI bots in seats 1..3; joining humans automatically kick an AI seat!
+        var seats = (0..<4).map { defaultAISeat(seat: $0) }
         seats[0] = LobbySeat(
             seat: 0,
             peerId: localPeerId,
@@ -717,7 +733,7 @@ public final class RoomCoordinator: ObservableObject {
         )
     }
 
-    /// Assigns a new seat in lobby OR seamlessly reclaims a disconnected human's exact seat mid-match!
+    /// Assigns a new seat in lobby (automatically kicking an AI seat!) OR seamlessly reclaims a disconnected human's exact seat mid-match!
     private func assignOrReclaimRemotePeer(peerId: String, displayName: String) {
         if let existingSeat = seatByPeerId[peerId] {
             graceTasksBySeat[existingSeat]?.cancel()
@@ -746,12 +762,13 @@ public final class RoomCoordinator: ObservableObject {
 
         // Reject new peers once match has started
         guard !roomSnapshot.isMatchStarted else { return }
-        guard let openIdx = roomSnapshot.seats.firstIndex(where: { !$0.isConnected && !$0.isHost }) else {
+        // Find an empty seat OR automatically kick an AI bot seat for the joining human player
+        guard let targetIdx = roomSnapshot.seats.firstIndex(where: { !$0.isHost && ($0.isAI || !$0.isConnected) }) else {
             return
         }
-        seatByPeerId[peerId] = openIdx
-        roomSnapshot.seats[openIdx] = LobbySeat(
-            seat: openIdx,
+        seatByPeerId[peerId] = targetIdx
+        roomSnapshot.seats[targetIdx] = LobbySeat(
+            seat: targetIdx,
             peerId: peerId,
             name: displayName,
             originalHumanName: displayName,

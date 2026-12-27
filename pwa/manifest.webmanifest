@@ -1,0 +1,26 @@
+{
+  "name": "港式麻雀 — 香港麻雀總例",
+  "short_name": "港式麻雀",
+  "description": "依香港麻雀協會《香港麻雀總例》打造的離線港式麻雀（三番起糊・十番例牌・100/底半辣上）",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#062c20",
+  "theme_color": "#062c20",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

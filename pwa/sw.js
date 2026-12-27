@@ -1,9 +1,10 @@
-const CACHE_NAME = 'hkmahjong-pwa-v3';
+const CACHE_NAME = 'hkmahjong-pwa-v4';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/tiles_sprite.webp',
+  './assets/tiles.js',
+  './assets/fantable.js',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',

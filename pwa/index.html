@@ -4,17 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="港式麻雀" />
-  <meta name="theme-color" content="#143a0c" />
+  <meta name="theme-color" content="#0d2807" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <title>港式麻雀 — 麻將群組經典版</title>
   <style>
     :root {
-      --sw: 100vw;
-      --sh: 100dvh;
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+      --sw: calc(100vw - var(--sal) - var(--sar));
+      --sh: calc(100dvh - var(--sat) - var(--sab));
       --felt-hi: #225c15;
       --felt-mid: #17420d;
       --felt-lo: #0d2807;
@@ -52,28 +56,31 @@
       -webkit-text-size-adjust: 100%;
     }
 
-    /* ========== STRICT FORCED LANDSCAPE STAGE (NO PORTRAIT MODE!) ========== */
+    /* ========== STRICT FORCED LANDSCAPE STAGE INSIDE SAFE AREA (NEVER BLOCKED BY STATUS BAR!) ========== */
     #app-stage {
       position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100dvh;
+      top: var(--sat);
+      left: var(--sal);
+      width: var(--sw);
+      height: var(--sh);
       overflow: hidden;
       background: #143a0c;
     }
     @media (orientation: portrait) {
       :root {
-        --sw: 100dvh;
-        --sh: 100vw;
+        /* Safe buffer keeps rotated landscape UI completely clear of iPhone Dynamic Island, status bar blur & home indicator */
+        --sw: calc(100dvh - var(--sat) - var(--sab) - 16px);
+        --sh: calc(100vw - var(--sal) - var(--sar) - 4px);
       }
       #app-stage {
         inset: auto;
-        top: 50%;
-        left: 50%;
-        width: 100dvh;
-        height: 100vw;
+        left: calc(var(--sal) + 2px + var(--sh) / 2);
+        top: calc(var(--sat) + 10px + var(--sw) / 2);
+        width: var(--sw);
+        height: var(--sh);
         transform: translate(-50%, -50%) rotate(90deg);
         transform-origin: center center;
+        border-radius: 10px;
       }
     }
 
@@ -165,10 +172,10 @@
     .tile.lg  { width: 42px; height: 57px; border-radius: 6px; box-shadow: 0 3.5px 0 var(--tile-edge), 0 4.5px 7px rgba(0,0,0,0.48); cursor: default; }
     .tile.xl  { width: 78px; height: 106px; border-radius: 9px; box-shadow: 0 6px 0 var(--tile-edge), 0 8px 0 var(--tile-edge-dark), 0 14px 28px rgba(0,0,0,0.68); cursor: default; }
 
-    /* Player Hand Tiles (Landscape-only giant crisp row!) */
+    /* Player Hand Tiles: strictly fit 14 tiles + drawn gap inside usable safe width on every iPhone! */
     .tile.hand {
-      width: min(calc((var(--sw) - 44px) / 14.4), calc(var(--sh) * 0.235 / 1.36), 56px);
-      height: min(calc((var(--sw) - 44px) / 14.4 * 1.36), calc(var(--sh) * 0.235), 76px);
+      width: min(calc((var(--sw) - 56px) / 14.35), calc(var(--sh) * 0.22 / 1.36), 54px);
+      height: min(calc((var(--sw) - 56px) / 14.35 * 1.36), calc(var(--sh) * 0.22), 73px);
       border-radius: 6px;
       box-shadow:
         inset 0 2px 0 rgba(255,255,255,0.98),
@@ -524,24 +531,29 @@
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
 
-    /* ========== CENTER POP-UP -> FLY-BACK FX STAGE (INSIDE #app-stage!) ========== */
+    /* ========== SOFT SILKY CENTER POP-UP -> GLIDE-BACK FX STAGE ========== */
     #fx-stage { position: absolute; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
     .fx-actor {
       position: absolute; left: 50%; top: 44%;
-      transform: translate(-50%, -50%) scale(0.35); opacity: 0;
-      display: flex; flex-direction: column; align-items: center; gap: 6px; will-change: transform, opacity;
+      transform: translate(-50%, calc(-50% + 10px)) scale(0.76);
+      opacity: 0;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
     }
-    .fx-actor.pop { transform: translate(-50%, -50%) scale(1.12); opacity: 1; transition: transform 185ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 130ms ease-out; }
-    .fx-actor.hold { transform: translate(-50%, -50%) scale(1.0); opacity: 1; transition: transform 110ms ease; }
+    .fx-actor.pop {
+      transform: translate(-50%, -50%) scale(1.0);
+      opacity: 1;
+    }
     .fx-label {
-      padding: 3px 13px; border-radius: 999px; background: rgba(0,0,0,0.82); border: 1.5px solid var(--gold);
-      color: #fde68a; font-size: 13px; font-weight: 900; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.55);
+      padding: 3px 14px; border-radius: 999px; background: rgba(10, 26, 8, 0.84); border: 1px solid rgba(245,197,66,0.72);
+      color: #fde68a; font-size: 12.5px; font-weight: 800; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.42);
     }
     .fx-action-badge {
       padding: 9px 26px; border-radius: 999px;
       font-family: "Songti TC","STSong","Noto Serif CJK HK","Noto Serif TC",serif;
       font-size: 30px; font-weight: 900; letter-spacing: 3px; color: #fff;
-      border: 2.5px solid #fde68a; box-shadow: 0 10px 28px rgba(0,0,0,0.68), 0 0 22px rgba(245,197,66,0.6); white-space: nowrap;
+      border: 2px solid rgba(253, 230, 138, 0.88); box-shadow: 0 10px 26px rgba(0,0,0,0.55), 0 0 22px rgba(245,197,66,0.42); white-space: nowrap;
     }
     .fx-action-badge.pong { background: linear-gradient(180deg, #22c55e, #15803d); }
     .fx-action-badge.chow { background: linear-gradient(180deg, #3b82f6, #1d4ed8); }
@@ -784,6 +796,14 @@
               <option value="4" selected>四圈（16 局）</option>
             </select>
           </div>
+          <div class="lobby-opt">
+            <span style="white-space:nowrap;">彈出時間</span>
+            <select id="opt-popup-speed" class="sel">
+              <option value="short">短</option>
+              <option value="medium" selected>中（柔和）</option>
+              <option value="long">長（慢賞）</option>
+            </select>
+          </div>
           <label class="lobby-opt">
             <span>花牌（144張）</span>
             <input id="opt-flowers" type="checkbox" checked />
@@ -988,6 +1008,14 @@
             <option value="8">8 番</option><option value="10">10 番</option><option value="13">13 番</option>
           </select>
         </div>
+        <div class="lobby-opt" style="grid-column:1 / 3;">
+          <span>出牌／鳴牌彈出時間</span>
+          <select id="set-popup-speed" class="sel">
+            <option value="short">短（快節奏）</option>
+            <option value="medium" selected>中（柔和標準）</option>
+            <option value="long">長（慢賞清晰）</option>
+          </select>
+        </div>
         <label class="lobby-opt">
           <span>叫糊提示</span>
           <input id="set-hints" type="checkbox" checked />
@@ -1114,21 +1142,40 @@ function showToast(msg) {
 }
 
 // ============================================================
-// 3. CENTER POP-UP -> FLY-TO-SEAT FX (HANDLES ROTATED LANDSCAPE STAGE!)
+// 3. SOFT SILKY CENTER POP-UP -> GLIDE-BACK FX (SHORT / MEDIUM / LONG)
 // ============================================================
-function launchCenterToTargetFX({ targetElId, contentHTML, holdMs = 340, flyMs = 260 }) {
+const POPUP_PRESETS = {
+  short:  { inMs: 260, holdDiscard: 460,  holdAction: 580,  flyMs: 380, aiDelay: 1050 },
+  medium: { inMs: 360, holdDiscard: 840,  holdAction: 1000, flyMs: 500, aiDelay: 1520 },
+  long:   { inMs: 440, holdDiscard: 1360, holdAction: 1560, flyMs: 600, aiDelay: 2100 },
+};
+function getPopupPreset() {
+  const key = (typeof state !== 'undefined' && state.config && POPUP_PRESETS[state.config.popupSpeed])
+    ? state.config.popupSpeed : 'medium';
+  return POPUP_PRESETS[key];
+}
+
+function launchCenterToTargetFX({ targetElId, contentHTML, isAction = false }) {
   try {
     const stage = document.getElementById('fx-stage');
     if (!stage || typeof document.createElement !== 'function') return;
 
+    const p = getPopupPreset();
+    const holdMs = isAction ? p.holdAction : p.holdDiscard;
+    const inMs = p.inMs;
+    const flyMs = p.flyMs;
+
     const actor = document.createElement('div');
     actor.className = 'fx-actor';
+    actor.style.transition = `transform ${inMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${Math.round(inMs * 0.85)}ms ease-out`;
     actor.innerHTML = contentHTML;
     stage.appendChild(actor);
 
+    // Double rAF guarantees the browser commits initial soft scale(0.76) state before gliding smoothly in
     requestAnimationFrame(() => {
-      actor.classList.add('pop');
-      setTimeout(() => { actor.classList.remove('pop'); actor.classList.add('hold'); }, 185);
+      requestAnimationFrame(() => {
+        actor.classList.add('pop');
+      });
 
       setTimeout(() => {
         const target = document.getElementById(targetElId);
@@ -1144,7 +1191,6 @@ function launchCenterToTargetFX({ targetElId, contentHTML, holdMs = 340, flyMs =
           const sdx = tx - scx;
           const sdy = ty - scy;
           if (isRotated) {
-            // Inverse of rotate(+90deg): local_x = screen_y, local_y = -screen_x
             dx = sdy;
             dy = -sdx + (stRect.width * 0.06);
           } else {
@@ -1152,11 +1198,11 @@ function launchCenterToTargetFX({ targetElId, contentHTML, holdMs = 340, flyMs =
             dy = sdy + (stRect.height * 0.06);
           }
         }
-        actor.style.transition = `transform ${flyMs}ms cubic-bezier(0.4, 0, 0.2, 1), opacity ${flyMs}ms ease-in`;
-        actor.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(0.24)`;
-        actor.style.opacity = '0.15';
-        setTimeout(() => { if (actor.parentNode) actor.parentNode.removeChild(actor); }, flyMs + 40);
-      }, 185 + holdMs);
+        actor.style.transition = `transform ${flyMs}ms cubic-bezier(0.42, 0, 0.2, 1), opacity ${Math.round(flyMs * 0.95)}ms ease-in-out`;
+        actor.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(0.3)`;
+        actor.style.opacity = '0';
+        setTimeout(() => { if (actor.parentNode) actor.parentNode.removeChild(actor); }, flyMs + 60);
+      }, inMs + holdMs);
     });
   } catch (_) {}
 }
@@ -1167,7 +1213,7 @@ function animateDiscardPopAndFly(seatIdx, tileKind) {
   launchCenterToTargetFX({
     targetElId: `rv-${seatIdx}`,
     contentHTML: `${tileDiv(tileKind, 'xl')}<span class="fx-label">${rel}・${wind} 打出 ${kindName(tileKind)}</span>`,
-    holdMs: 340, flyMs: 260,
+    isAction: false,
   });
 }
 
@@ -1179,7 +1225,7 @@ function animateActionPopAndFly(seatIdx, badgeText, badgeClass, tileKinds = []) 
   launchCenterToTargetFX({
     targetElId: targetId,
     contentHTML: `<div class="fx-action-badge ${badgeClass}">${badgeText}</div>${tilesHTML}<span class="fx-label">${rel}・${wind}</span>`,
-    holdMs: 390, flyMs: 280,
+    isAction: true,
   });
 }
 
@@ -1456,11 +1502,19 @@ const app = {
 // ============================================================
 // 7. CLASSIC MODE GAME ENGINE STATE MACHINE (LINKED TO GROUP!)
 // ============================================================
+const POPUP_SPEED_KEY = 'hkmahjong.popupSpeed';
+function loadSavedPopupSpeed() {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(POPUP_SPEED_KEY) : null;
+    return (v && POPUP_PRESETS[v]) ? v : 'medium';
+  } catch (_) { return 'medium'; }
+}
+
 const state = {
   groupId: null,
   tableId: null,
   settledToGroup: false,
-  config: { useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: true, minFan: 3, maxFan: 13 },
+  config: { useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: true, minFan: 3, maxFan: 13, popupSpeed: loadSavedPopupSpeed() },
   roundNumber: 0,
   completedWindHands: 0,
   dealerSeat: 0,
@@ -2073,7 +2127,8 @@ function finishWin(winnerSeat, loserSeat, winTile, score) {
   state.phase = 'roundEnded';
   state.roundResult = { isDraw: false, winnerSeat, loserSeat, winTile, score };
   saveTableToGroupStore(); renderGame();
-  setTimeout(() => { if (state.phase === 'roundEnded') renderResultModal(); }, 650);
+  const p = getPopupPreset();
+  setTimeout(() => { if (state.phase === 'roundEnded') renderResultModal(); }, Math.round(p.inMs + p.holdAction * 0.75));
 }
 
 function finishDraw() {
@@ -2089,20 +2144,21 @@ function finishDraw() {
 function scheduleAI(delayMs = 820) {
   clearTimeout(state.aiTimer);
   if (state.phase === 'roundEnded' || state.phase === 'matchEnded') return;
+  const paced = Math.max(delayMs, getPopupPreset().aiDelay);
   if (state.phase === 'flowerDecision' && state.seats[state.activeSeat].isAI) {
-    state.aiTimer = setTimeout(() => declareFlowerWin(state.activeSeat), delayMs); return;
+    state.aiTimer = setTimeout(() => declareFlowerWin(state.activeSeat), paced); return;
   }
   if (state.phase === 'playerTurn' && state.seats[state.activeSeat].isAI) {
-    state.aiTimer = setTimeout(() => runAITurn(state.activeSeat), delayMs); return;
+    state.aiTimer = setTimeout(() => runAITurn(state.activeSeat), paced); return;
   }
   if (state.phase === 'awaitingClaims' && state.pendingDiscard) {
     const aiPending = state.pendingDiscard.eligible.filter(s => state.seats[s].isAI && !state.pendingDiscard.responses[s]);
-    if (aiPending.length > 0) state.aiTimer = setTimeout(() => { for (const s of aiPending) submitClaimResponse(s, decideAIClaim(s)); }, delayMs);
+    if (aiPending.length > 0) state.aiTimer = setTimeout(() => { for (const s of aiPending) submitClaimResponse(s, decideAIClaim(s)); }, paced);
     return;
   }
   if (state.phase === 'awaitingRobKong' && state.pendingRob) {
     const aiPending = state.pendingRob.eligible.filter(s => state.seats[s].isAI && state.pendingRob.responses[s] == null);
-    if (aiPending.length > 0) state.aiTimer = setTimeout(() => { for (const s of aiPending) submitRobResponse(s, true); }, delayMs);
+    if (aiPending.length > 0) state.aiTimer = setTimeout(() => { for (const s of aiPending) submitRobResponse(s, true); }, paced);
   }
 }
 
@@ -2203,7 +2259,8 @@ function openGroup(groupId) {
   const g = window.HKGroups.getGroup(groupId);
   if (!g) return;
   app.currentGroupId = g.id;
-  state.config = Object.assign({ useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: true, minFan: 3, maxFan: 13 }, g.defaultConfig || {});
+  state.config = Object.assign({ useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: true, minFan: 3, maxFan: 13, popupSpeed: loadSavedPopupSpeed() }, g.defaultConfig || {});
+  if (!POPUP_PRESETS[state.config.popupSpeed]) state.config.popupSpeed = loadSavedPopupSpeed();
   app.selectedSeatMemberIds = g.members.slice(0, 4).map(m => m.id);
   app.hubTab = 'leaderboard';
   switchScreen('group');
@@ -2342,12 +2399,12 @@ function renderGroupHub() {
   } else savedWrap.classList.add('hidden');
 
   // 5. Seat Pickers for Free New Table
-  const seatLabels = ['東位（自家）', '南位（下家）', '西位（對家）', '北位（上家）'];
+  const seatLabels = ['東(自家)', '南(下家)', '西(對家)', '北(上家)'];
   const pickEl = document.getElementById('hub-seat-pickers');
   pickEl.innerHTML = seatLabels.map((lbl, idx) => `
     <div class="seat-pick-item">
-      <span style="color:${idx === 0 ? '#fde047' : '#d6e4d6'};">${lbl}</span>
-      <select class="sel" data-seat-pick="${idx}" style="max-width:110px;">
+      <span style="white-space:nowrap;color:${idx === 0 ? '#fde047' : '#d6e4d6'};">${lbl}</span>
+      <select class="sel" data-seat-pick="${idx}" style="max-width:92px;">
         ${g.members.map(m => `<option value="${m.id}"${app.selectedSeatMemberIds[idx] === m.id ? ' selected' : ''}>${m.name}</option>`).join('')}
       </select>
     </div>
@@ -2360,6 +2417,7 @@ function renderGroupHub() {
   document.getElementById('opt-min-fan').value = String(state.config.minFan);
   document.getElementById('opt-max-fan').value = String(state.config.maxFan);
   document.getElementById('opt-rounds').value = String(state.config.totalWindRounds);
+  document.getElementById('opt-popup-speed').value = state.config.popupSpeed || 'medium';
   document.getElementById('opt-flowers').checked = state.config.useFlowers;
   document.getElementById('opt-streak').checked = state.config.allowDealerStreak;
   document.getElementById('opt-hints').checked = state.config.showHints;
@@ -2382,6 +2440,7 @@ function openRulesModal() {
 function openSettingsModal() {
   document.getElementById('set-min-fan').value = String(state.config.minFan);
   document.getElementById('set-max-fan').value = String(state.config.maxFan);
+  document.getElementById('set-popup-speed').value = state.config.popupSpeed || 'medium';
   document.getElementById('set-hints').checked = state.config.showHints;
   document.getElementById('set-sound').checked = soundEnabled;
   document.getElementById('early-settle-confirm').classList.add('hidden');
@@ -2739,10 +2798,20 @@ function updateMaxFan(val) {
   document.getElementById('set-max-fan').value = String(state.config.maxFan);
   saveTableToGroupStore();
 }
+function updatePopupSpeed(val) {
+  const clean = POPUP_PRESETS[val] ? val : 'medium';
+  state.config.popupSpeed = clean;
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(POPUP_SPEED_KEY, clean); } catch (_) {}
+  document.getElementById('opt-popup-speed').value = clean;
+  document.getElementById('set-popup-speed').value = clean;
+  saveTableToGroupStore();
+}
 document.getElementById('opt-min-fan').onchange = e => updateMinFan(e.target.value);
 document.getElementById('opt-max-fan').onchange = e => updateMaxFan(e.target.value);
 document.getElementById('set-min-fan').onchange = e => updateMinFan(e.target.value);
 document.getElementById('set-max-fan').onchange = e => updateMaxFan(e.target.value);
+document.getElementById('opt-popup-speed').onchange = e => updatePopupSpeed(e.target.value);
+document.getElementById('set-popup-speed').onchange = e => updatePopupSpeed(e.target.value);
 document.getElementById('opt-rounds').onchange = e => { state.config.totalWindRounds = Number(e.target.value); };
 document.getElementById('opt-flowers').onchange = e => { state.config.useFlowers = e.target.checked; };
 document.getElementById('opt-streak').onchange = e => { state.config.allowDealerStreak = e.target.checked; };

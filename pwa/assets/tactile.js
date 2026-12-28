@@ -226,6 +226,65 @@
     osc.stop(t + 0.042);
   }
 
+  // Subtle tile-to-tile scrub friction tick during hand drag reordering
+  function playScrubTick() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.018);
+    g.gain.setValueAtTime(0.032, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.022);
+  }
+
+  // Crisp downward slot-in ceramic click when inserting a tile into the hand rack
+  function playSlotIn() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(980, t);
+    osc.frequency.exponentialRampToValueAtTime(380, t + 0.038);
+    g.gain.setValueAtTime(0.11, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.044);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.048);
+  }
+
+  // Subtle dull tap when player presses a non-applicable claim button (no spoiler!)
+  function playInvalidTap() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(175, t);
+    osc.frequency.exponentialRampToValueAtTime(120, t + 0.065);
+    g.gain.setValueAtTime(0.075, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.075);
+  }
+
+  function hapticInvalid() {
+    pulseTaptic();
+    vibrate([12, 26, 12]);
+  }
+
   // ---- Convert screen pointer deltas into stage-local landscape deltas ----
   // Handles portrait-rotated forced-landscape (+90deg clockwise) automatically!
   function isStageRotated() {
@@ -261,11 +320,15 @@
     hapticGap,
     hapticKeyReveal,
     hapticSlam,
+    hapticInvalid,
     playDiscardImpact,
     playSqueezeRub,
     playKeyPulse,
     playFlipReveal,
     playGapSlide,
+    playScrubTick,
+    playSlotIn,
+    playInvalidTap,
     isStageRotated,
     toStageDelta,
     triggerTableShake,

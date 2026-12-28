@@ -5,7 +5,7 @@
   'use strict';
 
   const STORE_KEY = 'hkmahjong.groups.v5';
-  const STARTING_CHIPS = 2500;
+  const STARTING_CHIPS = 0;
   const CODE_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
   function uid(prefix) {
@@ -257,6 +257,42 @@
     saveStore(_store);
   }
 
+  // Scheme A: Human-Relative Zero-Sum Leaderboard Settlement
+  // - 1 human + 3 AI -> 0 (impossible to farm AI solo)
+  // - 2 or 3 humans + AI -> each human's score minus the mean of present humans (strictly zero-sum!)
+  // - 4 humans -> exact table score (already zero-sum)
+  function computeHumanRelativeDeltas(seats) {
+    const out = seats.map(() => 0);
+    const humanIndices = [];
+    for (let i = 0; i < seats.length; i++) {
+      const s = seats[i];
+      const isAIFiller = !!s.isAI && !s.wasHuman;
+      if (!isAIFiller) humanIndices.push(i);
+    }
+    if (humanIndices.length <= 1) return out;
+
+    const scores = humanIndices.map(i => (seats[i].score || 0) - STARTING_CHIPS);
+    const sum = scores.reduce((a, b) => a + b, 0);
+    const avg = sum / humanIndices.length;
+
+    const raws = scores.map(sc => sc - avg);
+    const rounded = raws.map(r => Math.round(r));
+    let rem = rounded.reduce((a, b) => a + b, 0);
+    if (rem !== 0) {
+      // Adjust by -rem on the seat(s) with largest rounding residual to preserve exact integer zero-sum
+      const step = rem > 0 ? -1 : 1;
+      const order = raws.map((r, k) => ({ k, err: (rounded[k] - r) * (rem > 0 ? 1 : -1) }))
+        .sort((a, b) => b.err - a.err);
+      for (let j = 0; j < Math.abs(rem); j++) {
+        rounded[order[j % order.length].k] += step;
+      }
+    }
+    for (let k = 0; k < humanIndices.length; k++) {
+      out[humanIndices[k]] = rounded[k];
+    }
+    return out;
+  }
+
   function settleTableToGroup(groupId, tableId, seats, meta) {
     const g = getGroup(groupId);
     if (!g) return null;
@@ -264,10 +300,16 @@
     const existing = g.history.find(h => h.tableId === tableId);
     if (existing) return existing;
 
+    const humanRelDeltas = computeHumanRelativeDeltas(seats);
+    const humanCount = seats.filter(s => !(!!s.isAI && !s.wasHuman)).length;
+    const isMixedAI = humanCount < 4;
+
     const results = [];
-    for (const s of seats) {
-      const delta = (s.score || STARTING_CHIPS) - STARTING_CHIPS;
+    for (let i = 0; i < seats.length; i++) {
+      const s = seats[i];
+      const tableScore = (s.score || 0) - STARTING_CHIPS;
       const isAIFiller = !!s.isAI && !s.wasHuman;
+      const delta = isAIFiller ? 0 : humanRelDeltas[i];
       let mem = null;
       if (!isAIFiller) {
         mem = g.members.find(m => (s.clientId && m.clientId === s.clientId) || m.id === s.memberId || m.name === s.name);
@@ -286,8 +328,9 @@
         clientId: s.clientId || (mem ? mem.clientId : null),
         name: s.name,
         isAI: isAIFiller,
+        tableScore,
         delta,
-        finalChips: s.score,
+        finalChips: s.score || 0,
         wins: s.wins || 0,
         selfDraws: s.selfDraws || 0,
       });
@@ -298,6 +341,8 @@
       tableId,
       settledAt: Date.now(),
       earlyStop: !!meta.earlyStop,
+      isMixedAI,
+      humanCount,
       roundLabel: meta.roundLabel || '東一局',
       roundsPlayed: meta.roundsPlayed || 1,
       results,
@@ -480,6 +525,7 @@
     saveTableSnapshot,
     getSavedTable,
     deleteSavedTable,
+    computeHumanRelativeDeltas,
     settleTableToGroup,
     resetStoreForTest,
   };

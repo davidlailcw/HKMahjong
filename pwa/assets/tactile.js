@@ -87,71 +87,45 @@
     }
   }
 
-  function hapticSlam(intensity) {
+  function hapticSlam() {
     pulseTaptic();
-    if (intensity >= 0.78) {
-      setTimeout(pulseTaptic, 45);
-      vibrate([32, 24, 18]);
-    } else if (intensity >= 0.45) {
-      vibrate(14);
-    } else {
-      vibrate(6);
-    }
+    vibrate(10);
   }
 
-  // ---- Dynamic Force-Scaled Mahjong Table Sound Engine ----
-  function playDiscardImpact(intensity = 0.5) {
+  // ---- Uniform Crisp Mahjong Tile Discard Sound (no light/heavy distinction) ----
+  function playDiscardImpact() {
     const ctx = ensureAudio();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const clamped = Math.max(0.15, Math.min(1.0, intensity));
 
-    // 1. Ivory tile clack transient
+    // 1. Crisp ivory tile clack transient
     const clack = ctx.createOscillator();
     const clackGain = ctx.createGain();
     clack.type = 'triangle';
-    const startFreq = 420 + clamped * 1150;
-    clack.frequency.setValueAtTime(startFreq, t);
-    clack.frequency.exponentialRampToValueAtTime(160 + clamped * 140, t + 0.045 + clamped * 0.025);
-    const vol = 0.05 + clamped * 0.22;
-    clackGain.gain.setValueAtTime(vol, t);
-    clackGain.gain.exponentialRampToValueAtTime(0.001, t + 0.055 + clamped * 0.035);
+    clack.frequency.setValueAtTime(860, t);
+    clack.frequency.exponentialRampToValueAtTime(220, t + 0.052);
+    clackGain.gain.setValueAtTime(0.13, t);
+    clackGain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
     clack.connect(clackGain);
     clackGain.connect(ctx.destination);
     clack.start(t);
-    clack.stop(t + 0.1);
+    clack.stop(t + 0.08);
 
-    // 2. Crisp ceramic burst noise (scales with force)
+    // 2. Subtle crisp ceramic tap noise
     if (noiseBuf) {
       const src = ctx.createBufferSource();
       src.buffer = noiseBuf;
       const filt = ctx.createBiquadFilter();
       filt.type = 'bandpass';
-      filt.frequency.setValueAtTime(900 + clamped * 1600, t);
+      filt.frequency.setValueAtTime(1480, t);
       filt.Q.setValueAtTime(1.4, t);
       const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.03 + clamped * 0.24, t);
-      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.045 + clamped * 0.045);
+      ng.gain.setValueAtTime(0.11, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
       src.connect(filt);
       filt.connect(ng);
       ng.connect(ctx.destination);
       src.start(t);
-    }
-
-    // 3. Wooden Mahjong table low thud on medium/heavy slams!
-    if (clamped >= 0.55) {
-      const thud = ctx.createOscillator();
-      const tg = ctx.createGain();
-      thud.type = 'sine';
-      thud.frequency.setValueAtTime(155, t);
-      thud.frequency.exponentialRampToValueAtTime(46, t + 0.11);
-      const tv = (clamped - 0.45) * 0.42;
-      tg.gain.setValueAtTime(tv, t);
-      tg.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
-      thud.connect(tg);
-      tg.connect(ctx.destination);
-      thud.start(t);
-      thud.stop(t + 0.14);
     }
   }
 
@@ -301,17 +275,8 @@
     return { dx: dxScreen, dy: dyScreen };
   }
 
-  // ---- Screen Micro-Tremor on Heavy/Medium Slam Discard ----
-  function triggerTableShake(intensity) {
-    if (typeof document === 'undefined' || intensity < 0.5) return;
-    const target = document.getElementById('screen-game');
-    if (!target) return;
-    const cls = intensity >= 0.78 ? 'table-shake-slam' : 'table-shake-med';
-    target.classList.remove('table-shake-med', 'table-shake-slam');
-    void target.offsetWidth;
-    target.classList.add(cls);
-    setTimeout(() => target.classList.remove(cls), 260);
-  }
+  // Table shake disabled (no light/heavy discard distinction)
+  function triggerTableShake() {}
 
   global.HKTactile = {
     initHaptics,

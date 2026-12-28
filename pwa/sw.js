@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hkmahjong-pwa-v9';
+const CACHE_NAME = 'hkmahjong-pwa-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -30,25 +30,38 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
   const isDoc = event.request.mode === 'navigate' || event.request.destination === 'document';
-  if (isDoc) {
+  const isScript = event.request.destination === 'script' || url.pathname.endsWith('.js');
+
+  // Network-first for HTML & JS so index.html and assets/*.js are ALWAYS version-matched online,
+  // with instant offline cache fallback when in airplane mode!
+  if (isDoc || isScript) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            const cacheKey = isDoc ? './index.html' : url.pathname;
+            caches.open(CACHE_NAME).then((c) => c.put(cacheKey, copy));
+          }
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(isDoc ? './index.html' : event.request, { ignoreSearch: true }))
     );
     return;
   }
+
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached;
       return fetch(event.request).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+        }
         return res;
       });
     })

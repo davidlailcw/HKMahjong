@@ -165,17 +165,22 @@
     }
     .tile.xxs { width: 14px; height: 19px; border-radius: 2.5px; box-shadow: 0 1.5px 0 var(--tile-edge), 0 2px 3px rgba(0,0,0,0.35); cursor: default; }
     .tile.xs  { width: 17px; height: 23px; border-radius: 3px; box-shadow: 0 1.5px 0 var(--tile-edge), 0 2px 3px rgba(0,0,0,0.38); cursor: default; }
-    .tile.rv  { width: var(--rv-w, clamp(13.5px, calc(var(--sw) * 0.0185), 16.5px)); height: var(--rv-h, clamp(18.5px, calc(var(--sh) * 0.049), 22px)); border-radius: 3px; box-shadow: 0 1.5px 0 var(--tile-edge), 0 2px 3.5px rgba(0,0,0,0.42); cursor: default; }
+    .tile.rv     { width: var(--rv-w, clamp(18px, calc(var(--sw) * 0.025), 22px)); height: var(--rv-h, clamp(24px, calc(var(--sh) * 0.064), 29.5px)); border-radius: 3.5px; box-shadow: 0 1.5px 0 var(--tile-edge), 0 2.5px 4px rgba(0,0,0,0.44); cursor: default; transform: rotate(var(--t-rot, 0deg)); }
+    .tile.opp-m  { width: var(--om-top-w, 21px); height: var(--om-top-h, 28.5px); border-radius: 3.5px; box-shadow: 0 1.5px 0 var(--tile-edge), 0 2px 4px rgba(0,0,0,0.42); cursor: default; transform: rotate(var(--t-rot, 0deg)); }
+    .tile.opp-f  { width: calc(var(--om-top-w, 21px) * 0.9); height: calc(var(--om-top-h, 28.5px) * 0.9); border-radius: 3px; box-shadow: 0 1.5px 0 var(--tile-edge), 0 2px 3.5px rgba(0,0,0,0.4); cursor: default; transform: rotate(var(--t-rot, 0deg)); }
+    .tile.opp-ms { width: var(--om-w, 18px); height: var(--om-h, 24.5px); border-radius: 3px; box-shadow: 0 1.5px 0 var(--tile-edge), 0 2px 3.5px rgba(0,0,0,0.42); cursor: default; transform: rotate(var(--t-rot, 0deg)); }
+    .tile.self-m { width: 24px; height: 33px; border-radius: 4px; box-shadow: 0 2px 0 var(--tile-edge), 0 3px 5px rgba(0,0,0,0.45); cursor: default; }
+    .tile.self-f { width: 19px; height: 26px; border-radius: 3.5px; box-shadow: 0 1.5px 0 var(--tile-edge), 0 2.5px 4px rgba(0,0,0,0.42); cursor: default; }
     .tile.sm  { width: 24px; height: 33px; border-radius: 4px; box-shadow: 0 2px 0 var(--tile-edge), 0 3px 5px rgba(0,0,0,0.42); cursor: default; }
     .tile.ft  { width: 28px; height: 38px; border-radius: 4.5px; box-shadow: 0 2.5px 0 var(--tile-edge), 0 3px 5px rgba(0,0,0,0.4); cursor: default; }
     .tile.md  { width: 32px; height: 44px; border-radius: 5px; box-shadow: 0 3px 0 var(--tile-edge), 0 4px 6px rgba(0,0,0,0.42); cursor: default; }
     .tile.lg  { width: 42px; height: 57px; border-radius: 6px; box-shadow: 0 3.5px 0 var(--tile-edge), 0 4.5px 7px rgba(0,0,0,0.48); cursor: default; }
     .tile.xl  { width: 78px; height: 106px; border-radius: 9px; box-shadow: 0 6px 0 var(--tile-edge), 0 8px 0 var(--tile-edge-dark), 0 14px 28px rgba(0,0,0,0.68); cursor: default; }
 
-    /* Player Hand Tiles: strictly fit 14 tiles + drawn gap + custom grouping gaps inside usable safe width! */
+    /* Player Hand Tiles: dynamically fit hand + enlarged left melds/flowers + right sort button cleanly! */
     .tile.hand {
-      width: min(calc((var(--sw) - 56px - var(--gap-px, 0px)) / 14.35), calc(var(--sh) * 0.22 / 1.36), 54px);
-      height: min(calc((var(--sw) - 56px - var(--gap-px, 0px)) / 14.35 * 1.36), calc(var(--sh) * 0.22), 73px);
+      width: min(calc((var(--sw) - var(--hand-reserve, 96px)) / var(--hand-slots, 14.45)), calc(var(--sh) * 0.215 / 1.36), 52px);
+      height: min(calc((var(--sw) - var(--hand-reserve, 96px)) / var(--hand-slots, 14.45) * 1.36), calc(var(--sh) * 0.215), 71px);
       border-radius: 6px;
       touch-action: none;
       box-shadow:
@@ -347,10 +352,10 @@
       z-index: 6;
     }
     .tile.latest-discard {
-      transform: scale(1.25) translateY(-2px);
-      z-index: 9;
+      transform: rotate(var(--t-rot, 0deg)) scale(1.2);
+      z-index: 12;
       border-color: #fde047;
-      box-shadow: 0 3px 0 var(--tile-edge), 0 4px 0 var(--tile-edge-dark), 0 0 10px rgba(253,224,71,0.95), 0 6px 12px rgba(0,0,0,0.65);
+      box-shadow: 0 2.5px 0 var(--tile-edge), 0 3.5px 0 var(--tile-edge-dark), 0 0 11px rgba(253,224,71,0.95), 0 5px 10px rgba(0,0,0,0.65);
     }
     .tile.forbidden { opacity: 0.5; }
     .tile-lock {
@@ -604,22 +609,35 @@
     .felt-arena {
       position: relative; z-index: 1; min-height: 0;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-rows: auto minmax(0, 1fr);
-      padding: 2px 8px 0 8px;
-      gap: clamp(2px, calc(var(--sh) * 0.01), 6px) 8px;
+      padding: 2px 6px 2px 6px;
+      gap: 2px 6px;
       overflow: hidden;
     }
 
-    /* Layer 4 Top Flank + Layer 3 Top Standing Rack (對家 Seat 2) */
+    /* Top Edge (對家 Seat 2): Top Row [Standing Rack Left + Enlarged 180deg Melds/Flowers Right], Below [Name & Score] */
     .opp-top-wrap {
-      grid-column: 1 / 4; grid-row: 1;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-      min-height: 36px;
+      grid-column: 2; grid-row: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+      min-height: 36px; z-index: 2;
+    }
+    .opp-top-tiles-row {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      flex-wrap: nowrap; max-width: 100%;
+    }
+    .opp-top-melds {
+      display: flex; align-items: center; gap: 4px; flex-wrap: nowrap;
+      --om-top-w: clamp(19px, calc(var(--sw) * 0.025), 22.5px);
+      --om-top-h: clamp(25.5px, calc(var(--sh) * 0.068), 30.5px);
+    }
+    .opp-top-melds.opp-top-compact {
+      --om-top-w: clamp(15.5px, calc(var(--sw) * 0.020), 18.5px);
+      --om-top-h: clamp(21px, calc(var(--sh) * 0.055), 25px);
     }
     .opp-top {
       display: flex; align-items: center; justify-content: center; gap: 6px;
-      min-height: 20px; flex-wrap: nowrap;
+      min-height: 17px; flex-wrap: nowrap;
     }
     .opp-label {
       display: inline-flex; align-items: center; gap: 4px;
@@ -632,34 +650,68 @@
     .tag-z { background: #dc2626; color: #fff; font-size: 8.5px; font-weight: 900; padding: 0 3.5px; border-radius: 3px; }
     .tag-b { background: #f59e0b; color: #111; font-size: 8.5px; font-weight: 900; padding: 0 3.5px; border-radius: 3px; }
 
-    /* Layer 4 Side Flanks + Layer 3 Side Standing Racks (上家 Seat 3 / 下家 Seat 1) */
+    /* Left & Right Edges (上家 Seat 3 / 下家 Seat 1): Span FULL felt-arena height! */
     .opp-wing {
-      grid-row: 2;
-      display: flex; align-items: center; gap: 6px;
-      min-height: 0; min-width: 0; overflow: hidden;
+      grid-row: 1 / 3;
+      display: flex; align-items: center; gap: 4px;
+      min-height: 0; align-self: stretch; z-index: 2;
     }
-    .opp-wing.left  { grid-column: 1; justify-content: flex-end; }
-    .opp-wing.right { grid-column: 3; justify-content: flex-start; }
+    .opp-wing.left  { grid-column: 1; justify-content: flex-start; }
+    .opp-wing.right { grid-column: 3; justify-content: flex-end; }
+    .edge-strip {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 5px; height: 100%; padding: 2px 0;
+    }
+    .edge-strip.left  { align-items: flex-start; }
+    .edge-strip.right { align-items: flex-end; }
+
+    .side-melds {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      --om-w: clamp(16.5px, calc(var(--sh) * 0.045), 19.5px);
+      --om-h: clamp(22.5px, calc(var(--sh) * 0.061), 26.5px);
+    }
+    .side-melds.side-melds-2col {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 3px 2px;
+      --om-w: clamp(13.5px, calc(var(--sh) * 0.036), 15.5px);
+      --om-h: clamp(18.5px, calc(var(--sh) * 0.049), 21px);
+    }
+    .side-meld-g {
+      display: flex; flex-direction: column; align-items: center; gap: 1px;
+    }
+    .side-fl-g { gap: 1.5px; }
+
     .opp-side {
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      min-height: 0; max-width: calc(100% - 24px); overflow: hidden; padding: 1px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      min-height: 0; padding: 1px; flex-shrink: 0;
     }
     .opp-side-lbl {
       display: flex; flex-direction: column; align-items: center; gap: 1px;
-      font-size: 10px; font-weight: 800; color: rgba(255,255,255,0.92);
-      text-shadow: 0 1px 3px rgba(0,0,0,0.9); padding: 2px 5px; border-radius: 7px; text-align: center;
+      font-size: 9.5px; font-weight: 800; color: rgba(255,255,255,0.92);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9); padding: 2px 4px; border-radius: 7px; text-align: center;
+      max-width: 56px; line-height: 1.2;
     }
+    .opp-side-name { max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .opp-side-lbl.active { background: rgba(245,197,66,0.28); color: #fef08a; box-shadow: 0 0 10px rgba(245,197,66,0.45); }
-    .opp-side-melds { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5px; max-width: 100%; }
-    .meld-g { display: inline-flex; gap: 1px; align-items: center; }
+    .meld-g { display: inline-flex; gap: 1.5px; align-items: center; }
     .fl-row { display: inline-flex; gap: 1.5px; align-items: center; flex-wrap: wrap; justify-content: center; }
 
-    /* ========== LAYER 3: TOP-DOWN 3D STANDING CONCEALED OPPONENT TILES (俯視立牌) ========== */
+    /* Sideways Rotated Tile Cell Wrapper (Exact Swapped H x W Footprint for 90deg / -90deg!) */
+    .t-side-slot {
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; position: relative; overflow: visible;
+    }
+    .t-side-slot.rv     { width: var(--rv-h); height: var(--rv-w); }
+    .t-side-slot.opp-ms { width: var(--om-h); height: var(--om-w); }
+    .t-side-slot:has(.latest-discard) { z-index: 12; }
+
+    /* ========== OPPONENT 3D STANDING CONCEALED TILES (俯視立牌) ========== */
     .stand-rack {
       display: flex; align-items: center; justify-content: center; gap: 1px;
       flex-shrink: 0; pointer-events: none;
     }
-    .stand-rack.top { flex-direction: row; height: 15px; }
+    .stand-rack.top { flex-direction: row; height: 16px; }
     .stand-rack.left, .stand-rack.right { flex-direction: column; width: 16px; }
 
     .st-tile {
@@ -669,7 +721,7 @@
     }
     .st-tile.top {
       width: clamp(11px, calc(var(--sw) * 0.0155), 14px);
-      height: 15px;
+      height: 16px;
       flex-direction: column;
       box-shadow: 0 4px 5px rgba(0,0,0,0.58), 0 1px 0 rgba(0,0,0,0.48);
     }
@@ -689,8 +741,8 @@
     .st-tile.top.st-tuck { transform: translate(11px, -2px); opacity: 0.65; }
 
     .st-tile.left {
-      width: 15px;
-      height: clamp(8.5px, calc(var(--sh) * 0.025), 11.5px);
+      width: 16px;
+      height: clamp(7.5px, calc(var(--sh) * 0.022), 10px);
       flex-direction: row;
       box-shadow: 4px 2px 5px rgba(0,0,0,0.56), 1px 0 0 rgba(0,0,0,0.45);
     }
@@ -704,14 +756,14 @@
       background: linear-gradient(90deg, #eceee7 0%, #cfd4c8 68%, #9aa294 100%);
       border-right: 1px solid #6b7267;
     }
-    .st-tile.left.st-drawn { margin-top: 6px; }
+    .st-tile.left.st-drawn { margin-top: 5px; }
     .st-tile.left.st-hesitate { transform: translateX(-4px) scale(1.05); z-index: 4; }
     .st-tile.left.st-out { transform: translateX(15px) scale(0.92); opacity: 0.15; }
     .st-tile.left.st-tuck { transform: translate(-2px, -11px); opacity: 0.65; }
 
     .st-tile.right {
-      width: 15px;
-      height: clamp(8.5px, calc(var(--sh) * 0.025), 11.5px);
+      width: 16px;
+      height: clamp(7.5px, calc(var(--sh) * 0.022), 10px);
       flex-direction: row-reverse;
       box-shadow: -4px 2px 5px rgba(0,0,0,0.56), -1px 0 0 rgba(0,0,0,0.45);
     }
@@ -725,118 +777,64 @@
       background: linear-gradient(270deg, #eceee7 0%, #cfd4c8 68%, #9aa294 100%);
       border-left: 1px solid #6b7267;
     }
-    .st-tile.right.st-drawn { margin-bottom: 6px; }
+    .st-tile.right.st-drawn { margin-bottom: 5px; }
     .st-tile.right.st-hesitate { transform: translateX(4px) scale(1.05); z-index: 4; }
     .st-tile.right.st-out { transform: translateX(-15px) scale(0.92); opacity: 0.15; }
     .st-tile.right.st-tuck { transform: translate(2px, 11px); opacity: 0.65; }
 
-    /* ========== LAYER 2: 4-SIDED DOUBLE-TIER TILE WALLS (牌山) AROUND LAYER 1 ========== */
-    .wall-arena-wrap {
+    /* ========== CENTER ENLARGED 4-SIDED RING DISCARD PIT (NO WALLS, ZERO CLIPPING!) ========== */
+    .center-stage {
       grid-column: 2; grid-row: 2;
       display: flex; align-items: center; justify-content: center;
       min-height: 0; min-width: 0; overflow: visible;
     }
-    .wall-arena {
-      display: grid;
-      grid-template-columns: auto auto auto;
-      grid-template-rows: auto auto auto;
-      gap: 2px 4px;
-      align-items: center;
-      justify-items: center;
-    }
-    .wall-track {
-      display: flex; align-items: center; justify-content: center; gap: 1px;
-      pointer-events: none; flex-shrink: 0;
-    }
-    .wall-track.top    { grid-column: 2; grid-row: 1; flex-direction: row; height: 13px; }
-    .wall-track.bottom { grid-column: 2; grid-row: 3; flex-direction: row; height: 13px; }
-    .wall-track.left   { grid-column: 1; grid-row: 2; flex-direction: column; width: 13px; }
-    .wall-track.right  { grid-column: 3; grid-row: 2; flex-direction: column; width: 13px; }
-
-    .w-st { position: relative; flex-shrink: 0; }
-    .w-st.h { width: clamp(9.5px, calc(var(--sw) * 0.0135), 13px); height: 11.5px; }
-    .w-st.v { width: 11.5px; height: clamp(5.5px, calc(var(--sh) * 0.0162), 7.8px); }
-    .w-st.empty { opacity: 0; }
-    .w-lo {
-      position: absolute; inset: 0; border-radius: 2px;
-      background: linear-gradient(180deg, #1a6646 0%, #0f3f2b 100%);
-      border: 1px solid #092a1c;
-      box-shadow: 0 2px 3px rgba(0,0,0,0.62);
-    }
-    .w-st.lower .w-lo {
-      background: linear-gradient(180deg, #227e57 0%, #134d35 100%);
-      border-color: rgba(134, 239, 172, 0.36);
-      box-shadow: 0 1.5px 0 #c9cfc4, 0 2.5px 3px rgba(0,0,0,0.52);
-    }
-    .w-hi {
-      position: absolute; inset: 0; border-radius: 2px;
-      background: linear-gradient(155deg, #3ac78a 0%, #238c60 62%, #155c3e 100%);
-      border: 1px solid rgba(167, 243, 208, 0.72);
-      box-shadow: 1.5px 2px 0 #dde2d8, 1.5px 3.5px 3.5px rgba(0,0,0,0.62);
-    }
-    .w-st.h .w-hi { transform: translate(-1.5px, -2px); }
-    .w-st.v .w-hi { transform: translate(-1.8px, -1.3px); }
-
-    /* ========== LAYER 1: INNERMOST 4-SIDED RING DISCARD PIT (牌河) & COMPASS ========== */
     .ring-pit {
-      grid-column: 2; grid-row: 2;
       display: grid;
       grid-template-columns: auto auto auto;
       grid-template-rows: auto auto auto;
-      gap: 2px 4px;
+      gap: 3px 6px;
       align-items: center;
       justify-items: center;
-      padding: 2px 4px;
-      --rv-w: clamp(13.5px, calc(var(--sw) * 0.0185), 16.5px);
-      --rv-h: clamp(18.5px, calc(var(--sh) * 0.049), 22px);
+      padding: 4px 6px;
+      overflow: visible;
+      --rv-w: clamp(18px, calc(var(--sw) * 0.025), 22px);
+      --rv-h: clamp(24px, calc(var(--sh) * 0.064), 29.5px);
     }
     .rv-dense {
-      --rv-w: clamp(11.5px, calc(var(--sw) * 0.0158), 14px);
-      --rv-h: clamp(15.5px, calc(var(--sh) * 0.0415), 18.5px);
+      --rv-w: clamp(15px, calc(var(--sw) * 0.0205), 18px);
+      --rv-h: clamp(20px, calc(var(--sh) * 0.053), 24px);
     }
     .rv-ultra {
-      --rv-w: clamp(10.5px, calc(var(--sw) * 0.0142), 12.5px);
-      --rv-h: clamp(14px, calc(var(--sh) * 0.037), 16.5px);
+      --rv-w: clamp(13px, calc(var(--sw) * 0.0175), 15.5px);
+      --rv-h: clamp(17.5px, calc(var(--sh) * 0.046), 21px);
     }
     .rv-ring-top, .rv-ring-bottom {
       grid-column: 2;
       display: grid;
-      grid-template-columns: repeat(var(--h-cols, 11), var(--rv-w));
+      grid-template-columns: repeat(var(--h-cols, 10), var(--rv-w));
       grid-template-rows: repeat(var(--h-rows, 1), var(--rv-h));
-      gap: 1.5px;
+      gap: 2px;
       justify-content: center;
-      overflow: hidden;
+      overflow: visible;
     }
-    .rv-ring-top {
-      grid-row: 1;
-      align-self: end;
-    }
-    .rv-ring-bottom {
-      grid-row: 3;
-      align-self: start;
-    }
+    .rv-ring-top    { grid-row: 1; align-self: end; }
+    .rv-ring-bottom { grid-row: 3; align-self: start; }
     .rv-ring-left, .rv-ring-right {
       grid-row: 1 / 4;
       display: grid;
-      grid-template-columns: repeat(var(--v-cols, 1), var(--rv-w));
-      grid-template-rows: repeat(var(--v-rows, 6), var(--rv-h));
-      gap: 1.5px;
+      grid-template-columns: repeat(var(--v-cols, 1), var(--rv-h));
+      grid-template-rows: repeat(var(--v-rows, 7), var(--rv-w));
+      gap: 2px;
       align-self: center;
-      overflow: hidden;
+      overflow: visible;
     }
-    .rv-ring-left {
-      grid-column: 1;
-      justify-self: end;
-    }
-    .rv-ring-right {
-      grid-column: 3;
-      justify-self: start;
-    }
+    .rv-ring-left  { grid-column: 1; justify-self: end; }
+    .rv-ring-right { grid-column: 3; justify-self: start; }
 
     /* Floating Dragon Compass inside the Ring */
     .felt-compass {
       grid-column: 2; grid-row: 2;
-      width: clamp(78px, calc(var(--sw) * 0.112), 104px);
+      width: clamp(80px, calc(var(--sw) * 0.115), 108px);
       height: clamp(40px, calc(var(--sh) * 0.112), 54px);
       display: grid;
       grid-template-columns: 20px 1fr 20px;
@@ -846,7 +844,7 @@
     }
     .fc-w {
       font-family: "Songti TC","STSong","Noto Serif CJK HK","Noto Serif TC",serif;
-      font-size: 13px; font-weight: 900; color: rgba(255, 255, 255, 0.74);
+      font-size: 13.5px; font-weight: 900; color: rgba(255, 255, 255, 0.76);
       text-shadow: 0 2px 4px rgba(0,0,0,0.88); line-height: 1; padding: 1px 3px;
       transition: all 0.16s ease;
     }
@@ -856,53 +854,44 @@
     .fc-w.bottom { grid-column: 2; grid-row: 3; }
     .fc-w.dealer { color: #fca5a5; }
     .fc-w.active { color: #fde047; transform: scale(1.24); text-shadow: 0 0 10px rgba(253,224,71,0.92), 0 2px 4px rgba(0,0,0,0.9); }
-    .fc-mid { grid-column: 2; grid-row: 2; font-size: 10.5px; font-weight: 900; color: rgba(253, 230, 138, 0.52); }
+    .fc-mid { grid-column: 2; grid-row: 2; font-size: 11px; font-weight: 900; color: rgba(253, 230, 138, 0.52); }
 
-    /* ========== SELF DOCK + ENLARGED HIGHLIGHTED [上][碰][槓][糊] COMMAND BAR ========== */
+    /* ========== SELF DOCK: TOP BAR (SELF NAME LEFT | CMD + REMAINING TILE BACK + DRAW RIGHT) & BOTTOM ROW ========== */
     .self-zone {
       position: relative; z-index: 5;
-      padding: 0 12px 3px 12px;
+      padding: 0 10px 3px 10px;
       display: flex; flex-direction: column; gap: 2px;
     }
     .self-top-bar {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      display: flex;
       align-items: center;
-      gap: 6px;
-      min-height: 32px;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 34px;
     }
-    .self-info-cluster { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
-    #self-melds-inline { flex-wrap: nowrap; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-    #self-melds-inline::-webkit-scrollbar { display: none; }
-    #self-melds-inline .tile.xs { width: 14.5px; height: 20px; }
-    #self-melds-inline.self-melds-compact .tile.xs { width: 12px; height: 16.5px; border-radius: 2px; }
+    .self-info-cluster { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; min-width: 0; }
+    .self-right-controls {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
 
     .cmd-bar {
       display: grid;
-      grid-template-columns: repeat(4, minmax(56px, 78px));
+      grid-template-columns: repeat(4, minmax(48px, 68px));
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
-    .cmd-side-tools {
-      display: inline-flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 5px;
-      min-width: 0;
-      overflow: hidden;
-    }
     .cmd-btn {
-      height: 30px;
-      border: 1.5px solid rgba(255, 255, 255, 0.2);
-      background: rgba(8, 24, 7, 0.62);
-      color: rgba(226, 238, 226, 0.56);
+      height: 31px;
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      background: rgba(8, 24, 7, 0.64);
+      color: rgba(226, 238, 226, 0.58);
       border-radius: 9px;
-      padding: 0 8px;
+      padding: 0 7px;
       font-family: "Songti TC","STSong","Noto Serif CJK HK","Noto Serif TC",serif;
-      font-size: 16.5px;
+      font-size: 16px;
       font-weight: 900;
-      letter-spacing: 2px;
+      letter-spacing: 1.5px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -911,44 +900,111 @@
       white-space: nowrap;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
     }
-    .cmd-btn:active {
-      transform: scale(0.93);
-    }
+    .cmd-btn:active { transform: scale(0.93); }
     .cmd-btn.hi-chow {
       background: linear-gradient(180deg, #3b82f6, #1d4ed8);
-      border-color: #bfdbfe;
-      color: #fff;
+      border-color: #bfdbfe; color: #fff;
       box-shadow: 0 0 13px rgba(59, 130, 246, 0.85), 0 3px 8px rgba(0,0,0,0.48);
       animation: cmdHiPulse 1.15s ease-in-out infinite;
     }
     .cmd-btn.hi-pong, .cmd-btn.hi-kong {
       background: linear-gradient(180deg, #22c55e, #15803d);
-      border-color: #bbf7d0;
-      color: #fff;
+      border-color: #bbf7d0; color: #fff;
       box-shadow: 0 0 13px rgba(34, 197, 94, 0.85), 0 3px 8px rgba(0,0,0,0.48);
       animation: cmdHiPulse 1.15s ease-in-out infinite;
     }
     .cmd-btn.hi-win {
       background: linear-gradient(180deg, #ef4444, #b91c1c);
-      border-color: #fde047;
-      color: #fff;
+      border-color: #fde047; color: #fff;
       box-shadow: 0 0 16px rgba(239, 68, 68, 0.92), 0 0 0 1.5px rgba(253, 224, 71, 0.85);
       animation: cmdHiPulse 0.95s ease-in-out infinite;
+    }
+    .cmd-btn.draw-btn {
+      min-width: 56px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
+      font-size: 13px; letter-spacing: 1px;
+      border-color: rgba(134, 239, 172, 0.32);
+      color: rgba(220, 252, 231, 0.72);
+    }
+    .cmd-btn.draw-btn.hi-draw {
+      background: linear-gradient(180deg, #f59e0b, #b45309);
+      border-color: #fef08a; color: #fff;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.9), 0 0 0 1.5px rgba(254, 240, 138, 0.85);
+      animation: cmdHiPulse 1.0s ease-in-out infinite;
     }
     @keyframes cmdHiPulse {
       0%, 100% { filter: brightness(1); }
       50% { filter: brightness(1.16); }
     }
-    .cmd-btn.sort-btn {
-      height: 28px;
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
-      font-size: 11.5px;
-      font-weight: 800;
-      letter-spacing: 0;
-      padding: 0 9px;
-      color: rgba(253, 230, 138, 0.92);
-      border-color: rgba(245, 197, 66, 0.36);
+
+    /* 3D Jade Mahjong Tile-Back Remaining Counter (left of Draw button) */
+    .wall-rem-tile {
+      width: 28px; height: 34px;
+      border-radius: 5px;
+      background: linear-gradient(145deg, #32a874 0%, #1d704d 58%, #114730 100%);
+      border: 1.5px solid #86efac;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2.5px 0 #d5dad0, 0 3.5px 0 #9aa497, 0 4px 8px rgba(0,0,0,0.52);
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; position: relative;
     }
+    .wall-rem-inner {
+      width: calc(100% - 4px); height: calc(100% - 4px);
+      border-radius: 3px;
+      border: 1px solid rgba(187, 247, 208, 0.42);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .wall-rem-num {
+      font-family: ui-monospace, "SF Mono", monospace;
+      font-size: 12.5px; font-weight: 900; color: #fef9c3;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.88);
+      line-height: 1;
+    }
+    .wall-rem-tile.rem-low { border-color: #fde047; }
+    .wall-rem-tile.rem-low .wall-rem-num { color: #fde047; }
+    .wall-rem-tile.rem-crit { border-color: #fca5a5; box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2.5px 0 #d5dad0, 0 0 10px rgba(239,68,68,0.8); }
+    .wall-rem-tile.rem-crit .wall-rem-num { color: #fecaca; }
+
+    /* Self Bottom Row: [Enlarged Melds & Flowers Left] [Hand Center] [Sort Btn Right] */
+    .self-bottom-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .self-melds-dock {
+      display: flex; align-items: flex-end; gap: 4px;
+      padding-bottom: 2px; flex-shrink: 0;
+    }
+    #self-melds-inline { display: inline-flex; flex-wrap: nowrap; align-items: flex-end; gap: 4px; }
+    #self-melds-inline.self-melds-compact .tile.self-m { width: 20px; height: 27px; }
+    #self-flowers-inline { display: inline-flex; align-items: flex-end; gap: 1.5px; flex-wrap: nowrap; }
+    #self-flowers-inline.self-fl-2row {
+      display: grid;
+      grid-template-rows: repeat(2, auto);
+      grid-auto-flow: column;
+      gap: 1.5px;
+    }
+    .self-sort-col {
+      display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 3px;
+      padding-bottom: 2px; flex-shrink: 0;
+    }
+    .cmd-btn.sort-btn {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
+      font-size: 12px; font-weight: 900; letter-spacing: 0.5px;
+      padding: 0 8px; height: 24px;
+      color: rgba(253, 230, 138, 0.95);
+      border-color: rgba(245, 197, 66, 0.45);
+    }
+    .cmd-btn.self-sort-btn {
+      min-width: 56px;
+      height: 44px;
+      font-size: 13px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(20, 56, 18, 0.92), rgba(10, 32, 9, 0.95));
+      border-color: rgba(245, 197, 66, 0.55);
+    }
+    .cmd-btn.gap-btn { height: 21px; font-size: 10.5px; }
+
     @keyframes cmdShake {
       0%, 100% { transform: translateX(0); }
       25% { transform: translateX(-3px); }
@@ -958,17 +1014,17 @@
       animation: cmdShake 180ms ease;
       border-color: rgba(248, 113, 113, 0.65);
     }
-    .tile.pending-draw {
-      margin-left: 11px;
+    .tile.pending-draw-slot {
+      margin-left: 9px;
       cursor: pointer;
-      border-color: #fde047;
-      box-shadow: 0 3px 0 #0d3a27, 0 0 14px rgba(250, 204, 21, 0.65), 0 5px 10px rgba(0,0,0,0.55);
-      background: linear-gradient(155deg, #2fa370 0%, #1d7650 56%, #114d34 100%);
-    }
-    .tile.pending-draw .peek-hint {
-      background: rgba(15, 42, 10, 0.95);
-      border-color: #fde047;
+      background: rgba(16, 48, 16, 0.45);
+      border: 1.5px dashed rgba(253, 224, 71, 0.78);
+      box-shadow: inset 0 0 12px rgba(250, 204, 21, 0.22);
       color: #fef08a;
+    }
+    .pds-lbl {
+      font-size: 11px; font-weight: 900; color: rgba(254, 240, 138, 0.88);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8); letter-spacing: 1px;
     }
     .classic-picker {
       position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); z-index: 25;
@@ -983,7 +1039,8 @@
     }
     .hand-grid {
       position: relative;
-      display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-end; gap: 2px; padding-top: 6px;
+      display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-end; gap: 2px; padding-top: 4px;
+      min-width: 0;
     }
 
     /* ========== BOTTOM WOODEN RAIL ========== */
@@ -1024,6 +1081,7 @@
       position: absolute; left: 50%; top: 44%;
       transform: translate(-50%, calc(-50% + 10px)) scale(0.76);
       opacity: 0;
+      padding: 14px;
       display: flex; flex-direction: column; align-items: center; gap: 7px;
       will-change: transform, opacity;
       filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
@@ -1031,6 +1089,22 @@
     .fx-actor.pop {
       transform: translate(-50%, -50%) scale(1.0);
       opacity: 1;
+    }
+    .fx-draw-tile {
+      position: absolute;
+      width: 44px; height: 60px;
+      border-radius: 6px;
+      background: linear-gradient(145deg, #32a874 0%, #1d704d 58%, #114730 100%);
+      border: 1.5px solid #86efac;
+      box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.45), 0 4px 0 #d5dad0, 0 5.5px 0 #9aa497, 0 10px 22px rgba(0,0,0,0.62);
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .fx-draw-emblem {
+      font-family: "Songti TC","STSong","Noto Serif CJK HK","Noto Serif TC",serif;
+      font-size: 17px; font-weight: 900; color: rgba(254, 240, 138, 0.85);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.55);
     }
     .fx-label {
       padding: 3px 14px; border-radius: 999px; background: rgba(10, 26, 8, 0.84); border: 1px solid rgba(245,197,66,0.72);
@@ -1329,49 +1403,52 @@
   </svg>
 
   <div class="felt-arena">
-    <!-- Layer 4 Top Flank + Layer 3 Top Standing Rack: 對家 (Seat 2) -->
-    <div class="opp-top-wrap">
-      <div id="seat-box-2" class="opp-top"></div>
-      <div id="stand-2" class="stand-rack top"></div>
-    </div>
-
-    <!-- Layer 4 Left Flank + Layer 3 Left Standing Rack: 上家 (Seat 3) -->
+    <!-- Left Edge (上家 Seat 3): Outer strip [Enlarged Melds/Flowers (top) + Standing Rack (bottom)] + Inner Name/Score -->
     <div class="opp-wing left">
+      <div class="edge-strip left">
+        <div id="melds-3" class="side-melds left hidden"></div>
+        <div id="stand-3" class="stand-rack left"></div>
+      </div>
       <div id="seat-box-3" class="opp-side left"></div>
-      <div id="stand-3" class="stand-rack left"></div>
     </div>
 
-    <!-- Layer 2 (4-Sided Double-Tier Tile Walls) surrounding Layer 1 (Rivers + Compass) -->
-    <div class="wall-arena-wrap">
-      <div class="wall-arena">
-        <div id="wall-top" class="wall-track top"></div>
-        <div id="wall-left" class="wall-track left"></div>
-        <div class="ring-pit">
-          <div id="rv-2" class="rv-ring-top"></div>
-          <div id="rv-3" class="rv-ring-left"></div>
-          <div id="table-compass" class="felt-compass">
-            <span id="cmp-2" class="fc-w top">西</span>
-            <span id="cmp-3" class="fc-w left">北</span>
-            <span class="fc-mid">↺</span>
-            <span id="cmp-1" class="fc-w right">南</span>
-            <span id="cmp-0" class="fc-w bottom">東</span>
-          </div>
-          <div id="rv-1" class="rv-ring-right"></div>
-          <div id="rv-0" class="rv-ring-bottom"></div>
+    <!-- Top Edge (對家 Seat 2): Top row [Standing Rack (left) + Enlarged 180deg Melds/Flowers (right)], Below = Name/Score -->
+    <div class="opp-top-wrap">
+      <div class="opp-top-tiles-row">
+        <div id="stand-2" class="stand-rack top"></div>
+        <div id="melds-2" class="opp-top-melds hidden"></div>
+      </div>
+      <div id="seat-box-2" class="opp-top"></div>
+    </div>
+
+    <!-- Center Spacious Enlarged 4-Sided Ring Discard Pit (NO Walls, 4-Way Player-Facing Rotation!) -->
+    <div class="center-stage">
+      <div class="ring-pit">
+        <div id="rv-2" class="rv-ring-top"></div>
+        <div id="rv-3" class="rv-ring-left"></div>
+        <div id="table-compass" class="felt-compass">
+          <span id="cmp-2" class="fc-w top">西</span>
+          <span id="cmp-3" class="fc-w left">北</span>
+          <span class="fc-mid">↺</span>
+          <span id="cmp-1" class="fc-w right">南</span>
+          <span id="cmp-0" class="fc-w bottom">東</span>
         </div>
-        <div id="wall-right" class="wall-track right"></div>
-        <div id="wall-bottom" class="wall-track bottom"></div>
+        <div id="rv-1" class="rv-ring-right"></div>
+        <div id="rv-0" class="rv-ring-bottom"></div>
       </div>
     </div>
 
-    <!-- Layer 3 Right Standing Rack + Layer 4 Right Flank: 下家 (Seat 1) -->
+    <!-- Right Edge (下家 Seat 1): Inner Name/Score + Outer strip [Standing Rack (top) + Enlarged Melds/Flowers (bottom)] -->
     <div class="opp-wing right">
-      <div id="stand-1" class="stand-rack right"></div>
       <div id="seat-box-1" class="opp-side right"></div>
+      <div class="edge-strip right">
+        <div id="stand-1" class="stand-rack right"></div>
+        <div id="melds-1" class="side-melds right hidden"></div>
+      </div>
     </div>
   </div>
 
-  <!-- Self Area (Bottom, Seat 0) + Permanent Low-Key Non-Glowing Command Bar -->
+  <!-- Self Area (Bottom, Seat 0): Top Bar = [Self Name Left | Cmd Bar + Wall Back Count + Draw Btn Right], Bottom Row = [Enlarged Melds/Flowers Left | Hand | Sort Btn Right] -->
   <div id="self-dock" class="self-zone">
     <div id="discard-line-cue" class="discard-line-cue"><span>▲ 放手出牌</span></div>
     <div id="classic-picker" class="classic-picker hidden"></div>
@@ -1380,22 +1457,34 @@
       <div class="self-info-cluster">
         <span id="self-name-pill" class="opp-label">自家(東) 玩家 0</span>
         <span id="self-badges"></span>
-        <div id="self-melds-inline" class="fl-row"></div>
       </div>
-      <div id="cmd-bar" class="cmd-bar">
-        <button type="button" id="btn-cmd-chow" class="cmd-btn" data-cmd="chow">上</button>
-        <button type="button" id="btn-cmd-pong" class="cmd-btn" data-cmd="pong">碰</button>
-        <button type="button" id="btn-cmd-kong" class="cmd-btn" data-cmd="kong">槓</button>
-        <button type="button" id="btn-cmd-win"  class="cmd-btn" data-cmd="win">糊</button>
-      </div>
-      <div class="cmd-side-tools">
-        <div id="self-flowers-inline" class="fl-row" style="flex-wrap:nowrap;"></div>
-        <button type="button" id="btn-clear-gaps" class="cmd-btn sort-btn hidden" title="合併手牌留縫">合縫</button>
-        <button type="button" id="btn-cmd-sort" class="cmd-btn sort-btn">理牌</button>
+      <div class="self-right-controls">
+        <div id="cmd-bar" class="cmd-bar">
+          <button type="button" id="btn-cmd-chow" class="cmd-btn" data-cmd="chow">上</button>
+          <button type="button" id="btn-cmd-pong" class="cmd-btn" data-cmd="pong">碰</button>
+          <button type="button" id="btn-cmd-kong" class="cmd-btn" data-cmd="kong">槓</button>
+          <button type="button" id="btn-cmd-win"  class="cmd-btn" data-cmd="win">糊</button>
+        </div>
+        <div id="wall-rem-badge" class="wall-rem-tile" title="牌山剩餘張數">
+          <span class="wall-rem-inner">
+            <span id="wall-rem-num" class="wall-rem-num">70</span>
+          </span>
+        </div>
+        <button type="button" id="btn-cmd-draw" class="cmd-btn draw-btn">抽牌</button>
       </div>
     </div>
 
-    <div id="self-hand" class="hand-grid"></div>
+    <div class="self-bottom-row">
+      <div id="self-melds-dock" class="self-melds-dock hidden">
+        <div id="self-melds-inline" class="fl-row"></div>
+        <div id="self-flowers-inline" class="fl-row"></div>
+      </div>
+      <div id="self-hand" class="hand-grid"></div>
+      <div class="self-sort-col">
+        <button type="button" id="btn-clear-gaps" class="cmd-btn sort-btn gap-btn hidden" title="合併手牌留縫">合縫</button>
+        <button type="button" id="btn-cmd-sort" class="cmd-btn sort-btn self-sort-btn">理牌</button>
+      </div>
+    </div>
   </div>
 
   <!-- Bottom Wooden Rail (No remaining-tile counter — read physical wall length!) -->
@@ -1680,12 +1769,12 @@
 
 </div><!-- /#app-stage -->
 
-<script src="assets/tiles.js?v=12"></script>
-<script src="assets/fantable.js?v=12"></script>
-<script src="assets/groups.js?v=12"></script>
-<script src="assets/tactile.js?v=12"></script>
-<script src="assets/table3d.js?v=12"></script>
-<script src="assets/net.js?v=12"></script>
+<script src="assets/tiles.js?v=13"></script>
+<script src="assets/fantable.js?v=13"></script>
+<script src="assets/groups.js?v=13"></script>
+<script src="assets/tactile.js?v=13"></script>
+<script src="assets/table3d.js?v=13"></script>
+<script src="assets/net.js?v=13"></script>
 <script>
 // Strictly lock zoom & request landscape orientation where supported
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
@@ -3493,11 +3582,114 @@ function showEarlySettlePreview() {
   document.getElementById('early-settle-confirm').classList.remove('hidden');
 }
 
-function renderMeldTiles(m, size, maskConcealedCenter = false) {
-  if (maskConcealedCenter && m.kind === 'concealedKong' && m.tiles.length === 4) {
-    return tileDiv(m.tiles[0].kind, size) + tileBackDiv(size) + tileBackDiv(size) + tileDiv(m.tiles[3].kind, size);
+function renderRotatedTileHTML(kind, size, rotDeg = 0, extraClass = '', isBack = false) {
+  const inner = isBack
+    ? `<div class="tile back-only ${size} ${extraClass}" style="--t-rot:${rotDeg}deg;"></div>`
+    : `<div class="tile ${size} ${extraClass}" style="--t-rot:${rotDeg}deg;">${tileFaceHTML(kind)}</div>`;
+  if (rotDeg === 90 || rotDeg === -90) {
+    return `<span class="t-side-slot ${size}">${inner}</span>`;
   }
-  return m.tiles.map(t => tileDiv(t.kind, size)).join('');
+  return inner;
+}
+
+function renderMeldTiles(m, size, maskConcealedCenter = false, rotDeg = 0) {
+  if (maskConcealedCenter && m.kind === 'concealedKong' && m.tiles.length === 4) {
+    return (
+      renderRotatedTileHTML(m.tiles[0].kind, size, rotDeg, '', false) +
+      renderRotatedTileHTML(0, size, rotDeg, '', true) +
+      renderRotatedTileHTML(0, size, rotDeg, '', true) +
+      renderRotatedTileHTML(m.tiles[3].kind, size, rotDeg, '', false)
+    );
+  }
+  return m.tiles.map(t => renderRotatedTileHTML(t.kind, size, rotDeg, '', false)).join('');
+}
+
+let drawAnimInFlight = false;
+function animateDrawTileFromStack(onDone) {
+  const stage = document.getElementById('fx-stage');
+  const srcEl = document.getElementById('wall-rem-badge');
+  const dstEl = document.getElementById('pending-draw-slot') || document.getElementById('self-hand');
+  if (!stage || !srcEl || !dstEl || typeof srcEl.getBoundingClientRect !== 'function') {
+    if (onDone) onDone();
+    return;
+  }
+  drawAnimInFlight = true;
+  if (window.HKTactile) {
+    window.HKTactile.hapticTick();
+    window.HKTactile.playFlipReveal(false);
+  }
+
+  const stRect = stage.getBoundingClientRect();
+  const sr = srcEl.getBoundingClientRect();
+  const dr = dstEl.getBoundingClientRect();
+  const isRotated = window.innerHeight > window.innerWidth;
+
+  const toStagePt = (cx, cy) => {
+    const rx = cx - stRect.left;
+    const ry = cy - stRect.top;
+    if (isRotated) {
+      return { x: ry, y: stRect.width - rx };
+    }
+    return { x: rx, y: ry };
+  };
+
+  const sPt = toStagePt(sr.left + sr.width * 0.5, sr.top + sr.height * 0.5);
+  const dPt = toStagePt(
+    dstEl.id === 'pending-draw-slot' ? (dr.left + dr.width * 0.5) : (dr.right - 26),
+    dr.top + dr.height * 0.5
+  );
+
+  const actor = document.createElement('div');
+  actor.className = 'fx-draw-tile';
+  actor.innerHTML = '<span class="fx-draw-emblem">雀</span>';
+  actor.style.left = `${sPt.x.toFixed(1)}px`;
+  actor.style.top = `${sPt.y.toFixed(1)}px`;
+  actor.style.transform = 'translate(-50%, -50%) scale(0.55) rotate(-8deg)';
+  actor.style.opacity = '0.96';
+  stage.appendChild(actor);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const dx = dPt.x - sPt.x;
+      const dy = dPt.y - sPt.y;
+      actor.style.transition = 'transform 245ms cubic-bezier(0.22, 1, 0.36, 1), opacity 245ms ease-out';
+      actor.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(1.0) rotate(0deg)`;
+      actor.style.opacity = '1';
+    });
+  });
+
+  setTimeout(() => {
+    if (actor.parentNode) actor.parentNode.removeChild(actor);
+    drawAnimInFlight = false;
+    if (onDone) onDone();
+  }, 255);
+}
+
+function handleDrawButtonClick(btnEl) {
+  requestWakeLock();
+  tryLockLandscape();
+  if (window.HKTactile) window.HKTactile.initHaptics();
+  if (drawAnimInFlight) return;
+
+  if (state.phase === 'awaitingNextReveal' && state.activeSeat === 0) {
+    animateDrawTileFromStack(() => commitNextReveal(0));
+    return;
+  }
+
+  if (state.phase === 'playerTurn' && state.activeSeat === 0 && state.unrevealedTileId != null) {
+    const dt = state.seats[0] && state.seats[0].hand.find(t => t.id === state.unrevealedTileId);
+    state.unrevealedTileId = null;
+    if (window.HKTactile) {
+      const imp = dt ? inspectDrawnTileImportance(dt) : 'normal';
+      window.HKTactile.playFlipReveal(imp !== 'normal');
+      if (imp === 'win') window.HKTactile.hapticKeyReveal(true);
+      else window.HKTactile.hapticTick();
+    }
+    renderGame();
+    return;
+  }
+
+  triggerInvalidCmd(btnEl);
 }
 
 function renderGame() {
@@ -3524,7 +3716,7 @@ function renderGame() {
     turnEl.textContent = `${state.seats[state.pendingDiscard.seat].name} 打出 ${kindName(state.pendingDiscard.tile.kind)}（思考中）`;
   } else if (state.phase === 'awaitingNextReveal' && state.pendingDiscard) {
     if (state.activeSeat === 0) {
-      turnEl.textContent = `可思考上／碰／槓／糊，或掀開新牌摸牌`;
+      turnEl.textContent = `可思考上／碰／槓／糊，或按「抽牌」摸牌`;
     } else {
       turnEl.textContent = `等 ${state.seats[state.activeSeat].name} 摸牌前仍可碰／槓／糊`;
     }
@@ -3544,16 +3736,30 @@ function renderGame() {
     el.className = `fc-w ${['bottom', 'right', 'top', 'left'][s]}${isD ? ' dealer' : ''}${isAct ? ' active' : ''}`;
   }
 
-  // Layer 2: 4-Sided Double-Tier Physical Tile Walls (牌山)
-  if (window.HKTable3D && state.wallMeta) {
-    window.HKTable3D.renderAllWalls(state.wallMeta);
+  // Remaining Wall Counter (3D Mahjong Tile-Back Badge beside Draw button!)
+  const wallLeftCount = state.wall ? state.wall.length : 0;
+  const remBadge = document.getElementById('wall-rem-badge');
+  const remNum = document.getElementById('wall-rem-num');
+  if (remNum) remNum.textContent = String(wallLeftCount);
+  if (remBadge) {
+    remBadge.classList.toggle('rem-low', wallLeftCount <= 20 && wallLeftCount > 8);
+    remBadge.classList.toggle('rem-crit', wallLeftCount <= 8);
   }
 
-  // Layer 4 Top Flank (對家 Seat 2) + Layer 3 Top Standing Rack
+  // Top Edge (對家 Seat 2): Top row = [Standing Rack (left) + Enlarged 180deg Melds/Flowers (right)], Below = Name & Score!
   const s2 = state.seats[2];
   const act2 = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === 2;
-  const melds2 = s2.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'xxs', false)}</div>`).join('');
-  const fl2 = s2.flowers.map(f => tileDiv(f.kind, 'xxs')).join('');
+  const melds2El = document.getElementById('melds-2');
+  const s2TotalOpen = s2.melds.reduce((a, m) => a + m.tiles.length, 0) + s2.flowers.length;
+  if (melds2El) {
+    melds2El.classList.toggle('opp-top-compact', s2TotalOpen >= 10);
+    const melds2HTML = s2.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'opp-m', false, 180)}</div>`).join('');
+    const fl2HTML = s2.flowers.length
+      ? `<div class="meld-g opp-fl-g">${s2.flowers.map(f => renderRotatedTileHTML(f.kind, 'opp-f', 180)).join('')}</div>`
+      : '';
+    melds2El.innerHTML = melds2HTML + fl2HTML;
+    melds2El.classList.toggle('hidden', s2TotalOpen === 0);
+  }
   document.getElementById('seat-box-2').innerHTML = `
     <div class="opp-label${act2 ? ' active' : ''}">
       <span>對家(${WINDS[seatWind(2)]}) ${s2.name}</span>
@@ -3561,29 +3767,35 @@ function renderGame() {
       ${state.dealerSeat === 2 ? '<span class="tag-z">莊</span>' : ''}
       ${s2.baoPaiSeat != null ? '<span class="tag-b">包</span>' : ''}
     </div>
-    ${melds2 ? `<div class="fl-row">${melds2}</div>` : ''}
-    ${fl2 ? `<div class="fl-row">${fl2}</div>` : ''}
   `;
 
-  // Layer 4 Left (上家 Seat 3) & Right (下家 Seat 1) Flanks
+  // Left Edge (上家 Seat 3, 90deg facing left) & Right Edge (下家 Seat 1, -90deg facing right)
   for (const sIdx of [3, 1]) {
     const s = state.seats[sIdx];
+    const rotDeg = sIdx === 3 ? 90 : -90;
     const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === sIdx;
-    const meldsHTML = s.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'xxs', false)}</div>`).join('');
-    const flHTML = s.flowers.map(f => tileDiv(f.kind, 'xxs')).join('');
     document.getElementById(`seat-box-${sIdx}`).innerHTML = `
       <div class="opp-side-lbl${isAct ? ' active' : ''}">
         <span>${REL_LABELS[sIdx]}(${WINDS[seatWind(sIdx)]})</span>
-        <span>${s.name}</span>
+        <span class="opp-side-name">${s.name}</span>
         <span class="opp-score">${s.score}</span>
         <div>${state.dealerSeat === sIdx ? '<span class="tag-z">莊</span>' : ''}${s.baoPaiSeat != null ? '<span class="tag-b">包</span>' : ''}</div>
       </div>
-      ${meldsHTML ? `<div class="opp-side-melds">${meldsHTML}</div>` : ''}
-      ${flHTML ? `<div class="fl-row">${flHTML}</div>` : ''}
     `;
+    const mEl = document.getElementById(`melds-${sIdx}`);
+    if (mEl) {
+      const totalOpen = s.melds.reduce((a, m) => a + m.tiles.length, 0) + s.flowers.length;
+      mEl.classList.toggle('hidden', totalOpen === 0);
+      mEl.classList.toggle('side-melds-2col', totalOpen >= 7);
+      const mHTML = s.melds.map(m => `<div class="side-meld-g">${renderMeldTiles(m, 'opp-ms', false, rotDeg)}</div>`).join('');
+      const fHTML = s.flowers.length
+        ? `<div class="side-meld-g side-fl-g">${s.flowers.map(f => renderRotatedTileHTML(f.kind, 'opp-ms', rotDeg)).join('')}</div>`
+        : '';
+      mEl.innerHTML = mHTML + fHTML;
+    }
   }
 
-  // Layer 3: Top-Down 3D Standing Concealed Tiles for Opponents (Seats 1, 2, 3)
+  // Opponent Standing Concealed Racks (Seats 1, 2, 3)
   if (window.HKTable3D) {
     for (const sIdx of [1, 2, 3]) {
       const s = state.seats[sIdx];
@@ -3595,17 +3807,18 @@ function renderGame() {
     }
   }
 
-  // Layer 1: 4-Sided Rectangular Ring Discard Rivers (牌河圍圈 — deterministic CSS Grid, zero wall/rack overlap!)
+  // Center Enlarged 4-Sided Ring Discard Rivers (4-Way Player-Facing Rotation, Zero Clipping!)
   for (let i = 0; i < 4; i++) {
     const vis = state.seats[i].discards.filter(d => !d.claimed);
     const rvEl = document.getElementById(`rv-${i}`);
-    const isUltra = vis.length >= 22;
-    const isDense = !isUltra && vis.length >= 16;
+    const isUltra = vis.length >= 21;
+    const isDense = !isUltra && vis.length >= 15;
     rvEl.classList.toggle('rv-dense', isDense);
     rvEl.classList.toggle('rv-ultra', isUltra);
 
     if (i === 0 || i === 2) {
-      const perRow = isUltra ? 13 : (isDense ? 12 : 11);
+      const rotDeg = i === 0 ? 0 : 180;
+      const perRow = isUltra ? 12 : (isDense ? 11 : 10);
       const rowCount = Math.max(1, Math.ceil(vis.length / perRow));
       rvEl.style.setProperty('--h-cols', String(perRow));
       rvEl.style.setProperty('--h-rows', String(rowCount));
@@ -3613,11 +3826,11 @@ function renderGame() {
         const isLast = state.lastDiscardTile && d.tile.id === state.lastDiscardTile.id;
         const c = (i === 0) ? ((idx % perRow) + 1) : (perRow - (idx % perRow));
         const r = (i === 0) ? (Math.floor(idx / perRow) + 1) : (rowCount - Math.floor(idx / perRow));
-        return tileDiv(d.tile.kind, 'rv', isLast ? 'latest-discard' : '')
-          .replace('<div ', `<div style="grid-column:${c};grid-row:${r};" `);
+        return `<div class="tile rv${isLast ? ' latest-discard' : ''}" style="grid-column:${c};grid-row:${r};--t-rot:${rotDeg}deg;">${tileFaceHTML(d.tile.kind)}</div>`;
       }).join('');
     } else {
-      const perCol = isUltra ? 8 : (isDense ? 7 : 6);
+      const rotDeg = i === 3 ? 90 : -90;
+      const perCol = isUltra ? 9 : (isDense ? 8 : 7);
       const colCount = Math.max(1, Math.ceil(vis.length / perCol));
       rvEl.style.setProperty('--v-cols', String(colCount));
       rvEl.style.setProperty('--v-rows', String(perCol));
@@ -3625,8 +3838,7 @@ function renderGame() {
         const isLast = state.lastDiscardTile && d.tile.id === state.lastDiscardTile.id;
         const c = (i === 1) ? (Math.floor(idx / perCol) + 1) : (colCount - Math.floor(idx / perCol));
         const r = (i === 1) ? (perCol - (idx % perCol)) : ((idx % perCol) + 1);
-        return tileDiv(d.tile.kind, 'rv', isLast ? 'latest-discard' : '')
-          .replace('<div ', `<div style="grid-column:${c};grid-row:${r};" `);
+        return `<span class="t-side-slot rv" style="grid-column:${c};grid-row:${r};"><div class="tile rv${isLast ? ' latest-discard' : ''}" style="--t-rot:${rotDeg}deg;">${tileFaceHTML(d.tile.kind)}</div></span>`;
       }).join('');
     }
   }
@@ -3642,24 +3854,39 @@ function renderGame() {
   document.getElementById('self-badges').innerHTML =
     (state.dealerSeat === 0 ? '<span class="tag-z">莊</span>' : '') +
     (me.baoPaiSeat != null ? `<span class="tag-b" style="margin-left:2px;">${me.baoPaiReason}</span>` : '');
+
+  // Enlarged Self Melds & Flowers on the LEFT of Self Hand
+  const selfMeldsDock = document.getElementById('self-melds-dock');
   const selfMeldsEl = document.getElementById('self-melds-inline');
-  selfMeldsEl.classList.toggle('self-melds-compact', me.melds.length >= 2);
-  selfMeldsEl.innerHTML = me.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'xs', false)}</div>`).join('');
-  document.getElementById('self-flowers-inline').innerHTML = me.flowers.map(f => tileDiv(f.kind, 'xxs')).join('');
+  const selfFlEl = document.getElementById('self-flowers-inline');
+  const hasSelfOpen = me.melds.length > 0 || me.flowers.length > 0;
+  if (selfMeldsDock) selfMeldsDock.classList.toggle('hidden', !hasSelfOpen);
+  selfMeldsEl.classList.toggle('self-melds-compact', me.melds.length >= 3);
+  selfMeldsEl.innerHTML = me.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'self-m', false, 0)}</div>`).join('');
+  selfFlEl.classList.toggle('self-fl-2row', me.flowers.length >= 4);
+  selfFlEl.innerHTML = me.flowers.map(f => tileDiv(f.kind, 'self-f')).join('');
 
   const myLegal = isMyTurn ? getPlayerTurnLegal(0) : null;
   const handEl = document.getElementById('self-hand');
   const normalTiles = me.hand.filter(t => t.id !== me.lastDrawnId);
   const drawnTile = me.hand.find(t => t.id === me.lastDrawnId);
 
-  // Prune stale gap IDs & count active manual gaps so safe-area tile sizing auto-adjusts cleanly
+  // Prune stale gap IDs & dynamically reserve exact space for enlarged left melds + right sort button!
   const validNormalIds = new Set(normalTiles.slice(0, -1).map(t => t.id));
   for (const gid of Array.from(state.handGapAfterIds)) {
     if (!validNormalIds.has(gid)) state.handGapAfterIds.delete(gid);
   }
   const activeGapCount = state.handGapAfterIds.size;
   if (handEl && handEl.style) {
-    handEl.style.setProperty('--gap-px', `${activeGapCount * 11}px`);
+    const handSlots = Math.max(2, normalTiles.length + ((drawnTile || isMyPendingDraw) ? 1 : 0));
+    const meldTileW = me.melds.length >= 3 ? 20.5 : 24.5;
+    const meldTilesCount = me.melds.reduce((acc, m) => acc + m.tiles.length, 0);
+    const meldsEstPx = meldTilesCount ? (meldTilesCount * (meldTileW + 1.5) + me.melds.length * 5) : 0;
+    const flCols = me.flowers.length ? (me.flowers.length >= 4 ? Math.ceil(me.flowers.length / 2) : me.flowers.length) : 0;
+    const flEstPx = flCols ? (flCols * 20.5 + 6) : 0;
+    const reservePx = 94 + meldsEstPx + flEstPx + (activeGapCount * 11);
+    handEl.style.setProperty('--hand-reserve', `${Math.round(reservePx)}px`);
+    handEl.style.setProperty('--hand-slots', String(handSlots + 0.45));
   }
   const clearGapsBtn = document.getElementById('btn-clear-gaps');
   if (clearGapsBtn) clearGapsBtn.classList.toggle('hidden', activeGapCount === 0);
@@ -3690,35 +3917,20 @@ function renderGame() {
     return `<button type="button" data-tid="${t.id}" class="tile hand${isSel ? ' selected' : ''}${isDrawn ? ' drawn' : ''}${isGap ? ' gap-after' : ''}${isSlotIn ? ' slot-in-anim' : ''}">${tileFaceHTML(t.kind)}</button>`;
   };
 
-  // When awaitingNextReveal for Seat 0: show face-down unrevealed draw tile on right!
-  // Before revealing it, Seat 0 has UNLIMITED thinking time to 上/碰/槓/糊 上家's discard!
+  // When awaitingNextReveal for Seat 0: show a clean landing target slot on the right of hand!
+  // Pressing [抽牌] (or tapping this slot) flies a tile-back from #wall-rem-badge straight into this slot!
   const pendingDrawHTML = isMyPendingDraw
-    ? `<button type="button" id="btn-pending-draw" data-pending-draw="1" class="tile hand drawn pending-draw">
-        <span class="peek-inner">
-          <span class="peek-cover" style="--peek:0;gap:2px;"><span class="peek-emblem" style="font-size:15px;">摸</span><span style="font-size:9px;font-weight:900;color:#fef08a;opacity:0.9;">點按揭開</span><span class="peek-lip"></span></span>
-        </span>
+    ? `<button type="button" id="pending-draw-slot" data-pending-draw="1" class="tile hand drawn pending-draw-slot" title="按「抽牌」或點擊摸牌">
+        <span class="pds-lbl">抽牌</span>
       </button>`
     : '';
 
   handEl.innerHTML = normalTiles.map(t => renderMyTile(t, false)).join('') + (drawnTile ? renderMyTile(drawnTile, true) : '') + pendingDrawHTML;
 
-  // Bind tap / upward swipe on pending-draw tile to commit draw & reveal!
+  // Allow tapping the landing slot directly to trigger the exact same animated draw from stack!
   const pendingBtn = handEl.querySelector('button[data-pending-draw="1"]');
   if (pendingBtn) {
-    let pPid = null, pStartY = 0;
-    pendingBtn.addEventListener('pointerdown', e => {
-      requestWakeLock(); tryLockLandscape();
-      if (window.HKTactile) window.HKTactile.initHaptics();
-      pPid = e.pointerId; pStartY = e.clientY;
-      try { pendingBtn.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-    const finishPendingDraw = e => {
-      if (pPid !== e.pointerId) return;
-      pPid = null;
-      commitNextReveal(0);
-    };
-    pendingBtn.addEventListener('pointerup', finishPendingDraw);
-    pendingBtn.addEventListener('pointercancel', () => { pPid = null; });
+    pendingBtn.onclick = () => handleDrawButtonClick(document.getElementById('btn-cmd-draw') || pendingBtn);
   }
 
   // Bind tactile gestures (Squeeze/Peek, 4-Step Lift->Scrub->SlotIn Reorder, Two-Zone Invisible Discard Line)
@@ -3735,7 +3947,7 @@ function renderGame() {
     attachHandTileGesture(btn, tile, isMyTurn, myLegal, visualTiles);
   });
 
-  // Bind interactive tap/pull-toward-self on the newest opponent discard in Layer-1 river!
+  // Bind interactive tap/pull-toward-self on the newest opponent discard in center river!
   attachRiverDiscardClaimGesture();
   renderActionBar(isMyTurn, myLegal);
   if (mp.mode === 'host' && typeof mpBroadcastGameState === 'function') {
@@ -4320,7 +4532,7 @@ function attachRiverDiscardClaimGesture() {
       ? window.HKTactile.toStageDelta(e.clientX - startX, e.clientY - startY)
       : { dx: e.clientX - startX, dy: e.clientY - startY };
     if (d.dy > 4) {
-      tileEl.style.transform = `scale(1.28) translateY(${Math.min(16, d.dy * 0.45).toFixed(1)}px)`;
+      tileEl.style.transform = `translateY(${Math.min(16, d.dy * 0.45).toFixed(1)}px) rotate(var(--t-rot, 0deg)) scale(1.26)`;
       if (d.dy >= 16) pulledDown = true;
     }
   });
@@ -4340,9 +4552,11 @@ function attachRiverDiscardClaimGesture() {
 }
 
 function renderActionBar(isMyTurn, myLegal) {
-  // Highlight [上][碰][槓][糊] dynamically whenever a legal action is available for Seat 0!
+  // Highlight [上][碰][槓][糊][抽牌] dynamically whenever a legal action is available for Seat 0!
   let canChow = false, canPong = false, canKong = false, canWin = false;
   const revealed = state.unrevealedTileId == null;
+  const canDraw = (state.phase === 'awaitingNextReveal' && state.activeSeat === 0) ||
+    (isMyTurn && !revealed);
 
   if (state.phase === 'flowerDecision' && state.activeSeat === 0) {
     canWin = true;
@@ -4363,10 +4577,12 @@ function renderActionBar(isMyTurn, myLegal) {
   const bPong = document.getElementById('btn-cmd-pong');
   const bKong = document.getElementById('btn-cmd-kong');
   const bWin  = document.getElementById('btn-cmd-win');
+  const bDraw = document.getElementById('btn-cmd-draw');
   if (bChow) bChow.classList.toggle('hi-chow', canChow);
   if (bPong) bPong.classList.toggle('hi-pong', canPong);
   if (bKong) bKong.classList.toggle('hi-kong', canKong);
   if (bWin)  bWin.classList.toggle('hi-win', canWin);
+  if (bDraw) bDraw.classList.toggle('hi-draw', canDraw);
 
   const picker = document.getElementById('classic-picker');
   if (!picker) return;
@@ -4782,6 +4998,7 @@ document.getElementById('btn-cmd-chow').onclick = function () { handlePlayerComm
 document.getElementById('btn-cmd-pong').onclick = function () { handlePlayerCommand('pong', this); };
 document.getElementById('btn-cmd-kong').onclick = function () { handlePlayerCommand('kong', this); };
 document.getElementById('btn-cmd-win').onclick  = function () { handlePlayerCommand('win', this); };
+document.getElementById('btn-cmd-draw').onclick = function () { handleDrawButtonClick(this); };
 document.getElementById('btn-cmd-sort').onclick = manualSortHand;
 document.getElementById('btn-next-round').onclick = () => {
   if (state.phase === 'matchEnded') {

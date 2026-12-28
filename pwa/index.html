@@ -511,6 +511,53 @@
     }
     .lobby-opt input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--gold); }
 
+    /* ========== SCREEN 4: ONLINE WAITING ROOM LOBBY (等齊人開局) ========== */
+    #screen-room {
+      padding: 7px 14px;
+      gap: 7px;
+    }
+    .room-code-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 10px; border-radius: 999px;
+      background: rgba(245, 197, 66, 0.22); border: 1.5px solid var(--gold);
+      color: #fef08a; font-family: ui-monospace, monospace; font-size: 13px; font-weight: 900; letter-spacing: 1.5px;
+      cursor: pointer;
+    }
+    .net-pill {
+      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+      background: rgba(22, 163, 74, 0.34); border: 1px solid rgba(134, 239, 172, 0.52); color: #bbf7d0;
+      white-space: nowrap;
+    }
+    .net-pill.warn { background: rgba(217, 119, 6, 0.38); border-color: rgba(253, 224, 71, 0.6); color: #fde68a; }
+    .room-grid {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px;
+    }
+    .room-seats-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+      flex: 1; min-height: 0; align-content: stretch;
+    }
+    .room-seat-card {
+      background: rgba(0, 0, 0, 0.34);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 11px; padding: 8px 10px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 5px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .room-seat-card.human { border-color: rgba(134, 239, 172, 0.45); background: rgba(20, 62, 18, 0.38); }
+    .room-seat-card.ready { border-color: #4ade80; box-shadow: inset 0 0 12px rgba(74, 222, 128, 0.16); }
+    .room-seat-card.me { border-color: var(--gold); }
+    .room-seat-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .room-wind-badge {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: rgba(245, 197, 66, 0.2); border: 1px solid rgba(245, 197, 66, 0.55);
+      color: #fde68a; font-family: "Songti TC","STSong","Noto Serif TC",serif; font-size: 13px; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .room-seat-name { font-size: 13.5px; font-weight: 900; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .room-seat-sub { font-size: 10.5px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .btn[disabled] { opacity: 0.46; cursor: not-allowed; filter: grayscale(0.25); }
+
     /* ========== SCREEN 3: LANDSCAPE MAHJONG TABLE WITH 4-SIDED RING DISCARD PIT (圍圈) ========== */
     #screen-game {
       display: grid;
@@ -1042,8 +1089,9 @@
   <div class="home-hero">
     <div class="hero-tiles" id="home-hero-tiles"></div>
     <h1 class="hero-title">港式麻雀</h1>
-    <p class="hero-sub">麻將群組共同計分・自由開桌・原位保存續局<br/>經典港牌・高清向量牌面・強制橫屏</p>
+    <p class="hero-sub">麻將群組共同計分・聯機開房等齊開局・原位保存續局<br/>四層實體牌桌・手勢搓牌理牌・強制橫屏</p>
     <div class="home-actions">
+      <button type="button" id="btn-home-join-room" class="btn green xs">🌐 加入朋友房間</button>
       <button type="button" id="btn-home-rules" class="btn gold-outline xs">📖 番數表（0→13番）</button>
       <button type="button" id="btn-home-sound" class="btn xs">🔊 音效：開</button>
     </div>
@@ -1067,6 +1115,7 @@
       <span id="hub-group-count" class="badge-pill">4 名成員</span>
     </div>
     <div style="display:flex;align-items:center;gap:6px;">
+      <button type="button" id="btn-hub-join-room" class="btn xs green">🔗 加入房間</button>
       <button type="button" id="btn-hub-rules" class="btn xs gold-outline">📖 番數表</button>
       <button type="button" id="btn-hub-delete-grp" class="btn xs danger">刪除群組</button>
     </div>
@@ -1098,14 +1147,14 @@
       <div id="hub-pane-history" class="hub-scroll hidden"></div>
     </div>
 
-    <!-- Right Column: Saved Tables + Free New Table -->
+    <!-- Right Column: Saved Tables + Free New Table / Online Room -->
     <div class="hub-col">
       <div id="hub-saved-wrap" class="hidden" style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
         <div style="font-size:11.5px;font-weight:900;color:#fde047;">💾 已保存對局（原位原圈繼續）</div>
         <div id="hub-saved-list" style="display:flex;flex-direction:column;gap:4px;max-height:92px;overflow-y:auto;"></div>
       </div>
 
-      <div style="font-size:12px;font-weight:900;color:#fcd34d;flex-shrink:0;">🀄 自由開新桌（選擇本桌 4 位群組玩家）</div>
+      <div style="font-size:12px;font-weight:900;color:#fcd34d;flex-shrink:0;">🀄 開桌設定（群組共用規則與積分榜）</div>
       <div class="hub-scroll">
         <div id="hub-seat-pickers" class="seat-pick-grid"></div>
         <div class="rules-mini-grid">
@@ -1162,7 +1211,66 @@
           </label>
         </div>
       </div>
-      <button type="button" id="btn-start-match" class="btn gold" style="padding:9px;font-size:14px;flex-shrink:0;">🀄 立即開檯（計入群組積分榜）</button>
+      <div style="display:grid;grid-template-columns:1.25fr 0.75fr;gap:6px;flex-shrink:0;">
+        <button type="button" id="btn-open-online-room" class="btn gold" style="padding:8px;font-size:13px;">🌐 開設聯機房間（等齊開局）</button>
+        <button type="button" id="btn-start-match" class="btn green" style="padding:8px;font-size:12.5px;">🤖 單機打 AI</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== SCREEN 4: ONLINE WAITING ROOM LOBBY ==================== -->
+<section id="screen-room" class="screen hidden">
+  <div class="hub-hdr">
+    <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+      <button type="button" id="btn-room-leave" class="btn xs danger">← 離開房間</button>
+      <span id="room-group-name" style="font-size:14px;font-weight:900;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">週五雀友會</span>
+      <button type="button" id="btn-room-copy-code" class="room-code-pill" title="點擊複製房號">房號 <span id="room-code-txt">------</span></button>
+      <span id="room-net-pill" class="net-pill">🟢 已連線</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button type="button" id="btn-room-share" class="btn xs gold-outline">📋 複製邀請連結</button>
+      <button type="button" id="btn-room-rules" class="btn xs">📖 番數表</button>
+    </div>
+  </div>
+
+  <div class="room-grid">
+    <!-- Left Column: 4 Seats (East/South/West/North) -->
+    <div class="hub-col">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+        <span style="font-size:12.5px;font-weight:900;color:#fde68a;">🪑 牌桌入座狀況（朋友加入自動入群並踢走 AI）</span>
+        <span id="room-count-badge" class="badge-pill amber">真人 1/4</span>
+      </div>
+      <div id="room-seats-grid" class="room-seats-grid"></div>
+      <div id="room-seat-tip" style="font-size:10.5px;color:var(--muted);text-align:center;flex-shrink:0;">點擊空位可自由換位；分享房號或連結給雀友即可入群同桌</div>
+    </div>
+
+    <!-- Right Column: Synced Group Leaderboard + Host/Guest Controls -->
+    <div class="hub-col">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+        <span style="font-size:12px;font-weight:900;color:#fcd34d;">🏆 群組成員＆積分榜（即時同步）</span>
+        <span id="room-rules-summary" style="font-size:10.5px;color:#a7f3d0;font-weight:800;">3番起・13番爆棚</span>
+      </div>
+      <div id="room-add-mem-bar" class="add-mem-bar">
+        <input id="inp-room-add-mem" class="inp" style="flex:1;min-width:0;" placeholder="房主預先加雀友進群組…" maxlength="14" />
+        <button type="button" id="btn-room-add-mem" class="btn green xs">＋ 加進群組</button>
+      </div>
+      <div id="room-members-scroll" class="hub-scroll"></div>
+
+      <!-- Host Start Controls -->
+      <div id="room-host-controls" style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+        <label class="lobby-opt">
+          <span>等齊 4 位真人先開局（取消可由 AI 補位）</span>
+          <input id="chk-room-wait-full" type="checkbox" checked />
+        </label>
+        <button type="button" id="btn-room-start" class="btn gold" style="padding:9px;font-size:13.5px;">🀄 等待其餘玩家入座並準備…</button>
+      </div>
+
+      <!-- Guest Ready Controls -->
+      <div id="room-guest-controls" class="hidden" style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
+        <div id="room-guest-status" style="font-size:11px;color:#fde68a;text-align:center;font-weight:800;">按下方準備好，等房主開局</div>
+        <button type="button" id="btn-room-ready" class="btn green" style="padding:9px;font-size:13.5px;">✅ 我準備好</button>
+      </div>
     </div>
   </div>
 </section>
@@ -1255,6 +1363,7 @@
   <div class="wood-rail">
     <div class="wood-info">
       <span id="wood-group-tag" class="wood-grp-tag">週五雀友會</span>
+      <span id="wood-net-tag" class="wood-grp-tag hidden" style="border-color:rgba(134,239,172,0.55);color:#86efac;">🌐 ------</span>
       <span id="wood-round">東圈 東一局</span>
       <span id="wood-turn" class="wood-turn"></span>
     </div>
@@ -1339,6 +1448,33 @@
   </div>
 </div>
 
+<!-- ==================== MODAL: JOIN ONLINE ROOM ==================== -->
+<div id="modal-join-room" class="modal-bg hidden">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-hdr">
+      <h3 style="margin:0;font-size:14px;font-weight:900;color:#fcd34d;">🌐 加入朋友的麻將群組房間</h3>
+      <button type="button" id="btn-close-join-room" class="btn xs">取消</button>
+    </div>
+    <div class="modal-scroll">
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+        輸入朋友分享的 6 位房間碼與你的暱稱，加入後將自動加入該麻將群組並入座等待開局。
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <label style="font-size:11px;color:#fde68a;font-weight:800;">房間碼（6 位）</label>
+          <input id="jr-code" class="inp" placeholder="例：E7K3M9" maxlength="8" style="text-transform:uppercase;letter-spacing:2px;" />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <label style="font-size:11px;color:#fde68a;font-weight:800;">你的名稱</label>
+          <input id="jr-name" class="inp" placeholder="例：阿強" maxlength="12" />
+        </div>
+      </div>
+      <div id="jr-status" style="font-size:11px;color:#86efac;min-height:16px;"></div>
+      <button type="button" id="btn-confirm-join-room" class="btn gold" style="padding:9px;">🔗 連線入群並入座</button>
+    </div>
+  </div>
+</div>
+
 <!-- ==================== MODAL: 0-TO-13 FAN TABLE ==================== -->
 <div id="modal-rules" class="modal-bg hidden">
   <div class="modal-card">
@@ -1417,6 +1553,7 @@
 <script src="assets/groups.js"></script>
 <script src="assets/tactile.js"></script>
 <script src="assets/table3d.js"></script>
+<script src="assets/net.js"></script>
 <script>
 // Strictly lock zoom & request landscape orientation where supported
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
@@ -1578,6 +1715,9 @@ function launchCenterToTargetFX({ targetElId, contentHTML, isAction = false }) {
 }
 
 function animateDiscardPopAndFly(seatIdx, tileKind, intensity = 0.5) {
+  if (typeof mp !== 'undefined' && mp.mode === 'host' && mp.channel && !mp.fxSuppressed) {
+    mp.channel.broadcast({ type: 'fx', kind: 'discard', seat: seatIdx, tileKind, intensity });
+  }
   const wind = WINDS[seatWind(seatIdx)];
   const rel = REL_LABELS[seatIdx];
   const isSlam = intensity >= 0.78;
@@ -1591,6 +1731,9 @@ function animateDiscardPopAndFly(seatIdx, tileKind, intensity = 0.5) {
 }
 
 function animateActionPopAndFly(seatIdx, badgeText, badgeClass, tileKinds = []) {
+  if (typeof mp !== 'undefined' && mp.mode === 'host' && mp.channel && !mp.fxSuppressed) {
+    mp.channel.broadcast({ type: 'fx', kind: 'action', seat: seatIdx, badgeText, badgeClass, tileKinds });
+  }
   const wind = WINDS[seatWind(seatIdx)];
   const rel = REL_LABELS[seatIdx];
   const targetId = seatIdx === 0 ? 'self-dock' : `seat-box-${seatIdx}`;
@@ -1866,10 +2009,28 @@ function playWinFanfare() {
 // 6. APP NAVIGATION & GROUP HUB STATE
 // ============================================================
 const app = {
-  screen: 'home', // 'home' | 'group' | 'game'
+  screen: 'home', // 'home' | 'group' | 'room' | 'game'
   currentGroupId: null,
   hubTab: 'leaderboard', // 'leaderboard' | 'members' | 'history'
   selectedSeatMemberIds: [null, null, null, null],
+};
+
+// Online Multiplayer Room & Sync Controller State
+const mp = {
+  mode: 'offline', // 'offline' | 'host' | 'guest'
+  channel: null,
+  roomCode: null,
+  mySeat: 0, // Actual seat on host (0 for offline/host; 0..3 for guest)
+  waitFull4: true,
+  roomSeats: [], // 4 slots: { seat, isHuman, clientId, memberId, name, ready, isHost }
+  lobbyGroup: null,
+  myReady: false,
+  inGame: false,
+  seq: 0,
+  lastSyncSeq: 0,
+  fxSuppressed: false,
+  joinTimer: null,
+  netState: 'offline',
 };
 
 // ============================================================
@@ -2019,6 +2180,7 @@ function buildTableSnapshot() {
 }
 
 function saveTableToGroupStore() {
+  if (mp.mode === 'guest') return false;
   if (!state.groupId || !state.tableId || state.seats.length !== 4) return false;
   if (state.phase === 'matchEnded' || state.settledToGroup) return false;
   const dealerName = state.seats[state.dealerSeat] ? state.seats[state.dealerSeat].name : '';
@@ -2331,11 +2493,27 @@ function performDiscard(seatIdx, tileId, intensity = 0.48) {
     return;
   }
 
-  const effIntensity = seatIdx === 0 ? Math.max(0.2, Math.min(1.0, intensity)) : 0.45;
+  // Guest forwards discard intent directly to authoritative Host!
+  if (mp.mode === 'guest' && seatIdx === 0 && mp.channel) {
+    const effI = Math.max(0.2, Math.min(1.0, intensity));
+    if (window.HKTactile) {
+      window.HKTactile.playDiscardImpact(effI);
+      window.HKTactile.hapticSlam(effI);
+      window.HKTactile.triggerTableShake(effI);
+    }
+    state.selectedTileId = null;
+    state.unrevealedTileId = null;
+    mp.channel.sendToHost({ type: 'discard', tileId, intensity: effI });
+    return;
+  }
+
+  const effIntensity = !s.isAI ? Math.max(0.2, Math.min(1.0, intensity)) : 0.45;
   if (window.HKTactile) {
     window.HKTactile.playDiscardImpact(effIntensity);
     if (seatIdx === 0) {
       window.HKTactile.hapticSlam(effIntensity);
+      window.HKTactile.triggerTableShake(effIntensity);
+    } else if (effIntensity >= 0.78) {
       window.HKTactile.triggerTableShake(effIntensity);
     }
   } else {
@@ -2362,12 +2540,12 @@ function performDiscard(seatIdx, tileId, intensity = 0.48) {
     if (cl.canWin || cl.canKong || cl.canPong || cl.chows.length > 0) eligible.push(other);
   }
 
+  const otherHumans = state.seats.filter(x => !x.isAI && x.seat !== seatIdx);
   clearTimeout(state.claimTimer);
-  if (seatIdx !== 0) {
-    // Anti-Tell uniform reaction window (1.75s) on EVERY opponent discard — whether anyone can claim or not!
+  if (otherHumans.length > 0) {
+    // Anti-Tell uniform reaction window (1.75s) whenever any other human player is watching!
     state.phase = 'awaitingClaims';
     state.pendingDiscard = { seat: seatIdx, tile, eligible, responses: {}, antiTell: true };
-    // Pre-decide AI responses silently so AI claims never leak timing before the window closes
     for (const other of eligible) {
       if (state.seats[other].isAI) state.pendingDiscard.responses[other] = decideAIClaim(other);
     }
@@ -2387,12 +2565,14 @@ function expireAntiTellWindow() {
   clearTimeout(state.claimTimer);
   if (state.phase !== 'awaitingClaims' || !state.pendingDiscard) return;
   const pd = state.pendingDiscard;
-  // Auto-pass human seat if they had a claim and didn't actively intercept within the window
-  if (pd.eligible.includes(0) && !pd.responses[0]) {
-    const cl = getClaimLegal(0, pd.seat, pd.tile);
-    if (cl.canWin) state.seats[0].passedWinKinds.add(pd.tile.kind);
-    if (cl.canPong || cl.chows.length > 0) state.seats[0].passedMeldKinds.add(pd.tile.kind);
-    pd.responses[0] = { type: 'pass' };
+  // Auto-pass ALL undecided human seats that had a legal claim
+  for (const e of pd.eligible) {
+    if (!state.seats[e].isAI && !pd.responses[e]) {
+      const cl = getClaimLegal(e, pd.seat, pd.tile);
+      if (cl.canWin) state.seats[e].passedWinKinds.add(pd.tile.kind);
+      if (cl.canPong || cl.chows.length > 0) state.seats[e].passedMeldKinds.add(pd.tile.kind);
+      pd.responses[e] = { type: 'pass' };
+    }
   }
   for (const other of pd.eligible) {
     if (state.seats[other].isAI && !pd.responses[other]) {
@@ -2410,10 +2590,26 @@ function submitClaimResponse(seatIdx, resp) {
     const cl = getClaimLegal(seatIdx, pd.seat, pd.tile);
     if (cl.canWin) state.seats[seatIdx].passedWinKinds.add(pd.tile.kind);
     if (cl.canPong || cl.chows.length > 0) state.seats[seatIdx].passedMeldKinds.add(pd.tile.kind);
-    if (seatIdx === 0) animateActionPopAndFly(0, '過', 'pass', []);
   }
   pd.responses[seatIdx] = resp;
-  if (seatIdx === 0) clearTimeout(state.claimTimer);
+  if (pd.antiTell) {
+    const myPrio = claimPrio(resp);
+    // Check if any OTHER undecided eligible human holds a strictly higher-priority legal option
+    const otherHigherHuman = pd.eligible.some(other => {
+      if (other === seatIdx || state.seats[other].isAI || pd.responses[other]) return false;
+      const cl = getClaimLegal(other, pd.seat, pd.tile);
+      const maxP = cl.canWin ? 3 : ((cl.canKong || cl.canPong) ? 2 : (cl.chows.length > 0 ? 1 : 0));
+      return maxP > myPrio;
+    });
+    if ((myPrio > 0 && !otherHigherHuman) || pd.eligible.every(e => pd.responses[e])) {
+      clearTimeout(state.claimTimer);
+      resolveClaims();
+    } else {
+      saveTableToGroupStore();
+      renderGame();
+    }
+    return;
+  }
   if (pd.eligible.every(e => pd.responses[e])) resolveClaims();
   else { saveTableToGroupStore(); renderGame(); scheduleAI(420); }
 }
@@ -2559,11 +2755,15 @@ function declareOwnKong(seatIdx, kind, isAdded) {
     state.phase = 'awaitingRobKong';
     state.pendingRob = { kongerSeat: seatIdx, tile: robTile, isConcealed: !isAdded, eligible, responses: {} };
     saveTableToGroupStore(); renderGame(); scheduleAI(760);
-    if (eligible.includes(0)) {
+    if (eligible.some(e => !state.seats[e].isAI)) {
       clearTimeout(state.claimTimer);
       state.claimTimer = setTimeout(() => {
-        if (state.phase === 'awaitingRobKong' && state.pendingRob && state.pendingRob.responses[0] == null) {
-          submitRobResponse(0, false);
+        if (state.phase === 'awaitingRobKong' && state.pendingRob) {
+          for (const e of state.pendingRob.eligible) {
+            if (!state.seats[e].isAI && state.pendingRob.responses[e] == null) {
+              submitRobResponse(e, false);
+            }
+          }
         }
       }, ANTI_TELL_MS);
     }
@@ -2573,12 +2773,12 @@ function declareOwnKong(seatIdx, kind, isAdded) {
 function submitRobResponse(seatIdx, claim) {
   const pr = state.pendingRob;
   if (!pr || !pr.eligible.includes(seatIdx) || pr.responses[seatIdx] != null) return;
-  if (seatIdx === 0) clearTimeout(state.claimTimer);
   pr.responses[seatIdx] = claim;
   if (!claim) {
     state.seats[seatIdx].passedWinKinds.add(pr.tile.kind);
   }
   if (pr.eligible.every(e => pr.responses[e] != null)) {
+    clearTimeout(state.claimTimer);
     for (let o = 1; o < 4; o++) {
       const s = (pr.kongerSeat + o) % 4;
       if (pr.responses[s] === true) {
@@ -2686,6 +2886,7 @@ function finishDraw() {
 // ============================================================
 function scheduleAI(delayMs = 820) {
   clearTimeout(state.aiTimer);
+  if (mp.mode === 'guest') return;
   if (state.phase === 'roundEnded' || state.phase === 'matchEnded') return;
   const paced = Math.max(delayMs, getPopupPreset().aiDelay);
   if (state.phase === 'flowerDecision' && state.seats[state.activeSeat].isAI) {
@@ -2829,9 +3030,12 @@ function switchScreen(name) {
   app.screen = name;
   document.getElementById('screen-home').classList.toggle('hidden', name !== 'home');
   document.getElementById('screen-group').classList.toggle('hidden', name !== 'group');
+  const roomEl = document.getElementById('screen-room');
+  if (roomEl) roomEl.classList.toggle('hidden', name !== 'room');
   document.getElementById('screen-game').classList.toggle('hidden', name !== 'game');
   if (name === 'home') renderHome();
   if (name === 'group') renderGroupHub();
+  if (name === 'room' && typeof renderRoomLobby === 'function') renderRoomLobby();
   if (name === 'game') renderGame();
 }
 
@@ -3045,8 +3249,18 @@ function renderMeldTiles(m, size, maskConcealedCenter = false) {
 }
 
 function renderGame() {
+  if (!state.seats || state.seats.length < 4) return;
   const g = window.HKGroups.getGroup(state.groupId);
-  document.getElementById('wood-group-tag').textContent = g ? g.name : '麻將群組';
+  document.getElementById('wood-group-tag').textContent = g ? g.name : (mp.lobbyGroup ? mp.lobbyGroup.name : '麻將群組');
+  const netTag = document.getElementById('wood-net-tag');
+  if (netTag) {
+    if (mp.mode !== 'offline' && mp.roomCode) {
+      netTag.classList.remove('hidden');
+      netTag.textContent = `🌐 ${mp.roomCode}`;
+    } else netTag.classList.add('hidden');
+  }
+  const saveBtn = document.getElementById('btn-game-save');
+  if (saveBtn) saveBtn.textContent = mp.mode === 'guest' ? '← 離桌' : '💾 保存';
   document.getElementById('wood-round').textContent = currentRoundLabel();
 
   const turnEl = document.getElementById('wood-turn');
@@ -3198,6 +3412,9 @@ function renderGame() {
   // Bind interactive tap/pull-toward-self on the newest opponent discard in Layer-1 river!
   attachRiverDiscardClaimGesture();
   renderActionBar(isMyTurn, myLegal);
+  if (mp.mode === 'host' && typeof mpBroadcastGameState === 'function') {
+    mpBroadcastGameState();
+  }
 }
 
 function manualSortHand() {
@@ -3600,10 +3817,19 @@ function triggerInvalidCmd(btnEl) {
   }
 }
 
+function sendGuestOrLocalClaim(resp) {
+  if (mp.mode === 'guest' && mp.channel) {
+    mp.channel.sendToHost({ type: 'cmd', cmd: resp.type, handTileIds: resp.handTileIds || null });
+    return;
+  }
+  clearTimeout(state.claimTimer);
+  submitClaimResponse(0, resp);
+}
+
 function openChowPicker(chows) {
   const picker = document.getElementById('classic-picker');
   if (!picker) return;
-  clearTimeout(state.claimTimer);
+  if (mp.mode !== 'guest') clearTimeout(state.claimTimer);
   picker.classList.remove('hidden');
   picker.innerHTML = '<span>選上：</span>' +
     chows.map((opt, i) => `<button type="button" data-ci="${i}" class="btn xs" style="padding:3px;">${opt.kinds.map(k => tileDiv(k, 'sm')).join('')}</button>`).join('') +
@@ -3611,14 +3837,14 @@ function openChowPicker(chows) {
   picker.querySelectorAll('button[data-ci]').forEach(cb => {
     cb.onclick = () => {
       picker.classList.add('hidden');
-      submitClaimResponse(0, { type: 'chow', handTileIds: chows[Number(cb.dataset.ci)].handTiles.map(t => t.id) });
+      sendGuestOrLocalClaim({ type: 'chow', handTileIds: chows[Number(cb.dataset.ci)].handTiles.map(t => t.id) });
     };
   });
   const cancelBtn = picker.querySelector('[data-cancel-pick]');
   if (cancelBtn) {
     cancelBtn.onclick = () => {
       picker.classList.add('hidden');
-      if (state.phase === 'awaitingClaims') {
+      if (mp.mode !== 'guest' && state.phase === 'awaitingClaims') {
         state.claimTimer = setTimeout(() => expireAntiTellWindow(), 600);
       }
     };
@@ -3636,21 +3862,26 @@ function handlePlayerCommand(cmd, btnEl) {
   // 1. WIN (自摸 / 食糊 / 搶槓 / 花糊)
   if (cmd === 'win') {
     if (state.phase === 'flowerDecision' && state.activeSeat === 0) {
-      declareFlowerWin(0);
+      if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'win' });
+      else declareFlowerWin(0);
       return;
     }
     if (isMyTurn && revealed) {
       const legal = getPlayerTurnLegal(0);
-      if (legal.canSelfDraw) { declareSelfDrawWin(0); return; }
+      if (legal.canSelfDraw) {
+        if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'win' });
+        else declareSelfDrawWin(0);
+        return;
+      }
     }
     if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0]) {
       const pd = state.pendingDiscard;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
-      if (cl.canWin) { clearTimeout(state.claimTimer); submitClaimResponse(0, { type: 'win' }); return; }
+      if (cl.canWin) { sendGuestOrLocalClaim({ type: 'win' }); return; }
     }
     if (state.phase === 'awaitingRobKong' && state.pendingRob && state.pendingRob.eligible.includes(0) && state.pendingRob.responses[0] == null) {
-      clearTimeout(state.claimTimer);
-      submitRobResponse(0, true);
+      if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'win' });
+      else { clearTimeout(state.claimTimer); submitRobResponse(0, true); }
       return;
     }
     triggerInvalidCmd(btnEl);
@@ -3662,7 +3893,11 @@ function handlePlayerCommand(cmd, btnEl) {
     if (isMyTurn && revealed) {
       const legal = getPlayerTurnLegal(0);
       const kongs = [...legal.concealedKongs.map(k => ({ k, a: false })), ...legal.addedKongs.map(k => ({ k, a: true }))];
-      if (kongs.length === 1) { declareOwnKong(0, kongs[0].k, kongs[0].a); return; }
+      if (kongs.length === 1) {
+        if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'kong', kongKind: kongs[0].k, isAdded: kongs[0].a });
+        else declareOwnKong(0, kongs[0].k, kongs[0].a);
+        return;
+      }
       if (kongs.length > 1 && picker) {
         picker.classList.remove('hidden');
         picker.innerHTML = '<span>選槓：</span>' +
@@ -3672,7 +3907,8 @@ function handlePlayerCommand(cmd, btnEl) {
           kb.onclick = () => {
             picker.classList.add('hidden');
             const x = kongs[Number(kb.dataset.ki)];
-            declareOwnKong(0, x.k, x.a);
+            if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'kong', kongKind: x.k, isAdded: x.a });
+            else declareOwnKong(0, x.k, x.a);
           };
         });
         const ck = picker.querySelector('[data-cancel-k]');
@@ -3683,7 +3919,7 @@ function handlePlayerCommand(cmd, btnEl) {
     if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0]) {
       const pd = state.pendingDiscard;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
-      if (cl.canKong) { clearTimeout(state.claimTimer); submitClaimResponse(0, { type: 'kong' }); return; }
+      if (cl.canKong) { sendGuestOrLocalClaim({ type: 'kong' }); return; }
     }
     triggerInvalidCmd(btnEl);
     return;
@@ -3694,7 +3930,7 @@ function handlePlayerCommand(cmd, btnEl) {
     if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0]) {
       const pd = state.pendingDiscard;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
-      if (cl.canPong) { clearTimeout(state.claimTimer); submitClaimResponse(0, { type: 'pong' }); return; }
+      if (cl.canPong) { sendGuestOrLocalClaim({ type: 'pong' }); return; }
     }
     triggerInvalidCmd(btnEl);
     return;
@@ -3706,8 +3942,7 @@ function handlePlayerCommand(cmd, btnEl) {
       const pd = state.pendingDiscard;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
       if (cl.chows.length === 1) {
-        clearTimeout(state.claimTimer);
-        submitClaimResponse(0, { type: 'chow', handTileIds: cl.chows[0].handTiles.map(t => t.id) });
+        sendGuestOrLocalClaim({ type: 'chow', handTileIds: cl.chows[0].handTiles.map(t => t.id) });
         return;
       }
       if (cl.chows.length > 1) {
@@ -3739,12 +3974,11 @@ function attachRiverDiscardClaimGesture() {
   const tryIntercept = () => {
     if (state.phase !== 'awaitingClaims' || !state.pendingDiscard || state.pendingDiscard.responses[0]) return;
     const cl = getClaimLegal(0, pd.seat, pd.tile);
-    if (cl.canWin) { clearTimeout(state.claimTimer); submitClaimResponse(0, { type: 'win' }); return; }
-    if (cl.canKong) { clearTimeout(state.claimTimer); submitClaimResponse(0, { type: 'kong' }); return; }
-    if (cl.canPong) { clearTimeout(state.claimTimer); submitClaimResponse(0, { type: 'pong' }); return; }
+    if (cl.canWin) { sendGuestOrLocalClaim({ type: 'win' }); return; }
+    if (cl.canKong) { sendGuestOrLocalClaim({ type: 'kong' }); return; }
+    if (cl.canPong) { sendGuestOrLocalClaim({ type: 'pong' }); return; }
     if (cl.chows.length === 1) {
-      clearTimeout(state.claimTimer);
-      submitClaimResponse(0, { type: 'chow', handTileIds: cl.chows[0].handTiles.map(t => t.id) });
+      sendGuestOrLocalClaim({ type: 'chow', handTileIds: cl.chows[0].handTiles.map(t => t.id) });
       return;
     }
     if (cl.chows.length > 1) { openChowPicker(cl.chows); return; }
@@ -3791,7 +4025,11 @@ function renderActionBar(isMyTurn, myLegal) {
     picker.classList.remove('hidden');
     picker.innerHTML = '<span>七／八花：按「糊」食花糊，或</span><button type="button" id="btn-decline-flower" class="btn xs">補花繼續</button>';
     const df = document.getElementById('btn-decline-flower');
-    if (df) df.onclick = () => { picker.classList.add('hidden'); declineFlowerWin(0); };
+    if (df) df.onclick = () => {
+      picker.classList.add('hidden');
+      if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'declineFlower' });
+      else declineFlowerWin(0);
+    };
   } else {
     picker.classList.add('hidden');
   }
@@ -3803,11 +4041,13 @@ function renderActionBar(isMyTurn, myLegal) {
 function renderResultModal() {
   const modal = document.getElementById('modal-result');
   const r = state.roundResult;
+  if (!r) return;
   document.getElementById('res-sub').textContent = currentRoundLabel();
   const baoEl = document.getElementById('res-bao');
   baoEl.classList.add('hidden');
-  document.getElementById('btn-res-early-settle').classList.remove('hidden');
-  document.getElementById('btn-res-save-exit').classList.remove('hidden');
+  const isGuest = mp.mode === 'guest';
+  document.getElementById('btn-res-early-settle').classList.toggle('hidden', isGuest);
+  document.getElementById('btn-res-save-exit').classList.toggle('hidden', isGuest);
 
   if (r.isDraw) {
     document.getElementById('res-win-tile').innerHTML = '';
@@ -3861,17 +4101,39 @@ function renderResultModal() {
     `;
   }).join('');
 
-  document.getElementById('btn-next-round').textContent = '下一局';
+  const nextBtn = document.getElementById('btn-next-round');
+  if (isGuest) {
+    nextBtn.textContent = '等待房主開下一局…';
+    nextBtn.disabled = true;
+  } else {
+    nextBtn.textContent = '下一局';
+    nextBtn.disabled = false;
+  }
   modal.classList.remove('hidden');
 }
 
-function showTableSettledSummary(earlyStop) {
-  settleCurrentTableToGroup(earlyStop);
+function showTableSettledSummary(earlyStop, fromHostPayload = null) {
+  if (!fromHostPayload) {
+    settleCurrentTableToGroup(earlyStop);
+  } else {
+    state.settledToGroup = true;
+    state.phase = 'matchEnded';
+  }
   const g = window.HKGroups.getGroup(state.groupId);
-  const sorted = state.seats.slice().sort((a, b) => b.score - a.score);
+  if (mp.mode === 'host' && mp.channel && g) {
+    mp.channel.broadcast({
+      type: 'matchSettled',
+      earlyStop: !!earlyStop,
+      roundLabel: currentRoundLabel(),
+      seats: state.seats.map(s => ({ name: s.name, memberId: s.memberId, score: s.score, wins: s.wins, selfDraws: s.selfDraws })),
+      groupSnapshot: { id: g.id, name: g.name, createdAt: g.createdAt, defaultConfig: g.defaultConfig, members: g.members, history: g.history },
+    });
+  }
+  const seatArr = fromHostPayload ? fromHostPayload.seats : state.seats;
+  const sorted = seatArr.slice().sort((a, b) => b.score - a.score);
   document.getElementById('res-win-tile').innerHTML = tileDiv(31, 'md');
   document.getElementById('res-title').textContent = earlyStop ? '本桌中途結算完成' : '全場完賽結算';
-  document.getElementById('res-sub').textContent = `${g ? g.name : ''}・${currentRoundLabel()}（已計入群組積分榜）`;
+  document.getElementById('res-sub').textContent = `${g ? g.name : ''}・${fromHostPayload ? fromHostPayload.roundLabel : currentRoundLabel()}（已計入群組積分榜）`;
   document.getElementById('res-won-num').textContent = `🏆 本桌冠軍：${sorted[0].name}`;
   document.getElementById('res-bao').classList.add('hidden');
   document.getElementById('res-fans').innerHTML = '<div style="font-size:11.5px;color:#86efac;">✅ 分數已累計至群組積分榜</div>';
@@ -3880,7 +4142,7 @@ function showTableSettledSummary(earlyStop) {
 
   document.getElementById('res-4rows').innerHTML = sorted.map((s, i) => {
     const net = s.score - STARTING_CHIPS;
-    const mem = g ? g.members.find(m => m.id === s.memberId) : null;
+    const mem = g ? g.members.find(m => m.id === s.memberId || m.name === s.name) : null;
     const grpTotal = mem ? mem.totalScore : net;
     return `
       <div class="res-seat-row${i === 0 ? ' winner' : ''}">
@@ -3895,7 +4157,9 @@ function showTableSettledSummary(earlyStop) {
     `;
   }).join('');
 
-  document.getElementById('btn-next-round').textContent = '返回群組積分榜';
+  const nextBtn = document.getElementById('btn-next-round');
+  nextBtn.disabled = false;
+  nextBtn.textContent = '返回群組積分榜';
   document.getElementById('modal-result').classList.remove('hidden');
 }
 
@@ -4007,7 +4271,16 @@ document.getElementById('btn-start-match').onclick = () => { tryLockLandscape();
 function saveAndReturnToGroup() {
   clearTimeout(state.aiTimer);
   clearTimeout(state.claimTimer);
+  if (mp.mode === 'guest') {
+    document.getElementById('modal-settings').classList.add('hidden');
+    document.getElementById('modal-result').classList.add('hidden');
+    leaveOnlineRoom(false);
+    switchScreen('group');
+    showToast('已離開聯機牌桌（AI 已接手）');
+    return;
+  }
   saveTableToGroupStore();
+  if (mp.mode === 'host') leaveOnlineRoom(false, '房主已保存並暫離牌桌');
   document.getElementById('modal-settings').classList.add('hidden');
   document.getElementById('modal-result').classList.add('hidden');
   switchScreen('group');
@@ -4017,7 +4290,14 @@ document.getElementById('btn-game-save').onclick = saveAndReturnToGroup;
 document.getElementById('btn-set-save-exit').onclick = saveAndReturnToGroup;
 document.getElementById('btn-res-save-exit').onclick = saveAndReturnToGroup;
 
-document.getElementById('btn-game-settings').onclick = openSettingsModal;
+document.getElementById('btn-game-settings').onclick = () => {
+  openSettingsModal();
+  const isGuest = mp.mode === 'guest';
+  document.getElementById('set-min-fan').disabled = isGuest;
+  document.getElementById('set-max-fan').disabled = isGuest;
+  document.getElementById('btn-set-save-exit').textContent = isGuest ? '← 離開牌桌' : '💾 保存對局（原位原圈續戰）';
+  document.getElementById('btn-set-early-settle').classList.toggle('hidden', isGuest);
+};
 document.getElementById('btn-close-settings').onclick = () => { document.getElementById('modal-settings').classList.add('hidden'); renderGame(); };
 document.getElementById('btn-set-early-settle').onclick = showEarlySettlePreview;
 document.getElementById('btn-cancel-early').onclick = () => document.getElementById('early-settle-confirm').classList.add('hidden');
@@ -4045,9 +4325,816 @@ document.getElementById('btn-cmd-sort').onclick = manualSortHand;
 document.getElementById('btn-next-round').onclick = () => {
   if (state.phase === 'matchEnded') {
     document.getElementById('modal-result').classList.add('hidden');
+    if (mp.mode !== 'offline') leaveOnlineRoom(true);
     app.hubTab = 'leaderboard';
     switchScreen('group');
-  } else startNextRound();
+  } else if (mp.mode !== 'guest') {
+    startNextRound();
+  }
+};
+
+// ============================================================
+// 13. ONLINE MULTIPLAYER ROOM LOBBY, GROUP SYNC & ROTATED VIEWS
+// ============================================================
+function getGroupSnapshotForSync(groupId) {
+  const g = window.HKGroups.getGroup(groupId);
+  if (!g) return null;
+  return {
+    id: g.id, name: g.name, createdAt: g.createdAt, defaultConfig: { ...g.defaultConfig },
+    members: g.members.map(m => ({ ...m })),
+    history: g.history.slice(0, 20),
+  };
+}
+
+function updateRoomNetPill(status) {
+  mp.netState = status;
+  const pill = document.getElementById('room-net-pill');
+  if (!pill) return;
+  if (status === 'connected') { pill.textContent = '🟢 已連線'; pill.classList.remove('warn'); }
+  else if (status === 'reconnecting') { pill.textContent = '🟡 重連中…'; pill.classList.add('warn'); }
+  else if (status === 'connecting') { pill.textContent = '🟡 連線中…'; pill.classList.add('warn'); }
+  else { pill.textContent = '⚪ 離線'; pill.classList.add('warn'); }
+}
+
+function leaveOnlineRoom(silent = false, hostReason = null) {
+  clearTimeout(mp.joinTimer);
+  if (mp.channel) {
+    try {
+      if (mp.mode === 'host' && hostReason) mp.channel.broadcast({ type: 'roomClosed', reason: hostReason });
+      else if (mp.mode === 'guest') mp.channel.sendToHost({ type: 'leave' });
+    } catch (_) {}
+    try { mp.channel.close(); } catch (_) {}
+  }
+  mp.mode = 'offline';
+  mp.channel = null;
+  mp.roomCode = null;
+  mp.mySeat = 0;
+  mp.roomSeats = [];
+  mp.lobbyGroup = null;
+  mp.myReady = false;
+  mp.inGame = false;
+  mp.lastSyncSeq = 0;
+  updateRoomNetPill('offline');
+  if (!silent) showToast('已離開聯機房間');
+}
+
+function canHostStartRoom() {
+  const humans = mp.roomSeats.filter(s => s.isHuman);
+  if (humans.length === 0) return { ok: false, msg: '等待玩家入座…' };
+  const notReady = humans.filter(s => !s.ready);
+  if (mp.waitFull4 && humans.length < 4) {
+    return { ok: false, msg: `等齊 4 人開局中（目前 ${humans.length}/4 位真人）` };
+  }
+  if (notReady.length > 0) {
+    return { ok: false, msg: `等待 ${notReady.map(s => s.name).join('、')} 按下準備…` };
+  }
+  const aiCnt = 4 - humans.length;
+  return {
+    ok: true,
+    msg: aiCnt === 0 ? '🀄 四人已齊！立即開局' : `🀄 開始對局（${humans.length}真人 + ${aiCnt} AI）`,
+  };
+}
+
+function broadcastLobbySync() {
+  if (mp.mode !== 'host' || !mp.channel) return;
+  mp.lobbyGroup = getGroupSnapshotForSync(app.currentGroupId);
+  mp.channel.broadcast({
+    type: 'lobbySync',
+    roomCode: mp.roomCode,
+    roomSeats: mp.roomSeats,
+    groupSnapshot: mp.lobbyGroup,
+    config: {
+      minFan: state.config.minFan,
+      maxFan: state.config.maxFan,
+      totalWindRounds: state.config.totalWindRounds,
+      useFlowers: state.config.useFlowers,
+      allowDealerStreak: state.config.allowDealerStreak,
+    },
+    waitFull4: mp.waitFull4,
+    inGame: mp.inGame,
+  });
+}
+
+function renderRoomLobby() {
+  const g = mp.lobbyGroup || getGroupSnapshotForSync(app.currentGroupId);
+  document.getElementById('room-group-name').textContent = g ? g.name : '麻將群組';
+  document.getElementById('room-code-txt').textContent = mp.roomCode || '------';
+  updateRoomNetPill(mp.netState);
+
+  const humans = mp.roomSeats.filter(s => s.isHuman);
+  document.getElementById('room-count-badge').textContent = `真人 ${humans.length}/4`;
+  document.getElementById('room-rules-summary').textContent =
+    `${state.config.minFan}番起・${state.config.maxFan}番爆・${state.config.totalWindRounds}圈・${state.config.useFlowers ? '144張' : '136張'}`;
+
+  const myClientId = window.HKNet ? window.HKNet.getClientId() : '';
+  const seatsEl = document.getElementById('room-seats-grid');
+  seatsEl.innerHTML = mp.roomSeats.map((s, idx) => {
+    const isMe = s.isHuman && s.clientId === myClientId;
+    const cls = `room-seat-card${s.isHuman ? ' human' : ''}${s.isHuman && s.ready ? ' ready' : ''}${isMe ? ' me' : ''}`;
+    let statusBadge = '<span class="badge-pill" style="opacity:0.62;">🤖 AI 補位</span>';
+    if (s.isHost) statusBadge = '<span class="badge-pill amber">👑 房主</span>';
+    else if (s.isHuman && s.ready) statusBadge = '<span class="badge-pill">🟢 已準備</span>';
+    else if (s.isHuman) statusBadge = '<span class="badge-pill amber">🟡 等待準備</span>';
+    const swapBtn = !s.isHuman && mp.mode === 'guest' && idx > 0
+      ? `<button type="button" class="btn xs" data-swap-seat="${idx}">坐呢個位</button>`
+      : `<span style="font-size:10px;color:var(--muted);">${isMe ? '你的座位' : (s.isHuman ? '真人已入座' : '等待真人加入')}</span>`;
+    return `
+      <div class="${cls}">
+        <div class="room-seat-top">
+          <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+            <span class="room-wind-badge">${WINDS[idx]}</span>
+            <span class="room-seat-name">${s.name}${isMe ? ' (你)' : ''}</span>
+          </div>
+          ${statusBadge}
+        </div>
+        <div class="room-seat-sub">
+          <span>${['東位（起莊）', '南位', '西位', '北位'][idx]}</span>
+          ${swapBtn}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  seatsEl.querySelectorAll('[data-swap-seat]').forEach(btn => {
+    btn.onclick = () => {
+      const targetSeat = Number(btn.dataset.swapSeat);
+      if (mp.mode === 'host') hostSwapSeat(myClientId, targetSeat);
+      else if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'swapSeat', targetSeat });
+    };
+  });
+
+  // Synced Group Members & Leaderboard inside Lobby
+  const memWrap = document.getElementById('room-members-scroll');
+  const members = g && Array.isArray(g.members)
+    ? g.members.slice().sort((a, b) => (b.totalScore - a.totalScore) || (a.name.localeCompare(b.name)))
+    : [];
+  memWrap.innerHTML = members.map((m, i) => {
+    const seated = mp.roomSeats.some(s => s.isHuman && (s.memberId === m.id || s.name === m.name));
+    const scCls = m.totalScore > 0 ? 'lb-score-pos' : (m.totalScore < 0 ? 'lb-score-neg' : 'lb-score-zero');
+    return `
+      <div class="lb-row${i === 0 ? ' top1' : ''}">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <span class="lb-rank">${i + 1}</span>
+          <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.name}</b>
+          ${seated ? '<span class="badge-pill" style="font-size:9px;padding:1px 5px;">在房中</span>' : ''}
+        </div>
+        <span class="${scCls}">${m.totalScore > 0 ? '+' : ''}${m.totalScore}</span>
+      </div>
+    `;
+  }).join('');
+
+  const isHost = mp.mode === 'host';
+  document.getElementById('room-add-mem-bar').classList.toggle('hidden', !isHost);
+  document.getElementById('room-host-controls').classList.toggle('hidden', !isHost);
+  document.getElementById('room-guest-controls').classList.toggle('hidden', isHost);
+
+  if (isHost) {
+    document.getElementById('chk-room-wait-full').checked = mp.waitFull4;
+    const chk = canHostStartRoom();
+    const startBtn = document.getElementById('btn-room-start');
+    startBtn.disabled = !chk.ok;
+    startBtn.textContent = chk.msg;
+  } else {
+    const mySlot = mp.roomSeats.find(s => s.isHuman && s.clientId === myClientId);
+    mp.myReady = !!(mySlot && mySlot.ready);
+    const readyBtn = document.getElementById('btn-room-ready');
+    readyBtn.textContent = mp.myReady ? '🟡 取消準備' : '✅ 我準備好';
+    readyBtn.className = mp.myReady ? 'btn xs' : 'btn green';
+    readyBtn.style.padding = '9px';
+    readyBtn.style.fontSize = '13.5px';
+    const chk = canHostStartRoom();
+    document.getElementById('room-guest-status').textContent = mp.myReady
+      ? `你已準備好・${chk.ok ? '等待房主按下開始對局！' : chk.msg}`
+      : '按下方「我準備好」，等齊人由房主開局';
+  }
+}
+
+function hostSwapSeat(clientId, targetSeat) {
+  if (mp.mode !== 'host' || mp.inGame) return;
+  if (targetSeat < 1 || targetSeat > 3) return;
+  const curIdx = mp.roomSeats.findIndex(s => s.isHuman && s.clientId === clientId);
+  if (curIdx < 1 || curIdx === targetSeat) return;
+  if (mp.roomSeats[targetSeat].isHuman) return;
+  const tmp = mp.roomSeats[targetSeat];
+  mp.roomSeats[targetSeat] = Object.assign({}, mp.roomSeats[curIdx], { seat: targetSeat });
+  mp.roomSeats[curIdx] = Object.assign({}, tmp, { seat: curIdx });
+  if (clientId === window.HKNet.getClientId()) mp.mySeat = targetSeat;
+  renderRoomLobby();
+  broadcastLobbySync();
+}
+
+async function openOnlineRoomFromGroup(preferredPrefix = 'E') {
+  const g = window.HKGroups.getGroup(app.currentGroupId);
+  if (!g) return;
+  leaveOnlineRoom(true);
+  const myCid = window.HKNet.getClientId();
+  // Host's name from seat-0 picker or saved nickname
+  const hostMem = g.members.find(m => m.id === app.selectedSeatMemberIds[0]) || g.members[0];
+  const hostName = hostMem ? hostMem.name : (window.HKNet.getSavedPlayerName() || '房主');
+  window.HKNet.savePlayerName(hostName);
+
+  const aiNames = ['Andrea', 'Maria', 'Jackson', '發哥'];
+  const picked = app.selectedSeatMemberIds.map((mid, i) => g.members.find(m => m.id === mid) || g.members[i] || { id: 'ai_' + i, name: aiNames[i], isAI: true });
+
+  mp.roomSeats = [0, 1, 2, 3].map(idx => {
+    if (idx === 0) {
+      return { seat: 0, isHuman: true, clientId: myCid, memberId: hostMem ? hostMem.id : 'mem_host', name: hostName, ready: true, isHost: true };
+    }
+    const p = picked[idx];
+    return { seat: idx, isHuman: false, clientId: null, memberId: p ? p.id : ('ai_' + idx), name: p ? p.name : aiNames[idx], ready: true, isHost: false };
+  });
+  mp.mySeat = 0;
+  mp.waitFull4 = true;
+  mp.inGame = false;
+  mp.lobbyGroup = getGroupSnapshotForSync(g.id);
+
+  updateRoomNetPill('connecting');
+  showToast('正在開設聯機房間…');
+  try {
+    const ch = await window.HKNet.createHostChannel(preferredPrefix, onHostReceiveMsg, updateRoomNetPill);
+    mp.mode = 'host';
+    mp.channel = ch;
+    mp.roomCode = ch.roomCode;
+    switchScreen('room');
+    broadcastLobbySync();
+    showToast(`房間已開！房號 ${ch.roomCode}，可分享給雀友加入`);
+  } catch (err) {
+    mp.mode = 'offline';
+    showToast('無法建立聯機房間：請確認網路已開啟');
+  }
+}
+
+function buildSanitizedSeatView(viewerSeat) {
+  const S = viewerSeat;
+  const rel = (orig) => (orig - S + 4) % 4;
+  const revealAll = state.phase === 'roundEnded' || state.phase === 'matchEnded';
+  const rotatedSeats = [0, 1, 2, 3].map(visIdx => {
+    const origIdx = (S + visIdx) % 4;
+    const s = state.seats[origIdx];
+    const isViewer = (visIdx === 0);
+    return {
+      seat: visIdx,
+      memberId: s.memberId,
+      name: s.name,
+      isAI: s.isAI,
+      score: s.score,
+      wins: s.wins,
+      selfDraws: s.selfDraws,
+      dealIns: s.dealIns,
+      // Strict secret-safe projection: opponents' concealed tile kinds are NEVER sent until roundEnded!
+      hand: (isViewer || revealAll)
+        ? s.hand.map(t => ({ id: t.id, kind: t.kind }))
+        : s.hand.map((_, i) => ({ id: -(visIdx * 100 + i + 1), kind: -1 })),
+      melds: s.melds,
+      flowers: s.flowers,
+      discards: s.discards,
+      lastDrawnId: isViewer ? s.lastDrawnId : (s.lastDrawnId != null ? -999 : null),
+      forbiddenDiscards: isViewer ? Array.from(s.forbiddenDiscards) : [],
+      passedWinKinds: isViewer ? Array.from(s.passedWinKinds) : [],
+      passedMeldKinds: isViewer ? Array.from(s.passedMeldKinds) : [],
+      baoPaiSeat: s.baoPaiSeat != null ? rel(s.baoPaiSeat) : null,
+      baoPaiReason: s.baoPaiReason,
+      startingSevenFlowers: false,
+      hadFirstTurn: s.hadFirstTurn,
+    };
+  });
+
+  // Rotate 4-sided 2-tier wall clockwise by +S sides so physical break & gaps match Guest perspective!
+  let rotWallMeta = null;
+  if (state.wallMeta) {
+    const wm = state.wallMeta;
+    rotWallMeta = {
+      total: wm.total,
+      stacksPerSide: wm.stacksPerSide,
+      startTileIdx: (wm.startTileIdx + S * wm.stacksPerSide * 2) % wm.total,
+      headConsumed: wm.headConsumed,
+      tailConsumed: wm.tailConsumed,
+    };
+  }
+
+  let rotPendingDiscard = null;
+  if (state.pendingDiscard) {
+    const pd = state.pendingDiscard;
+    rotPendingDiscard = {
+      seat: rel(pd.seat),
+      tile: pd.tile,
+      eligible: [], // Never leak opponent claim eligibility over the wire!
+      responses: pd.responses[S] ? { 0: pd.responses[S] } : {},
+      antiTell: !!pd.antiTell,
+    };
+  }
+
+  let rotPendingRob = null;
+  if (state.pendingRob) {
+    const pr = state.pendingRob;
+    rotPendingRob = {
+      kongerSeat: rel(pr.kongerSeat),
+      tile: pr.tile,
+      isConcealed: pr.isConcealed,
+      eligible: pr.eligible.includes(S) ? [0] : [],
+      responses: pr.responses[S] != null ? { 0: pr.responses[S] } : {},
+    };
+  }
+
+  let rotFlowerDec = null;
+  if (state.pendingFlowerDecision && state.pendingFlowerDecision.seat === S) {
+    rotFlowerDec = { seat: 0, count: state.pendingFlowerDecision.count, initial: state.pendingFlowerDecision.initial };
+  }
+
+  let rotResult = null;
+  if (state.roundResult) {
+    const r = state.roundResult;
+    if (r.isDraw) rotResult = { isDraw: true };
+    else {
+      const sc = r.score;
+      const rotDeltas = [0, 1, 2, 3].map(v => sc.deltas[(S + v) % 4]);
+      rotResult = {
+        isDraw: false,
+        winnerSeat: rel(r.winnerSeat),
+        loserSeat: r.loserSeat != null ? rel(r.loserSeat) : null,
+        winTile: r.winTile,
+        score: Object.assign({}, sc, {
+          deltas: rotDeltas,
+          responsibleSeat: sc.responsibleSeat != null ? rel(sc.responsibleSeat) : null,
+        }),
+      };
+    }
+  }
+
+  return {
+    type: 'stateSync',
+    seq: mp.seq,
+    viewerSeat: S,
+    groupId: state.groupId,
+    tableId: state.tableId,
+    config: {
+      useFlowers: state.config.useFlowers,
+      allowDealerStreak: state.config.allowDealerStreak,
+      totalWindRounds: state.config.totalWindRounds,
+      minFan: state.config.minFan,
+      maxFan: state.config.maxFan,
+    },
+    roundNumber: state.roundNumber,
+    completedWindHands: state.completedWindHands,
+    dealerSeat: rel(state.dealerSeat),
+    dice: state.dice.slice(),
+    wallLength: state.wall.length,
+    wallMeta: rotWallMeta,
+    seats: rotatedSeats,
+    phase: state.phase,
+    activeSeat: rel(state.activeSeat),
+    justCalledMeld: state.justCalledMeld,
+    pendingDiscard: rotPendingDiscard,
+    pendingRob: rotPendingRob,
+    pendingFlowerDecision: rotFlowerDec,
+    dealerHasMadeFirstMove: state.dealerHasMadeFirstMove,
+    dealerKongBeforeFirstDiscard: state.dealerKongBeforeFirstDiscard,
+    totalDiscards: state.totalDiscards,
+    consecutiveKongDraws: state.consecutiveKongDraws,
+    activeKongSeat: state.activeKongSeat != null ? rel(state.activeKongSeat) : null,
+    lastDiscardSeat: state.lastDiscardSeat != null ? rel(state.lastDiscardSeat) : null,
+    lastDiscardTile: state.lastDiscardTile,
+    roundResult: rotResult,
+  };
+}
+
+function mpBroadcastGameState() {
+  if (mp.mode !== 'host' || !mp.channel || state.seats.length !== 4) return;
+  mp.seq++;
+  for (const slot of mp.roomSeats) {
+    if (slot.isHuman && !slot.isHost && slot.clientId) {
+      mp.channel.sendToClient(slot.clientId, buildSanitizedSeatView(slot.seat));
+    }
+  }
+}
+
+function startOnlineMatchAsHost() {
+  if (mp.mode !== 'host') return;
+  const chk = canHostStartRoom();
+  if (!chk.ok) { showToast(chk.msg); return; }
+  const g = window.HKGroups.getGroup(app.currentGroupId);
+  if (!g) return;
+
+  clearTimeout(state.aiTimer);
+  clearTimeout(state.claimTimer);
+  mp.inGame = true;
+  state.groupId = g.id;
+  state.tableId = window.HKGroups.uid('tbl');
+  state.settledToGroup = false;
+  state.roundNumber = 0;
+  state.completedWindHands = 0;
+  state.dealerSeat = 0;
+  state.seats = mp.roomSeats.map((slot, idx) => ({
+    seat: idx, memberId: slot.memberId, clientId: slot.clientId, name: slot.name,
+    isAI: !slot.isHuman, score: STARTING_CHIPS,
+    wins: 0, selfDraws: 0, dealIns: 0,
+    hand: [], melds: [], flowers: [], discards: [], lastDrawnId: null,
+    forbiddenDiscards: new Set(), passedWinKinds: new Set(), passedMeldKinds: new Set(),
+    baoPaiSeat: null, baoPaiReason: null, startingSevenFlowers: false, hadFirstTurn: false,
+  }));
+  broadcastLobbySync();
+  switchScreen('game');
+  startNextRound();
+}
+
+function onHostReceiveMsg(msg) {
+  if (mp.mode !== 'host' || !msg || !msg.type) return;
+  const from = msg.from;
+  if (!from) return;
+
+  if (msg.type === 'join') {
+    const g = window.HKGroups.getGroup(app.currentGroupId);
+    if (!g) return;
+    const cleanName = String(msg.name || '雀友').trim().slice(0, 12) || '雀友';
+    let slot = mp.roomSeats.find(s => s.isHuman && s.clientId === from);
+    if (slot) {
+      // Reconnecting player!
+      slot.name = cleanName;
+      if (mp.inGame) {
+        const gs = state.seats[slot.seat];
+        if (gs) { gs.isAI = false; gs.name = cleanName; }
+        mp.channel.sendToClient(from, { type: 'lobbySync', roomCode: mp.roomCode, roomSeats: mp.roomSeats, groupSnapshot: getGroupSnapshotForSync(g.id), config: state.config, waitFull4: mp.waitFull4, inGame: true });
+        mp.channel.sendToClient(from, buildSanitizedSeatView(slot.seat));
+        showToast(`${cleanName} 已重新連線回牌桌`);
+        return;
+      }
+    } else {
+      if (mp.inGame) {
+        mp.channel.sendToClient(from, { type: 'joinRejected', reason: '牌局已開始，暫無法加入' });
+        return;
+      }
+      const openIdx = mp.roomSeats.findIndex(s => !s.isHuman);
+      if (openIdx < 0) {
+        mp.channel.sendToClient(from, { type: 'joinRejected', reason: '房間已滿 4 位真人' });
+        return;
+      }
+      const mem = window.HKGroups.ensureMemberByName(g.id, cleanName, false);
+      mp.roomSeats[openIdx] = {
+        seat: openIdx, isHuman: true, clientId: from,
+        memberId: mem ? mem.id : ('mem_' + from), name: mem ? mem.name : cleanName,
+        ready: false, isHost: false,
+      };
+      showToast(`${cleanName} 已加入群組並入座（${WINDS[openIdx]}位）`);
+    }
+    if (app.screen === 'room') renderRoomLobby();
+    broadcastLobbySync();
+    return;
+  }
+
+  const seatSlot = mp.roomSeats.find(s => s.isHuman && s.clientId === from);
+  if (!seatSlot) return;
+  const seatIdx = seatSlot.seat;
+
+  if (msg.type === 'ready' && !mp.inGame) {
+    seatSlot.ready = !!msg.ready;
+    if (app.screen === 'room') renderRoomLobby();
+    broadcastLobbySync();
+    return;
+  }
+
+  if (msg.type === 'swapSeat' && !mp.inGame) {
+    hostSwapSeat(from, Number(msg.targetSeat));
+    return;
+  }
+
+  if (msg.type === 'leave') {
+    if (!mp.inGame) {
+      const defaults = ['東AI', 'Andrea', 'Maria', 'Jackson'];
+      mp.roomSeats[seatIdx] = { seat: seatIdx, isHuman: false, clientId: null, memberId: 'ai_' + seatIdx, name: defaults[seatIdx], ready: true, isHost: false };
+      showToast(`${seatSlot.name} 已離開房間（AI 補位）`);
+      if (app.screen === 'room') renderRoomLobby();
+      broadcastLobbySync();
+    } else if (state.seats[seatIdx]) {
+      state.seats[seatIdx].isAI = true;
+      showToast(`${seatSlot.name} 離線，暫由 AI 代打`);
+      scheduleAI(500);
+      renderGame();
+    }
+    return;
+  }
+
+  if (!mp.inGame) return;
+
+  // ---- Authoritative In-Game Guest Action Execution ----
+  if (msg.type === 'discard') {
+    performDiscard(seatIdx, msg.tileId, msg.intensity || 0.48);
+    return;
+  }
+
+  if (msg.type === 'declineFlower') {
+    if (state.phase === 'flowerDecision' && state.activeSeat === seatIdx) declineFlowerWin(seatIdx);
+    return;
+  }
+
+  if (msg.type === 'cmd') {
+    const cmd = msg.cmd;
+    let ok = false;
+    if (cmd === 'win') {
+      if (state.phase === 'flowerDecision' && state.activeSeat === seatIdx) { declareFlowerWin(seatIdx); ok = true; }
+      else if (state.phase === 'playerTurn' && state.activeSeat === seatIdx && getPlayerTurnLegal(seatIdx).canSelfDraw) { declareSelfDrawWin(seatIdx); ok = true; }
+      else if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== seatIdx && !state.pendingDiscard.responses[seatIdx]) {
+        if (getClaimLegal(seatIdx, state.pendingDiscard.seat, state.pendingDiscard.tile).canWin) { submitClaimResponse(seatIdx, { type: 'win' }); ok = true; }
+      } else if (state.phase === 'awaitingRobKong' && state.pendingRob && state.pendingRob.eligible.includes(seatIdx) && state.pendingRob.responses[seatIdx] == null) {
+        submitRobResponse(seatIdx, true); ok = true;
+      }
+    } else if (cmd === 'kong') {
+      if (state.phase === 'playerTurn' && state.activeSeat === seatIdx) {
+        const l = getPlayerTurnLegal(seatIdx);
+        const targetK = msg.kongKind != null ? msg.kongKind : (l.concealedKongs[0] != null ? l.concealedKongs[0] : l.addedKongs[0]);
+        const isAdd = msg.isAdded != null ? !!msg.isAdded : !l.concealedKongs.includes(targetK);
+        if ((isAdd && l.addedKongs.includes(targetK)) || (!isAdd && l.concealedKongs.includes(targetK))) {
+          declareOwnKong(seatIdx, targetK, isAdd); ok = true;
+        }
+      } else if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== seatIdx && !state.pendingDiscard.responses[seatIdx]) {
+        if (getClaimLegal(seatIdx, state.pendingDiscard.seat, state.pendingDiscard.tile).canKong) { submitClaimResponse(seatIdx, { type: 'kong' }); ok = true; }
+      }
+    } else if (cmd === 'pong') {
+      if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== seatIdx && !state.pendingDiscard.responses[seatIdx]) {
+        if (getClaimLegal(seatIdx, state.pendingDiscard.seat, state.pendingDiscard.tile).canPong) { submitClaimResponse(seatIdx, { type: 'pong' }); ok = true; }
+      }
+    } else if (cmd === 'chow') {
+      if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== seatIdx && !state.pendingDiscard.responses[seatIdx]) {
+        const cl = getClaimLegal(seatIdx, state.pendingDiscard.seat, state.pendingDiscard.tile);
+        if (cl.chows.length > 0) {
+          let chosen = cl.chows[0];
+          if (Array.isArray(msg.handTileIds) && msg.handTileIds.length === 2) {
+            const match = cl.chows.find(c => c.handTiles.every(t => msg.handTileIds.includes(t.id)));
+            if (match) chosen = match;
+          }
+          submitClaimResponse(seatIdx, { type: 'chow', handTileIds: chosen.handTiles.map(t => t.id) });
+          ok = true;
+        }
+      }
+    }
+    if (!ok) mp.channel.sendToClient(from, { type: 'invalidCmd', cmd });
+  }
+}
+
+// ---- Guest Join & State Sync Receiver ----
+async function joinOnlineRoom(rawCode, playerName) {
+  const code = window.HKNet.normalizeRoomCode(rawCode);
+  const name = String(playerName || '').trim().slice(0, 12);
+  const statusEl = document.getElementById('jr-status');
+  if (code.length < 4) { if (statusEl) statusEl.textContent = '請輸入 6 位房間碼'; return; }
+  if (!name) { if (statusEl) statusEl.textContent = '請輸入你的名稱'; return; }
+
+  window.HKNet.savePlayerName(name);
+  leaveOnlineRoom(true);
+  if (statusEl) statusEl.textContent = `正在連線至房間 ${code}…`;
+  try {
+    const ch = await window.HKNet.joinGuestChannel(code, onGuestReceiveMsg, updateRoomNetPill);
+    mp.mode = 'guest';
+    mp.channel = ch;
+    mp.roomCode = code;
+    mp.inGame = false;
+    mp.lastSyncSeq = 0;
+
+    // Send join handshake (+ retry once after 1.6s in case broker suback raced)
+    const sendJoin = () => { if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'join', name }); };
+    sendJoin();
+    setTimeout(() => { if (mp.mode === 'guest' && mp.roomSeats.length === 0) sendJoin(); }, 1500);
+    mp.joinTimer = setTimeout(() => {
+      if (mp.mode === 'guest' && mp.roomSeats.length === 0) {
+        if (statusEl) statusEl.textContent = '找不到此房間或房主已離線，請確認房號';
+        leaveOnlineRoom(true);
+      }
+    }, 8000);
+  } catch (err) {
+    if (statusEl) statusEl.textContent = '連線失敗，請檢查網路狀態';
+  }
+}
+
+function onGuestReceiveMsg(msg) {
+  if (mp.mode !== 'guest' || !msg || !msg.type) return;
+
+  if (msg.type === 'joinRejected') {
+    clearTimeout(mp.joinTimer);
+    const statusEl = document.getElementById('jr-status');
+    if (statusEl) statusEl.textContent = msg.reason || '無法加入房間';
+    showToast(msg.reason || '無法加入房間');
+    leaveOnlineRoom(true);
+    return;
+  }
+
+  if (msg.type === 'roomClosed') {
+    showToast(msg.reason || '房主已關閉房間');
+    document.getElementById('modal-result').classList.add('hidden');
+    leaveOnlineRoom(true);
+    switchScreen('group');
+    return;
+  }
+
+  if (msg.type === 'lobbySync') {
+    clearTimeout(mp.joinTimer);
+    document.getElementById('modal-join-room').classList.add('hidden');
+    mp.roomSeats = msg.roomSeats || [];
+    mp.waitFull4 = !!msg.waitFull4;
+    mp.inGame = !!msg.inGame;
+    const myCid = window.HKNet.getClientId();
+    const mySlot = mp.roomSeats.find(s => s.isHuman && s.clientId === myCid);
+    if (mySlot) mp.mySeat = mySlot.seat;
+
+    if (msg.groupSnapshot) {
+      mp.lobbyGroup = msg.groupSnapshot;
+      window.HKGroups.upsertSyncedGroup(msg.groupSnapshot);
+      app.currentGroupId = msg.groupSnapshot.id;
+      state.groupId = msg.groupSnapshot.id;
+    }
+    if (msg.config) {
+      Object.assign(state.config, msg.config);
+    }
+    if (!mp.inGame) {
+      if (app.screen !== 'room') switchScreen('room');
+      else renderRoomLobby();
+    }
+    return;
+  }
+
+  if (msg.type === 'stateSync') {
+    if (msg.seq <= mp.lastSyncSeq) return;
+    mp.lastSyncSeq = msg.seq;
+    mp.mySeat = msg.viewerSeat;
+    mp.inGame = true;
+    applyGuestStateSync(msg);
+    return;
+  }
+
+  if (msg.type === 'fx' && app.screen === 'game' && state.seats.length === 4) {
+    const relSeat = (msg.seat - mp.mySeat + 4) % 4;
+    mp.fxSuppressed = true;
+    if (msg.kind === 'discard') {
+      if (relSeat !== 0 && window.HKTactile) {
+        window.HKTactile.playDiscardImpact(msg.intensity || 0.48);
+        if ((msg.intensity || 0) >= 0.78) window.HKTactile.triggerTableShake(msg.intensity);
+      }
+      animateDiscardPopAndFly(relSeat, msg.tileKind, msg.intensity || 0.48);
+    } else if (msg.kind === 'action') {
+      animateActionPopAndFly(relSeat, msg.badgeText, msg.badgeClass, msg.tileKinds || []);
+    }
+    mp.fxSuppressed = false;
+    return;
+  }
+
+  if (msg.type === 'invalidCmd') {
+    const btn = document.getElementById(`btn-cmd-${msg.cmd}`);
+    triggerInvalidCmd(btn);
+    return;
+  }
+
+  if (msg.type === 'matchSettled') {
+    if (msg.groupSnapshot) {
+      window.HKGroups.upsertSyncedGroup(msg.groupSnapshot);
+      app.currentGroupId = msg.groupSnapshot.id;
+      state.groupId = msg.groupSnapshot.id;
+    }
+    showTableSettledSummary(!!msg.earlyStop, msg);
+  }
+}
+
+function applyGuestStateSync(msg) {
+  const prevPhase = state.phase;
+  const prevHand = (state.seats[0] && Array.isArray(state.seats[0].hand)) ? state.seats[0].hand.slice() : [];
+  const prevDrawnId = state.seats[0] ? state.seats[0].lastDrawnId : null;
+  const prevRound = state.roundNumber;
+
+  state.groupId = msg.groupId;
+  state.tableId = msg.tableId;
+  Object.assign(state.config, msg.config || {});
+  state.roundNumber = msg.roundNumber;
+  state.completedWindHands = msg.completedWindHands;
+  state.dealerSeat = msg.dealerSeat;
+  state.dice = msg.dice || [1, 1, 1];
+  state.wall = Array(msg.wallLength || 0).fill(null);
+  state.wallMeta = msg.wallMeta;
+  state.phase = msg.phase;
+  state.activeSeat = msg.activeSeat;
+  state.justCalledMeld = msg.justCalledMeld;
+  state.pendingDiscard = msg.pendingDiscard;
+  state.pendingRob = msg.pendingRob;
+  state.pendingFlowerDecision = msg.pendingFlowerDecision;
+  state.dealerHasMadeFirstMove = msg.dealerHasMadeFirstMove;
+  state.dealerKongBeforeFirstDiscard = msg.dealerKongBeforeFirstDiscard;
+  state.totalDiscards = msg.totalDiscards;
+  state.consecutiveKongDraws = msg.consecutiveKongDraws;
+  state.activeKongSeat = msg.activeKongSeat;
+  state.lastDiscardSeat = msg.lastDiscardSeat;
+  state.lastDiscardTile = msg.lastDiscardTile;
+  state.roundResult = msg.roundResult;
+
+  state.seats = msg.seats.map(s => ({
+    ...s,
+    forbiddenDiscards: new Set(s.forbiddenDiscards || []),
+    passedWinKinds: new Set(s.passedWinKinds || []),
+    passedMeldKinds: new Set(s.passedMeldKinds || []),
+  }));
+
+  // Preserve Guest's custom manual hand order across syncs!
+  const incomingHand = state.seats[0].hand;
+  if (prevRound === msg.roundNumber && prevHand.length > 0 && msg.phase !== 'roundEnded') {
+    const incMap = new Map(incomingHand.map(t => [t.id, t]));
+    const kept = [];
+    for (const oldT of prevHand) {
+      if (incMap.has(oldT.id)) { kept.push(incMap.get(oldT.id)); incMap.delete(oldT.id); }
+    }
+    for (const newT of incMap.values()) kept.push(newT);
+    state.seats[0].hand = kept;
+  } else {
+    state.handGapAfterIds = new Set();
+    state.selectedTileId = null;
+    state.unrevealedTileId = null;
+  }
+
+  // Trigger face-down squeeze reveal on Guest when Guest draws a brand-new tile!
+  const newDrawnId = state.seats[0].lastDrawnId;
+  if (msg.phase === 'playerTurn' && msg.activeSeat === 0 && newDrawnId != null && newDrawnId !== prevDrawnId) {
+    const dt = state.seats[0].hand.find(t => t.id === newDrawnId);
+    if (dt && shouldSqueezeDrawnTile(0, dt)) state.unrevealedTileId = dt.id;
+  }
+  if (msg.activeSeat !== 0 || msg.phase !== 'playerTurn') {
+    state.unrevealedTileId = null;
+  }
+
+  if (app.screen !== 'game') switchScreen('game');
+  else renderGame();
+
+  if (msg.phase === 'roundEnded' && msg.roundResult) {
+    if (prevPhase !== 'roundEnded') {
+      if (!msg.roundResult.isDraw) playWinFanfare();
+      setTimeout(() => { if (state.phase === 'roundEnded') renderResultModal(); }, 650);
+    }
+  } else {
+    document.getElementById('modal-result').classList.add('hidden');
+  }
+}
+
+function openJoinRoomModal(prefillCode = '') {
+  document.getElementById('jr-code').value = prefillCode ? window.HKNet.normalizeRoomCode(prefillCode) : '';
+  const savedName = window.HKNet.getSavedPlayerName();
+  if (savedName && !document.getElementById('jr-name').value) document.getElementById('jr-name').value = savedName;
+  document.getElementById('jr-status').textContent = '';
+  document.getElementById('modal-join-room').classList.remove('hidden');
+}
+
+function copyRoomInvite(onlyCode = false) {
+  if (!mp.roomCode) return;
+  const base = (typeof location !== 'undefined' && location.origin && location.origin !== 'null')
+    ? (location.origin + location.pathname) : 'https://davidlailcw.github.io/HKMahjong/';
+  const link = `${base}?room=${mp.roomCode}`;
+  const text = onlyCode ? mp.roomCode : `來開港式麻雀！群組：${mp.lobbyGroup ? mp.lobbyGroup.name : ''}｜房號：${mp.roomCode}｜一鍵加入：${link}`;
+  if (!onlyCode && typeof navigator !== 'undefined' && navigator.share) {
+    navigator.share({ title: '港式麻雀聯機邀請', text, url: link }).catch(() => {});
+  }
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(onlyCode ? mp.roomCode : link).catch(() => {});
+    }
+  } catch (_) {}
+  showToast(onlyCode ? `已複製房號 ${mp.roomCode}` : `已複製邀請連結（房號 ${mp.roomCode}）`);
+}
+
+// Bind Online Multiplayer UI Buttons
+document.getElementById('btn-home-join-room').onclick = () => openJoinRoomModal('');
+document.getElementById('btn-hub-join-room').onclick = () => openJoinRoomModal('');
+document.getElementById('btn-close-join-room').onclick = () => document.getElementById('modal-join-room').classList.add('hidden');
+document.getElementById('btn-confirm-join-room').onclick = () => {
+  tryLockLandscape();
+  joinOnlineRoom(document.getElementById('jr-code').value, document.getElementById('jr-name').value);
+};
+document.getElementById('btn-open-online-room').onclick = () => { tryLockLandscape(); openOnlineRoomFromGroup('E'); };
+document.getElementById('btn-room-leave').onclick = () => { leaveOnlineRoom(false); switchScreen('group'); };
+document.getElementById('btn-room-copy-code').onclick = () => copyRoomInvite(true);
+document.getElementById('btn-room-share').onclick = () => copyRoomInvite(false);
+document.getElementById('btn-room-rules').onclick = openRulesModal;
+document.getElementById('btn-room-add-mem').onclick = () => {
+  if (mp.mode !== 'host') return;
+  const inp = document.getElementById('inp-room-add-mem');
+  const added = window.HKGroups.addMember(app.currentGroupId, inp.value, false);
+  if (added) {
+    inp.value = '';
+    renderRoomLobby();
+    broadcastLobbySync();
+    showToast(`已加「${added.name}」進群組`);
+  }
+};
+document.getElementById('chk-room-wait-full').onchange = (e) => {
+  if (mp.mode !== 'host') return;
+  mp.waitFull4 = e.target.checked;
+  renderRoomLobby();
+  broadcastLobbySync();
+};
+document.getElementById('btn-room-start').onclick = () => { tryLockLandscape(); startOnlineMatchAsHost(); };
+document.getElementById('btn-room-ready').onclick = () => {
+  if (mp.mode !== 'guest' || !mp.channel) return;
+  mp.myReady = !mp.myReady;
+  mp.channel.sendToHost({ type: 'ready', ready: mp.myReady });
+  renderRoomLobby();
+};
+
+// Single-player AI match guarantees offline mode
+document.getElementById('btn-start-match').onclick = () => {
+  tryLockLandscape();
+  if (mp.mode !== 'offline') leaveOnlineRoom(true);
+  startNewTableFromGroup();
 };
 
 if ('serviceWorker' in navigator) {
@@ -4056,6 +5143,17 @@ if ('serviceWorker' in navigator) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
 
 switchScreen('home');
+
+// Auto-open Join Room modal when opened from a friend's ?room=XXXXXX invite link!
+try {
+  if (typeof location !== 'undefined' && location.search) {
+    const params = new URLSearchParams(location.search);
+    const inviteCode = params.get('room');
+    if (inviteCode && inviteCode.trim().length >= 4) {
+      openJoinRoomModal(inviteCode);
+    }
+  }
+} catch (_) {}
 </script>
 </body>
 </html>

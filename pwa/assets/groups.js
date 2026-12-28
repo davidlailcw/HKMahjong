@@ -246,6 +246,39 @@
     return record;
   }
 
+  function ensureMemberByName(groupId, name, isAI = false) {
+    const g = getGroup(groupId);
+    if (!g) return null;
+    const clean = (name || '').trim().slice(0, 14);
+    if (!clean) return null;
+    let m = g.members.find(x => x.name === clean);
+    if (m) {
+      if (!isAI && m.isAI) { m.isAI = false; saveStore(_store); }
+      return m;
+    }
+    return addMember(groupId, clean, isAI);
+  }
+
+  function upsertSyncedGroup(snapshot) {
+    if (!snapshot || !snapshot.id) return null;
+    const idx = _store.groups.findIndex(g => g.id === snapshot.id);
+    const clean = {
+      id: snapshot.id,
+      name: snapshot.name || '麻雀群組',
+      createdAt: snapshot.createdAt || Date.now(),
+      defaultConfig: Object.assign({
+        minFan: 3, maxFan: 13, useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: false,
+      }, snapshot.defaultConfig || {}),
+      members: Array.isArray(snapshot.members) ? snapshot.members.map(m => ({ ...m })) : [],
+      savedTables: idx >= 0 ? (_store.groups[idx].savedTables || []) : [],
+      history: Array.isArray(snapshot.history) ? snapshot.history.map(h => ({ ...h })) : [],
+    };
+    if (idx >= 0) _store.groups[idx] = clean;
+    else _store.groups.unshift(clean);
+    saveStore(_store);
+    return clean;
+  }
+
   function resetStoreForTest() {
     _store = { version: 5, groups: [defaultGroup()] };
     saveStore(_store);
@@ -259,6 +292,8 @@
     createGroup,
     deleteGroup,
     addMember,
+    ensureMemberByName,
+    upsertSyncedGroup,
     toggleMemberAI,
     removeMember,
     getLeaderboard,

@@ -558,17 +558,29 @@
     .room-seat-sub { font-size: 10.5px; color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .btn[disabled] { opacity: 0.46; cursor: not-allowed; filter: grayscale(0.25); }
 
-    /* ========== LIVE GROUP ROOMS & READY COUNTDOWN (v10) ========== */
+    /* ========== LIVE GROUP ROOMS & READY COUNTDOWN (v11) ========== */
     .live-rooms-box {
-      display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
-      background: rgba(0, 0, 0, 0.24);
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: column; gap: 6px;
+      background: rgba(0, 0, 0, 0.22);
       border: 1px solid rgba(134, 239, 172, 0.28);
-      border-radius: 10px;
-      padding: 6px 8px;
+      border-radius: 11px;
+      padding: 8px 10px;
     }
     .live-rooms-list {
-      display: flex; flex-direction: column; gap: 4px;
-      max-height: 98px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: column; gap: 6px;
+      overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .open-step-pills {
+      display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+    }
+    .open-step-pill {
+      padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800;
+      background: rgba(0,0,0,0.34); border: 1px solid rgba(255,255,255,0.18); color: var(--muted);
+    }
+    .open-step-pill.active {
+      background: rgba(245,197,66,0.22); border-color: var(--gold); color: #fef08a;
     }
     .live-room-card {
       background: rgba(14, 46, 12, 0.65);
@@ -869,49 +881,91 @@
     .fc-w.active { color: #fde047; transform: scale(1.24); text-shadow: 0 0 10px rgba(253,224,71,0.92), 0 2px 4px rgba(0,0,0,0.9); }
     .fc-mid { grid-column: 2; grid-row: 2; font-size: 11px; font-weight: 900; color: rgba(253, 230, 138, 0.52); }
 
-    /* ========== SELF DOCK + PERMANENT LOW-KEY COMMAND BAR (去保姆化・不主動發光) ========== */
+    /* ========== SELF DOCK + ENLARGED HIGHLIGHTED [上][碰][槓][糊] COMMAND BAR ========== */
     .self-zone {
       position: relative; z-index: 5;
       padding: 0 12px 3px 12px;
-      display: flex; flex-direction: column; gap: 1px;
+      display: flex; flex-direction: column; gap: 2px;
     }
     .self-top-bar {
-      display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; min-height: 22px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
     }
-    .self-info-cluster { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; min-width: 0; }
+    .self-info-cluster { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; min-width: 0; overflow: hidden; }
 
     .cmd-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(62px, 82px));
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .cmd-side-tools {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      justify-content: flex-end;
+      gap: 5px;
       flex-shrink: 0;
     }
     .cmd-btn {
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(8, 24, 7, 0.72);
-      color: rgba(235, 245, 235, 0.88);
-      border-radius: 7px;
-      padding: 3px 8px;
+      height: 30px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(8, 24, 7, 0.62);
+      color: rgba(226, 238, 226, 0.56);
+      border-radius: 9px;
+      padding: 0 8px;
       font-family: "Songti TC","STSong","Noto Serif CJK HK","Noto Serif TC",serif;
-      font-size: 12.5px;
+      font-size: 16.5px;
       font-weight: 900;
-      letter-spacing: 0.5px;
+      letter-spacing: 2px;
       cursor: pointer;
-      transition: transform 0.08s ease, background 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s ease, background 0.14s ease, box-shadow 0.16s ease, border-color 0.14s ease, color 0.14s ease;
       white-space: nowrap;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.36);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
     }
     .cmd-btn:active {
       transform: scale(0.93);
-      background: rgba(20, 52, 16, 0.9);
+    }
+    .cmd-btn.hi-chow {
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8);
+      border-color: #bfdbfe;
+      color: #fff;
+      box-shadow: 0 0 13px rgba(59, 130, 246, 0.85), 0 3px 8px rgba(0,0,0,0.48);
+      animation: cmdHiPulse 1.15s ease-in-out infinite;
+    }
+    .cmd-btn.hi-pong, .cmd-btn.hi-kong {
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      border-color: #bbf7d0;
+      color: #fff;
+      box-shadow: 0 0 13px rgba(34, 197, 94, 0.85), 0 3px 8px rgba(0,0,0,0.48);
+      animation: cmdHiPulse 1.15s ease-in-out infinite;
+    }
+    .cmd-btn.hi-win {
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      border-color: #fde047;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.92), 0 0 0 1.5px rgba(253, 224, 71, 0.85);
+      animation: cmdHiPulse 0.95s ease-in-out infinite;
+    }
+    @keyframes cmdHiPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.16); }
     }
     .cmd-btn.sort-btn {
+      height: 28px;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 800;
-      padding: 3.5px 8px;
-      color: rgba(253, 230, 138, 0.9);
-      border-color: rgba(245, 197, 66, 0.34);
+      letter-spacing: 0;
+      padding: 0 9px;
+      color: rgba(253, 230, 138, 0.92);
+      border-color: rgba(245, 197, 66, 0.36);
     }
     @keyframes cmdShake {
       0%, 100% { transform: translateX(0); }
@@ -920,13 +974,25 @@
     }
     .cmd-btn.shake {
       animation: cmdShake 180ms ease;
-      border-color: rgba(248, 113, 113, 0.55);
+      border-color: rgba(248, 113, 113, 0.65);
+    }
+    .tile.pending-draw {
+      margin-left: 11px;
+      cursor: pointer;
+      border-color: #fde047;
+      box-shadow: 0 3px 0 #0d3a27, 0 0 14px rgba(250, 204, 21, 0.65), 0 5px 10px rgba(0,0,0,0.55);
+      background: linear-gradient(155deg, #2fa370 0%, #1d7650 56%, #114d34 100%);
+    }
+    .tile.pending-draw .peek-hint {
+      background: rgba(15, 42, 10, 0.95);
+      border-color: #fde047;
+      color: #fef08a;
     }
     .classic-picker {
-      position: absolute; right: 12px; bottom: calc(100% + 6px); z-index: 25;
+      position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 6px); z-index: 25;
       display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-      background: rgba(10, 26, 8, 0.94); border: 1.5px solid var(--gold);
-      border-radius: 12px; padding: 6px 10px; font-size: 12px; font-weight: 800; color: #fde68a;
+      background: rgba(10, 26, 8, 0.95); border: 1.5px solid var(--gold);
+      border-radius: 12px; padding: 6px 12px; font-size: 12px; font-weight: 800; color: #fde68a;
       box-shadow: 0 8px 20px rgba(0,0,0,0.65);
     }
     .tile.latest-discard.claimable-pull {
@@ -1141,8 +1207,9 @@
   <div class="home-hero">
     <div class="hero-tiles" id="home-hero-tiles"></div>
     <h1 class="hero-title">港式麻雀</h1>
-    <p class="hero-sub">連結邀請進群・群內任意開桌・全體準備自動倒數開局<br/>四層實體牌桌・手勢搓牌理牌・強制橫屏</p>
+    <p class="hero-sub">連結邀請進群・群內任意開桌・全員準備自動倒數開局<br/>四層實體牌桌・手勢搓牌理牌・強制橫屏</p>
     <div class="home-actions">
+      <button type="button" id="btn-home-solo-ai" class="btn gold xs">🤖 單機打 AI</button>
       <button type="button" id="btn-home-join-room" class="btn green xs">🌐 加入麻將群組</button>
       <button type="button" id="btn-home-rules" class="btn gold-outline xs">📖 番數表（0→13番）</button>
       <button type="button" id="btn-home-sound" class="btn xs">🔊 音效：開</button>
@@ -1158,13 +1225,13 @@
   </div>
 </section>
 
-<!-- ==================== SCREEN 2: GROUP HUB ==================== -->
+<!-- ==================== SCREEN 2: GROUP HUB (CLEAN STREAMLINED UI) ==================== -->
 <section id="screen-group" class="screen hidden">
   <div class="hub-hdr">
     <div style="display:flex;align-items:center;gap:6px;min-width:0;">
       <button type="button" id="btn-group-back" class="btn xs">← 群組</button>
       <span id="hub-group-name" style="font-size:14.5px;font-weight:900;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">週五雀友會</span>
-      <span id="hub-group-count" class="badge-pill">4 名成員</span>
+      <span id="hub-group-count" class="badge-pill">1 位成員</span>
       <button type="button" id="btn-hub-copy-code" class="room-code-pill" style="font-size:11px;padding:2px 8px;" title="點擊複製群組碼">群碼 <span id="hub-sync-code">------</span></button>
       <span id="hub-net-pill" class="net-pill warn">🟡 連線中…</span>
     </div>
@@ -1176,7 +1243,7 @@
   </div>
 
   <div class="hub-grid">
-    <!-- Left Column: Leaderboard / Members / History -->
+    <!-- Left Column: Leaderboard / Members / History (Human Members Only!) -->
     <div class="hub-col">
       <div class="hub-tabs">
         <button type="button" class="hub-tab active" data-hub-tab="leaderboard">🏆 群組積分榜</button>
@@ -1188,11 +1255,7 @@
 
       <div id="hub-pane-members" class="hidden" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;">
         <div class="add-mem-bar">
-          <input id="inp-new-member" class="inp" style="flex:1;min-width:0;" placeholder="手動新增玩家名稱…" maxlength="14" />
-          <select id="sel-new-member-ai" class="sel">
-            <option value="0">真人</option>
-            <option value="1">AI</option>
-          </select>
+          <input id="inp-new-member" class="inp" style="flex:1;min-width:0;" placeholder="新增群組真人成員名稱…" maxlength="14" />
           <button type="button" id="btn-add-member" class="btn green xs">＋ 加入</button>
         </div>
         <div id="hub-members-list" class="hub-scroll"></div>
@@ -1201,83 +1264,22 @@
       <div id="hub-pane-history" class="hub-scroll hidden"></div>
     </div>
 
-    <!-- Right Column: LIVE Group Rooms + Saved Tables + Table Rules & Open Table -->
+    <!-- Right Column: Clean Live Rooms List + Single Prominent '開桌' Button -->
     <div class="hub-col">
       <div id="hub-live-rooms-box" class="live-rooms-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-          <span style="font-size:11.5px;font-weight:900;color:#86efac;">🔥 群組聯機牌桌（即時）</span>
-          <span id="hub-live-rooms-count" style="font-size:10px;color:var(--muted);font-weight:800;">0 桌進行中</span>
+          <span style="font-size:12.5px;font-weight:900;color:#86efac;">🔥 群組牌桌（即時）</span>
+          <span id="hub-live-rooms-count" style="font-size:10.5px;color:var(--muted);font-weight:800;">0 桌進行中</span>
         </div>
         <div id="hub-live-rooms-list" class="live-rooms-list"></div>
       </div>
 
       <div id="hub-saved-wrap" class="hidden" style="display:flex;flex-direction:column;gap:4px;flex-shrink:0;">
-        <div style="font-size:11px;font-weight:900;color:#fde047;">💾 已保存單機對局</div>
-        <div id="hub-saved-list" style="display:flex;flex-direction:column;gap:4px;max-height:66px;overflow-y:auto;"></div>
+        <div style="font-size:11px;font-weight:900;color:#fde047;">💾 已保存對局（原位原圈繼續）</div>
+        <div id="hub-saved-list" style="display:flex;flex-direction:column;gap:4px;max-height:76px;overflow-y:auto;"></div>
       </div>
 
-      <div style="font-size:11.5px;font-weight:900;color:#fcd34d;flex-shrink:0;">🀄 開桌規則設定（任意成員皆可開桌）</div>
-      <div class="hub-scroll">
-        <div class="rules-mini-grid">
-          <div class="lobby-opt">
-            <span>起糊番數</span>
-            <select id="opt-min-fan" class="sel">
-              <option value="0">0 番（雞糊）</option>
-              <option value="1">1 番</option>
-              <option value="2">2 番</option>
-              <option value="3" selected>3 番</option>
-              <option value="4">4 番</option>
-              <option value="5">5 番</option>
-            </select>
-          </div>
-          <div class="lobby-opt">
-            <span>最大番數</span>
-            <select id="opt-max-fan" class="sel">
-              <option value="8">8 番</option>
-              <option value="10">10 番</option>
-              <option value="13" selected>13 番</option>
-            </select>
-          </div>
-          <div class="lobby-opt">
-            <span>圈數</span>
-            <select id="opt-rounds" class="sel">
-              <option value="1">一圈（4 局）</option>
-              <option value="2">兩圈（8 局）</option>
-              <option value="4" selected>四圈（16 局）</option>
-            </select>
-          </div>
-          <div class="lobby-opt">
-            <span style="white-space:nowrap;">彈出時間</span>
-            <select id="opt-popup-speed" class="sel">
-              <option value="short">短</option>
-              <option value="medium" selected>中（柔和）</option>
-              <option value="long">長（慢賞）</option>
-            </select>
-          </div>
-          <div class="lobby-opt">
-            <span style="white-space:nowrap;">搓牌瞇牌</span>
-            <select id="opt-squeeze-mode" class="sel">
-              <option value="always" selected>每張摸牌</option>
-              <option value="smart">叫糊／關鍵</option>
-              <option value="off">關閉</option>
-            </select>
-          </div>
-          <label class="lobby-opt">
-            <span>花牌（144張）</span>
-            <input id="opt-flowers" type="checkbox" checked />
-          </label>
-          <label class="lobby-opt">
-            <span>莊家連莊</span>
-            <input id="opt-streak" type="checkbox" />
-          </label>
-        </div>
-        <div style="font-size:10.5px;color:var(--muted);font-weight:800;margin-top:2px;">單機打 AI 座位選擇：</div>
-        <div id="hub-seat-pickers" class="seat-pick-grid"></div>
-      </div>
-      <div style="display:grid;grid-template-columns:1.3fr 0.7fr;gap:6px;flex-shrink:0;">
-        <button type="button" id="btn-open-online-room" class="btn gold" style="padding:8px;font-size:13px;">🌐 開設聯機牌桌（等齊開局）</button>
-        <button type="button" id="btn-start-match" class="btn green" style="padding:8px;font-size:12px;">🤖 單機打 AI</button>
-      </div>
+      <button type="button" id="btn-open-online-room" class="btn gold" style="padding:10px;font-size:14.5px;flex-shrink:0;">🀄 開桌</button>
     </div>
   </div>
 </section>
@@ -1298,39 +1300,31 @@
   </div>
 
   <div class="room-grid">
-    <!-- Left Column: 4 Seats (East/South/West/North) -->
+    <!-- Left Column: 4 Seats (Auto-filled with AI 凳腳; kicked 1-by-1 as humans join!) -->
     <div class="hub-col">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
-        <span style="font-size:12.5px;font-weight:900;color:#fde68a;">🪑 牌桌入座狀況（等齊人全部按準備即自動倒數開局）</span>
+        <span style="font-size:12px;font-weight:900;color:#fde68a;">🪑 牌桌入座（AI 凳腳補位・真人加入自動踢走 AI）</span>
         <span id="room-count-badge" class="badge-pill amber">真人 1/4</span>
       </div>
       <div id="room-seats-grid" class="room-seats-grid"></div>
-      <div id="room-seat-tip" style="font-size:10.5px;color:var(--muted);text-align:center;flex-shrink:0;">群內成員於群組頁面點擊即可直接入座；點空位可自由換位</div>
+      <div id="room-seat-tip" style="font-size:10.5px;color:var(--muted);text-align:center;flex-shrink:0;">在場所有真人按「我準備好」即開始倒數；如有新玩家加入會暫停倒數</div>
     </div>
 
     <!-- Right Column: Synced Group Leaderboard + Ready & Auto-Countdown Controls -->
     <div class="hub-col">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
-        <span style="font-size:12px;font-weight:900;color:#fcd34d;">🏆 群組成員＆積分榜（即時同步）</span>
+        <span style="font-size:12px;font-weight:900;color:#fcd34d;">🏆 群組積分榜（即時同步）</span>
         <span id="room-rules-summary" style="font-size:10.5px;color:#a7f3d0;font-weight:800;">3番起・13番爆棚</span>
-      </div>
-      <div id="room-add-mem-bar" class="add-mem-bar hidden">
-        <input id="inp-room-add-mem" class="inp" style="flex:1;min-width:0;" placeholder="新增群組雀友…" maxlength="14" />
-        <button type="button" id="btn-room-add-mem" class="btn green xs">＋ 加入</button>
       </div>
       <div id="room-members-scroll" class="hub-scroll"></div>
 
       <!-- Synchronized Auto-Start Countdown Banner -->
-      <div id="room-countdown-banner" class="countdown-banner hidden">⏳ 全員已準備好！3 秒後自動開始遊戲…</div>
+      <div id="room-countdown-banner" class="countdown-banner hidden">⏳ 現場全員已準備好！3 秒後自動開始遊戲…</div>
 
-      <!-- Unified Ready Controls (Host & Guests both press Ready -> Auto Countdown!) -->
+      <!-- Unified Ready Controls (All present humans press Ready -> 3s Auto Countdown!) -->
       <div id="room-controls-wrap" style="display:flex;flex-direction:column;gap:5px;flex-shrink:0;">
-        <label id="room-host-opt-wrap" class="lobby-opt hidden">
-          <span>等齊 4 位真人先開局（取消可由 AI 補位）</span>
-          <input id="chk-room-wait-full" type="checkbox" checked />
-        </label>
-        <div id="room-ready-status" style="font-size:11px;color:#fde68a;text-align:center;font-weight:800;">等齊 4 位真人並全部按「我準備好」後自動倒數開局</div>
-        <button type="button" id="btn-room-ready" class="btn green" style="padding:9px;font-size:13.5px;">✅ 我準備好</button>
+        <div id="room-ready-status" style="font-size:11px;color:#fde68a;text-align:center;font-weight:800;">在場所有玩家按「我準備好」後自動倒數開局（缺位由 AI 凳腳補上）</div>
+        <button type="button" id="btn-room-ready" class="btn green" style="padding:10px;font-size:14px;">✅ 我準備好</button>
       </div>
     </div>
   </div>
@@ -1408,11 +1402,13 @@
         <div id="self-flowers-inline" class="fl-row"></div>
       </div>
       <div id="cmd-bar" class="cmd-bar">
-        <button type="button" id="btn-clear-gaps" class="cmd-btn sort-btn hidden" title="合併手牌留縫">合縫</button>
         <button type="button" id="btn-cmd-chow" class="cmd-btn" data-cmd="chow">上</button>
         <button type="button" id="btn-cmd-pong" class="cmd-btn" data-cmd="pong">碰</button>
         <button type="button" id="btn-cmd-kong" class="cmd-btn" data-cmd="kong">槓</button>
         <button type="button" id="btn-cmd-win"  class="cmd-btn" data-cmd="win">糊</button>
+      </div>
+      <div class="cmd-side-tools">
+        <button type="button" id="btn-clear-gaps" class="cmd-btn sort-btn hidden" title="合併手牌留縫">合縫</button>
         <button type="button" id="btn-cmd-sort" class="cmd-btn sort-btn">理牌</button>
       </div>
     </div>
@@ -1537,6 +1533,98 @@
   </div>
 </div>
 
+<!-- ==================== MODAL: 2-PAGE OPEN TABLE SETTINGS ==================== -->
+<div id="modal-open-table" class="modal-bg hidden">
+  <div class="modal-card" style="max-width:490px;">
+    <div class="modal-hdr">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+        <h3 id="ot-title" style="margin:0;font-size:14px;font-weight:900;color:#fcd34d;white-space:nowrap;">🀄 開桌設定</h3>
+        <div class="open-step-pills">
+          <span id="ot-pill-1" class="open-step-pill active">1. 牌局規則</span>
+          <span id="ot-pill-2" class="open-step-pill">2. 操作手感</span>
+        </div>
+      </div>
+      <button type="button" id="btn-close-open-table" class="btn xs">取消</button>
+    </div>
+
+    <!-- Page 1: Core Match Rules -->
+    <div id="ot-page-1" class="modal-scroll">
+      <div class="rules-mini-grid">
+        <div class="lobby-opt">
+          <span>起糊番數</span>
+          <select id="opt-min-fan" class="sel">
+            <option value="0">0 番（雞糊）</option>
+            <option value="1">1 番</option>
+            <option value="2">2 番</option>
+            <option value="3" selected>3 番</option>
+            <option value="4">4 番</option>
+            <option value="5">5 番</option>
+          </select>
+        </div>
+        <div class="lobby-opt">
+          <span>最大番數</span>
+          <select id="opt-max-fan" class="sel">
+            <option value="8">8 番</option>
+            <option value="10">10 番</option>
+            <option value="13" selected>13 番</option>
+          </select>
+        </div>
+        <div class="lobby-opt">
+          <span>圈數</span>
+          <select id="opt-rounds" class="sel">
+            <option value="1">一圈（4 局）</option>
+            <option value="2">兩圈（8 局）</option>
+            <option value="4" selected>四圈（16 局）</option>
+          </select>
+        </div>
+        <label class="lobby-opt">
+          <span>花牌（144張）</span>
+          <input id="opt-flowers" type="checkbox" checked />
+        </label>
+        <label class="lobby-opt">
+          <span>莊家連莊</span>
+          <input id="opt-streak" type="checkbox" />
+        </label>
+      </div>
+      <div style="font-size:10.5px;color:var(--muted);" id="ot-mode-hint">開桌後自動填入 AI 凳腳，每有群友加入自動踢走一位 AI。</div>
+      <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:2px;">
+        <button type="button" id="btn-ot-next" class="btn xs" style="padding:9px;font-size:12.5px;">下一頁：操作手感 →</button>
+        <button type="button" id="btn-ot-start-now" class="btn gold" style="padding:9px;font-size:13.5px;">🀄 直接開桌</button>
+      </div>
+    </div>
+
+    <!-- Page 2: Personal Feel & Secondary Settings -->
+    <div id="ot-page-2" class="modal-scroll hidden">
+      <div class="rules-mini-grid">
+        <div class="lobby-opt">
+          <span style="white-space:nowrap;">彈出時間</span>
+          <select id="opt-popup-speed" class="sel">
+            <option value="short">短（快節奏）</option>
+            <option value="medium" selected>中（柔和）</option>
+            <option value="long">長（慢賞）</option>
+          </select>
+        </div>
+        <div class="lobby-opt">
+          <span style="white-space:nowrap;">搓牌瞇牌</span>
+          <select id="opt-squeeze-mode" class="sel">
+            <option value="always" selected>每張摸牌</option>
+            <option value="smart">叫糊／關鍵</option>
+            <option value="off">關閉</option>
+          </select>
+        </div>
+        <label class="lobby-opt">
+          <span>音效開關</span>
+          <input id="opt-sound" type="checkbox" checked />
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:2px;">
+        <button type="button" id="btn-ot-prev" class="btn xs" style="padding:9px;font-size:12.5px;">← 上一頁：牌局規則</button>
+        <button type="button" id="btn-ot-confirm" class="btn gold" style="padding:9px;font-size:13.5px;">✅ 確認開桌</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ==================== MODAL: 0-TO-13 FAN TABLE ==================== -->
 <div id="modal-rules" class="modal-bg hidden">
   <div class="modal-card">
@@ -1610,12 +1698,12 @@
 
 </div><!-- /#app-stage -->
 
-<script src="assets/tiles.js?v=10"></script>
-<script src="assets/fantable.js?v=10"></script>
-<script src="assets/groups.js?v=10"></script>
-<script src="assets/tactile.js?v=10"></script>
-<script src="assets/table3d.js?v=10"></script>
-<script src="assets/net.js?v=10"></script>
+<script src="assets/tiles.js?v=11"></script>
+<script src="assets/fantable.js?v=11"></script>
+<script src="assets/groups.js?v=11"></script>
+<script src="assets/tactile.js?v=11"></script>
+<script src="assets/table3d.js?v=11"></script>
+<script src="assets/net.js?v=11"></script>
 <script>
 // Strictly lock zoom & request landscape orientation where supported
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
@@ -2555,7 +2643,12 @@ function updateBaoPai(seatIdx, meld, fromSeat) {
   }
 }
 
-const ANTI_TELL_MS = 1750;
+const CLAIM_WINDOW_MS = 3000;
+function getClaimWindowMs() {
+  return (typeof window !== 'undefined' && window._HK_CLAIM_MS != null)
+    ? Math.max(150, Number(window._HK_CLAIM_MS))
+    : CLAIM_WINDOW_MS;
+}
 
 function performDiscard(seatIdx, tileId, intensity = 0.48) {
   if (state.phase !== 'playerTurn' || state.activeSeat !== seatIdx) return;
@@ -2619,58 +2712,142 @@ function performDiscard(seatIdx, tileId, intensity = 0.48) {
     if (cl.canWin || cl.canKong || cl.canPong || cl.chows.length > 0) eligible.push(other);
   }
 
+  const nextSeat = (seatIdx + 1) % 4;
   const otherHumans = state.seats.filter(x => !x.isAI && x.seat !== seatIdx);
+  const nonNextHumans = otherHumans.filter(x => x.seat !== nextSeat);
+
   clearTimeout(state.claimTimer);
+  clearTimeout(state.aiTimer);
+
   if (otherHumans.length > 0) {
-    // Anti-Tell uniform reaction window (1.75s) whenever any other human player is watching!
+    // Stage A: 3-second guaranteed public thinking window for other players.
+    // (In solo mode when 上家 discards directly to the sole human nextSeat, transition briskly after 420ms into unlimited pre-reveal!)
+    const windowMs = nonNextHumans.length > 0 ? getClaimWindowMs() : Math.min(420, getClaimWindowMs());
     state.phase = 'awaitingClaims';
-    state.pendingDiscard = { seat: seatIdx, tile, eligible, responses: {}, antiTell: true };
+    state.pendingDiscard = { seat: seatIdx, tile, eligible, responses: {}, antiTell: true, stage: 'window3s' };
     for (const other of eligible) {
       if (state.seats[other].isAI) state.pendingDiscard.responses[other] = decideAIClaim(other);
     }
     saveTableToGroupStore();
     renderGame();
-    state.claimTimer = setTimeout(() => expireAntiTellWindow(), ANTI_TELL_MS);
+    state.claimTimer = setTimeout(() => expireClaimWindow3s(), windowMs);
   } else if (eligible.length > 0) {
     state.phase = 'awaitingClaims';
-    state.pendingDiscard = { seat: seatIdx, tile, eligible, responses: {}, antiTell: false };
+    state.pendingDiscard = { seat: seatIdx, tile, eligible, responses: {}, antiTell: false, stage: 'window3s' };
     saveTableToGroupStore(); renderGame(); scheduleAI(760);
   } else {
     advanceNextDraw(seatIdx);
   }
 }
 
-function expireAntiTellWindow() {
+function expireClaimWindow3s() {
   clearTimeout(state.claimTimer);
   if (state.phase !== 'awaitingClaims' || !state.pendingDiscard) return;
   const pd = state.pendingDiscard;
-  // Auto-pass ALL undecided human seats that had a legal claim
-  for (const e of pd.eligible) {
-    if (!state.seats[e].isAI && !pd.responses[e]) {
-      const cl = getClaimLegal(e, pd.seat, pd.tile);
-      if (cl.canWin) state.seats[e].passedWinKinds.add(pd.tile.kind);
-      if (cl.canPong || cl.chows.length > 0) state.seats[e].passedMeldKinds.add(pd.tile.kind);
-      pd.responses[e] = { type: 'pass' };
-    }
-  }
   for (const other of pd.eligible) {
     if (state.seats[other].isAI && !pd.responses[other]) {
       pd.responses[other] = decideAIClaim(other);
     }
   }
-  resolveClaims();
+  // If ANY player (human or AI) already submitted a real claim during the 3s window, resolve immediately!
+  let anyClaim = false;
+  for (let o = 1; o < 4; o++) {
+    const s = (pd.seat + o) % 4;
+    if (claimPrio(pd.responses[s]) > 0) { anyClaim = true; break; }
+  }
+  if (anyClaim) {
+    resolveClaims();
+    return;
+  }
+
+  // Stage B: 3s elapsed with no claims -> transition to awaitingNextReveal!
+  // Next player gets UNLIMITED thinking time before revealing their drawn tile;
+  // all other players can STILL intercept with 碰/槓/糊 right up until the reveal happens!
+  if (state.wall.length === 0) {
+    // Last discard had no claims and no wall tiles remain -> draw game
+    recordPendingPasses(pd);
+    state.pendingDiscard = null;
+    finishDraw();
+    return;
+  }
+  const nextSeat = (pd.seat + 1) % 4;
+  const ns = state.seats[nextSeat];
+  if (ns.startingSevenFlowers && !ns.hadFirstTurn) {
+    recordPendingPasses(pd);
+    state.pendingDiscard = null;
+    advanceNextDraw(pd.seat);
+    return;
+  }
+
+  state.phase = 'awaitingNextReveal';
+  state.activeSeat = nextSeat;
+  pd.stage = 'preReveal';
+  saveTableToGroupStore();
+  renderGame();
+
+  // If next player is AI, give a brief realistic pre-draw beat (550ms) during which humans can still intercept!
+  if (ns.isAI) {
+    clearTimeout(state.aiTimer);
+    state.aiTimer = setTimeout(() => commitNextReveal(nextSeat), 550);
+  }
+}
+
+function recordPendingPasses(pd) {
+  if (!pd) return;
+  for (const e of pd.eligible) {
+    if (!pd.responses[e] || pd.responses[e].type === 'pass') {
+      const cl = getClaimLegal(e, pd.seat, pd.tile);
+      if (cl.canWin) state.seats[e].passedWinKinds.add(pd.tile.kind);
+      if (cl.canPong || cl.chows.length > 0) state.seats[e].passedMeldKinds.add(pd.tile.kind);
+    }
+  }
+}
+
+function commitNextReveal(seatIdx) {
+  if (state.phase !== 'awaitingNextReveal' || state.activeSeat !== seatIdx) return;
+  if (mp.mode === 'guest' && seatIdx === 0 && mp.channel) {
+    mp.channel.sendToHost({ type: 'revealDraw' });
+    return;
+  }
+  clearTimeout(state.aiTimer);
+  clearTimeout(state.claimTimer);
+  const pd = state.pendingDiscard;
+  recordPendingPasses(pd);
+  state.pendingDiscard = null;
+
+  if (state.wall.length === 0) { finishDraw(); return; }
+  const s = state.seats[seatIdx];
+  s.hadFirstTurn = true;
+  s.passedWinKinds.clear();
+  s.passedMeldKinds.clear();
+  state.consecutiveKongDraws = 0;
+  state.activeKongSeat = null;
+  const tile = drawWallHead();
+  // Human player explicitly tapped/swiped to reveal their pending draw tile -> reveal directly!
+  handleDrawnTile(seatIdx, tile, 820, !s.isAI);
 }
 
 function submitClaimResponse(seatIdx, resp) {
-  if (state.phase !== 'awaitingClaims' || !state.pendingDiscard) return;
+  if ((state.phase !== 'awaitingClaims' && state.phase !== 'awaitingNextReveal') || !state.pendingDiscard) return;
   const pd = state.pendingDiscard;
-  if (!pd.eligible.includes(seatIdx) || pd.responses[seatIdx]) return;
+  if (!pd.eligible.includes(seatIdx) || (pd.responses[seatIdx] && pd.responses[seatIdx].type !== 'pass')) return;
   if (resp.type === 'pass') {
     const cl = getClaimLegal(seatIdx, pd.seat, pd.tile);
     if (cl.canWin) state.seats[seatIdx].passedWinKinds.add(pd.tile.kind);
     if (cl.canPong || cl.chows.length > 0) state.seats[seatIdx].passedMeldKinds.add(pd.tile.kind);
   }
   pd.responses[seatIdx] = resp;
+
+  // During Stage B (awaitingNextReveal), any active claim resolves IMMEDIATELY before next player reveals!
+  if (state.phase === 'awaitingNextReveal') {
+    if (claimPrio(resp) > 0) {
+      clearTimeout(state.aiTimer);
+      clearTimeout(state.claimTimer);
+      resolveClaims();
+    }
+    return;
+  }
+
   if (pd.antiTell) {
     const myPrio = claimPrio(resp);
     // Check if any OTHER undecided eligible human holds a strictly higher-priority legal option
@@ -2680,7 +2857,7 @@ function submitClaimResponse(seatIdx, resp) {
       const maxP = cl.canWin ? 3 : ((cl.canKong || cl.canPong) ? 2 : (cl.chows.length > 0 ? 1 : 0));
       return maxP > myPrio;
     });
-    if ((myPrio > 0 && !otherHigherHuman) || pd.eligible.every(e => pd.responses[e])) {
+    if (myPrio > 0 && !otherHigherHuman) {
       clearTimeout(state.claimTimer);
       resolveClaims();
     } else {
@@ -2844,7 +3021,7 @@ function declareOwnKong(seatIdx, kind, isAdded) {
             }
           }
         }
-      }, ANTI_TELL_MS);
+      }, getClaimWindowMs());
     }
   } else completeKongDraw(seatIdx);
 }
@@ -2885,7 +3062,7 @@ function completeKongDraw(seatIdx) {
   if (state.wall.length === 0) { finishDraw(); return; }
   const tile = drawWallTail();
   state.seats[seatIdx].passedWinKinds.clear(); state.seats[seatIdx].passedMeldKinds.clear();
-  handleDrawnTile(seatIdx, tile, 900);
+  handleDrawnTile(seatIdx, tile, 900, false);
 }
 
 function advanceNextDraw(prevSeat) {
@@ -2900,21 +3077,21 @@ function advanceNextDraw(prevSeat) {
   if (state.wall.length === 0) { finishDraw(); return; }
   s.hadFirstTurn = true; s.passedWinKinds.clear(); s.passedMeldKinds.clear();
   state.consecutiveKongDraws = 0; state.activeKongSeat = null;
-  handleDrawnTile(next, drawWallHead(), 820);
+  handleDrawnTile(next, drawWallHead(), 820, false);
 }
 
-function drawFlowerReplacement(seatIdx) {
+function drawFlowerReplacement(seatIdx, alreadyRevealed = false) {
   const s = state.seats[seatIdx];
   if (s.startingSevenFlowers) {
     s.startingSevenFlowers = false;
     if (state.wall.length === 0) { finishDraw(); return; }
-    handleDrawnTile(seatIdx, drawWallHead(), 820); return;
+    handleDrawnTile(seatIdx, drawWallHead(), 820, alreadyRevealed); return;
   }
   if (state.wall.length === 0) { finishDraw(); return; }
-  handleDrawnTile(seatIdx, drawWallTail(), 820);
+  handleDrawnTile(seatIdx, drawWallTail(), 820, alreadyRevealed);
 }
 
-function handleDrawnTile(seatIdx, tile, aiDelayMs = 820) {
+function handleDrawnTile(seatIdx, tile, aiDelayMs = 820, alreadyRevealedByPlayer = false) {
   const s = state.seats[seatIdx];
   if (isFlowerKind(tile.kind) && state.config.useFlowers) {
     s.flowers.push(tile); s.flowers.sort((a, b) => a.kind - b.kind);
@@ -2926,13 +3103,24 @@ function handleDrawnTile(seatIdx, tile, aiDelayMs = 820) {
       return;
     }
     state.consecutiveKongDraws = 0; state.activeKongSeat = null;
-    drawFlowerReplacement(seatIdx); return;
+    drawFlowerReplacement(seatIdx, alreadyRevealedByPlayer); return;
   }
   s.hand.push(tile);
   if (seatIdx !== 0) sortHand(s);
   s.lastDrawnId = tile.id;
+  state.lastRevealedDrawSeat = alreadyRevealedByPlayer ? seatIdx : null;
   if (seatIdx === 0) {
-    state.unrevealedTileId = shouldSqueezeDrawnTile(0, tile) ? tile.id : null;
+    if (alreadyRevealedByPlayer) {
+      state.unrevealedTileId = null;
+      if (window.HKTactile) {
+        const imp = inspectDrawnTileImportance(tile);
+        window.HKTactile.playFlipReveal(imp !== 'normal');
+        if (imp === 'win') window.HKTactile.hapticKeyReveal(true);
+        else window.HKTactile.hapticTick();
+      }
+    } else {
+      state.unrevealedTileId = shouldSqueezeDrawnTile(0, tile) ? tile.id : null;
+    }
   }
   enterTurn(seatIdx, false, aiDelayMs);
 }
@@ -2974,10 +3162,13 @@ function scheduleAI(delayMs = 820) {
   if (state.phase === 'playerTurn' && state.seats[state.activeSeat].isAI) {
     state.aiTimer = setTimeout(() => runAITurn(state.activeSeat), paced); return;
   }
+  if (state.phase === 'awaitingNextReveal' && state.seats[state.activeSeat] && state.seats[state.activeSeat].isAI) {
+    state.aiTimer = setTimeout(() => commitNextReveal(state.activeSeat), 550); return;
+  }
   if (state.phase === 'awaitingClaims' && state.pendingDiscard) {
     if (state.pendingDiscard.antiTell) {
       clearTimeout(state.claimTimer);
-      state.claimTimer = setTimeout(() => expireAntiTellWindow(), ANTI_TELL_MS);
+      state.claimTimer = setTimeout(() => expireClaimWindow3s(), getClaimWindowMs());
       return;
     }
     const aiPending = state.pendingDiscard.eligible.filter(s => state.seats[s].isAI && !state.pendingDiscard.responses[s]);
@@ -3189,7 +3380,7 @@ function renderGroupHub() {
   document.getElementById('hub-pane-members').classList.toggle('hidden', app.hubTab !== 'members');
   document.getElementById('hub-pane-history').classList.toggle('hidden', app.hubTab !== 'history');
 
-  // 1. Leaderboard
+  // 1. Leaderboard (Human members only)
   const lb = window.HKGroups.getLeaderboard(g.id);
   const medals = ['🥇', '🥈', '🥉'];
   document.getElementById('hub-pane-leaderboard').innerHTML = lb.map((m, idx) => {
@@ -3199,7 +3390,6 @@ function renderGroupHub() {
         <div style="display:flex;align-items:center;gap:6px;min-width:0;">
           <span class="lb-rank">${medals[idx] || (idx + 1)}</span>
           <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.name}</b>
-          <span style="font-size:10px;color:var(--muted);">${m.isAI ? 'AI' : '真人'}</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
           <span style="font-size:10px;color:var(--muted);">${m.tablesPlayed}桌・糊${m.roundsWon}</span>
@@ -3209,22 +3399,25 @@ function renderGroupHub() {
     `;
   }).join('');
 
-  // 2. Members
+  // 2. Members (Human members only; AI are temporary table fillers!)
   const memList = document.getElementById('hub-members-list');
-  memList.innerHTML = g.members.map(m => `
+  const humans = g.members.filter(m => !m.isAI);
+  memList.innerHTML = humans.map(m => `
     <div class="lb-row">
       <div style="display:flex;align-items:center;gap:6px;min-width:0;">
         <b>${m.name}</b>
-        <span class="badge-pill" style="${m.isAI ? 'opacity:0.65;' : ''}">${m.isAI ? 'AI' : '真人'}</span>
+        ${m.clientId && m.clientId === g.ownerClientId ? '<span class="badge-pill amber">群主</span>' : '<span class="badge-pill">成員</span>'}
       </div>
       <div style="display:flex;align-items:center;gap:5px;">
-        <button type="button" class="btn xs" data-toggle-ai="${m.id}">${m.isAI ? '轉真人' : '轉AI'}</button>
-        ${g.members.length > 4 ? `<button type="button" class="btn xs danger" data-del-mem="${m.id}">移除</button>` : ''}
+        ${humans.length > 1 ? `<button type="button" class="btn xs danger" data-del-mem="${m.id}">移除</button>` : ''}
       </div>
     </div>
   `).join('');
-  memList.querySelectorAll('[data-toggle-ai]').forEach(b => b.onclick = () => { window.HKGroups.toggleMemberAI(g.id, b.dataset.toggleAi); renderGroupHub(); });
-  memList.querySelectorAll('[data-del-mem]').forEach(b => b.onclick = () => { window.HKGroups.removeMember(g.id, b.dataset.delMem); renderGroupHub(); });
+  memList.querySelectorAll('[data-del-mem]').forEach(b => b.onclick = () => {
+    window.HKGroups.removeMember(g.id, b.dataset.delMem);
+    renderGroupHub();
+    if (typeof publishGroupManifest === 'function') publishGroupManifest();
+  });
 
   // 3. History
   const histEl = document.getElementById('hub-pane-history');
@@ -3241,7 +3434,7 @@ function renderGroupHub() {
             <span style="color:var(--muted);">${ts}</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11px;">
-            ${h.results.map(r => `<span>${r.name} <b class="${r.delta > 0 ? 'res-delta-pos' : (r.delta < 0 ? 'res-delta-neg' : '')}">${r.delta > 0 ? '+' : ''}${r.delta}</b></span>`).join('')}
+            ${h.results.map(r => `<span>${r.name}${r.isAI ? '(AI)' : ''} <b class="${r.delta > 0 ? 'res-delta-pos' : (r.delta < 0 ? 'res-delta-neg' : '')}">${r.delta > 0 ? '+' : ''}${r.delta}</b></span>`).join('')}
           </div>
         </div>
       `;
@@ -3268,30 +3461,6 @@ function renderGroupHub() {
     savedList.querySelectorAll('[data-resume-tbl]').forEach(b => b.onclick = () => resumeSavedTable(g.id, b.dataset.resumeTbl));
     savedList.querySelectorAll('[data-del-tbl]').forEach(b => b.onclick = () => { window.HKGroups.deleteSavedTable(g.id, b.dataset.delTbl); renderGroupHub(); });
   } else savedWrap.classList.add('hidden');
-
-  // 5. Seat Pickers for Free New Table
-  const seatLabels = ['東(自家)', '南(下家)', '西(對家)', '北(上家)'];
-  const pickEl = document.getElementById('hub-seat-pickers');
-  pickEl.innerHTML = seatLabels.map((lbl, idx) => `
-    <div class="seat-pick-item">
-      <span style="white-space:nowrap;color:${idx === 0 ? '#fde047' : '#d6e4d6'};">${lbl}</span>
-      <select class="sel" data-seat-pick="${idx}" style="max-width:92px;">
-        ${g.members.map(m => `<option value="${m.id}"${app.selectedSeatMemberIds[idx] === m.id ? ' selected' : ''}>${m.name}</option>`).join('')}
-      </select>
-    </div>
-  `).join('');
-  pickEl.querySelectorAll('[data-seat-pick]').forEach(sel => {
-    sel.onchange = () => { app.selectedSeatMemberIds[Number(sel.dataset.seatPick)] = sel.value; };
-  });
-
-  // Sync Rule Controls
-  document.getElementById('opt-min-fan').value = String(state.config.minFan);
-  document.getElementById('opt-max-fan').value = String(state.config.maxFan);
-  document.getElementById('opt-rounds').value = String(state.config.totalWindRounds);
-  document.getElementById('opt-popup-speed').value = state.config.popupSpeed || 'medium';
-  document.getElementById('opt-squeeze-mode').value = state.config.squeezeMode || 'always';
-  document.getElementById('opt-flowers').checked = state.config.useFlowers;
-  document.getElementById('opt-streak').checked = state.config.allowDealerStreak;
 }
 
 function openRulesModal() {
@@ -3337,8 +3506,8 @@ function renderMeldTiles(m, size, maskConcealedCenter = false) {
 
 function renderGame() {
   if (!state.seats || state.seats.length < 4) return;
-  const g = window.HKGroups.getGroup(state.groupId);
-  document.getElementById('wood-group-tag').textContent = g ? g.name : (mp.lobbyGroup ? mp.lobbyGroup.name : '麻將群組');
+  const g = state.groupId ? window.HKGroups.getGroup(state.groupId) : null;
+  document.getElementById('wood-group-tag').textContent = g ? g.name : (mp.lobbyGroup ? mp.lobbyGroup.name : '單機練習');
   const netTag = document.getElementById('wood-net-tag');
   if (netTag) {
     if (mp.mode !== 'offline' && mp.roomCode) {
@@ -3347,19 +3516,33 @@ function renderGame() {
     } else netTag.classList.add('hidden');
   }
   const saveBtn = document.getElementById('btn-game-save');
-  if (saveBtn) saveBtn.textContent = mp.mode === 'guest' ? '← 離桌' : '💾 保存';
+  if (saveBtn) {
+    saveBtn.textContent = mp.mode === 'guest' ? '← 離桌' : (state.groupId ? '💾 保存' : '← 主頁');
+  }
   document.getElementById('wood-round').textContent = currentRoundLabel();
 
   const turnEl = document.getElementById('wood-turn');
-  if (state.phase === 'playerTurn') turnEl.textContent = state.activeSeat === 0 ? '輪到你出牌' : `輪到 ${state.seats[state.activeSeat].name}`;
-  else if (state.phase === 'awaitingClaims' && state.pendingDiscard) turnEl.textContent = `${state.seats[state.pendingDiscard.seat].name} 打出 ${kindName(state.pendingDiscard.tile.kind)}`;
-  else if (state.phase === 'awaitingRobKong') turnEl.textContent = '加槓判定中…';
-  else if (state.phase === 'flowerDecision') turnEl.textContent = '補花中…';
-  else turnEl.textContent = '本局完結';
+  if (state.phase === 'playerTurn') {
+    turnEl.textContent = state.activeSeat === 0 ? '輪到你出牌' : `輪到 ${state.seats[state.activeSeat].name}`;
+  } else if (state.phase === 'awaitingClaims' && state.pendingDiscard) {
+    turnEl.textContent = `${state.seats[state.pendingDiscard.seat].name} 打出 ${kindName(state.pendingDiscard.tile.kind)}（思考中）`;
+  } else if (state.phase === 'awaitingNextReveal' && state.pendingDiscard) {
+    if (state.activeSeat === 0) {
+      turnEl.textContent = `可思考上／碰／槓／糊，或掀開新牌摸牌`;
+    } else {
+      turnEl.textContent = `等 ${state.seats[state.activeSeat].name} 摸牌前仍可碰／槓／糊`;
+    }
+  } else if (state.phase === 'awaitingRobKong') {
+    turnEl.textContent = '加槓判定中…';
+  } else if (state.phase === 'flowerDecision') {
+    turnEl.textContent = '補花中…';
+  } else {
+    turnEl.textContent = '本局完結';
+  }
 
   for (let s = 0; s < 4; s++) {
     const el = document.getElementById(`cmp-${s}`);
-    const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision') && state.activeSeat === s;
+    const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === s;
     const isD = (s === state.dealerSeat);
     el.textContent = WINDS[seatWind(s)];
     el.className = `fc-w ${['bottom', 'right', 'top', 'left'][s]}${isD ? ' dealer' : ''}${isAct ? ' active' : ''}`;
@@ -3372,7 +3555,7 @@ function renderGame() {
 
   // Layer 4 Top Flank (對家 Seat 2) + Layer 3 Top Standing Rack
   const s2 = state.seats[2];
-  const act2 = (state.phase === 'playerTurn' || state.phase === 'flowerDecision') && state.activeSeat === 2;
+  const act2 = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === 2;
   const melds2 = s2.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'xxs', false)}</div>`).join('');
   const fl2 = s2.flowers.map(f => tileDiv(f.kind, 'xxs')).join('');
   document.getElementById('seat-box-2').innerHTML = `
@@ -3389,7 +3572,7 @@ function renderGame() {
   // Layer 4 Left (上家 Seat 3) & Right (下家 Seat 1) Flanks
   for (const sIdx of [3, 1]) {
     const s = state.seats[sIdx];
-    const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision') && state.activeSeat === sIdx;
+    const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === sIdx;
     const meldsHTML = s.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'xxs', false)}</div>`).join('');
     const flHTML = s.flowers.map(f => tileDiv(f.kind, 'xxs')).join('');
     document.getElementById(`seat-box-${sIdx}`).innerHTML = `
@@ -3428,8 +3611,9 @@ function renderGame() {
   // Self Bottom Area (Seat 0)
   const me = state.seats[0];
   const isMyTurn = state.phase === 'playerTurn' && state.activeSeat === 0;
+  const isMyPendingDraw = state.phase === 'awaitingNextReveal' && state.activeSeat === 0;
   const selfNamePill = document.getElementById('self-name-pill');
-  selfNamePill.className = `opp-label${isMyTurn ? ' active' : ''}`;
+  selfNamePill.className = `opp-label${(isMyTurn || isMyPendingDraw) ? ' active' : ''}`;
   selfNamePill.innerHTML = `<span>自家(${WINDS[seatWind(0)]}) ${me.name}</span> <span class="opp-score">${me.score}</span>`;
 
   document.getElementById('self-badges').innerHTML =
@@ -3480,7 +3664,37 @@ function renderGame() {
     }
     return `<button type="button" data-tid="${t.id}" class="tile hand${isSel ? ' selected' : ''}${isDrawn ? ' drawn' : ''}${isGap ? ' gap-after' : ''}${isSlotIn ? ' slot-in-anim' : ''}">${tileFaceHTML(t.kind)}</button>`;
   };
-  handEl.innerHTML = normalTiles.map(t => renderMyTile(t, false)).join('') + (drawnTile ? renderMyTile(drawnTile, true) : '');
+
+  // When awaitingNextReveal for Seat 0: show face-down unrevealed draw tile on right!
+  // Before revealing it, Seat 0 has UNLIMITED thinking time to 上/碰/槓/糊 上家's discard!
+  const pendingDrawHTML = isMyPendingDraw
+    ? `<button type="button" id="btn-pending-draw" data-pending-draw="1" class="tile hand drawn pending-draw">
+        <span class="peek-inner">
+          <span class="peek-cover" style="--peek:0;gap:2px;"><span class="peek-emblem" style="font-size:15px;">摸</span><span style="font-size:9px;font-weight:900;color:#fef08a;opacity:0.9;">點按揭開</span><span class="peek-lip"></span></span>
+        </span>
+      </button>`
+    : '';
+
+  handEl.innerHTML = normalTiles.map(t => renderMyTile(t, false)).join('') + (drawnTile ? renderMyTile(drawnTile, true) : '') + pendingDrawHTML;
+
+  // Bind tap / upward swipe on pending-draw tile to commit draw & reveal!
+  const pendingBtn = handEl.querySelector('button[data-pending-draw="1"]');
+  if (pendingBtn) {
+    let pPid = null, pStartY = 0;
+    pendingBtn.addEventListener('pointerdown', e => {
+      requestWakeLock(); tryLockLandscape();
+      if (window.HKTactile) window.HKTactile.initHaptics();
+      pPid = e.pointerId; pStartY = e.clientY;
+      try { pendingBtn.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    const finishPendingDraw = e => {
+      if (pPid !== e.pointerId) return;
+      pPid = null;
+      commitNextReveal(0);
+    };
+    pendingBtn.addEventListener('pointerup', finishPendingDraw);
+    pendingBtn.addEventListener('pointercancel', () => { pPid = null; });
+  }
 
   // Bind tactile gestures (Squeeze/Peek, 4-Step Lift->Scrub->SlotIn Reorder, Two-Zone Invisible Discard Line)
   const visualTiles = normalTiles.concat(drawnTile ? [drawnTile] : []);
@@ -3913,6 +4127,10 @@ function sendGuestOrLocalClaim(resp) {
   submitClaimResponse(0, resp);
 }
 
+function isClaimPhaseActive() {
+  return (state.phase === 'awaitingClaims' || state.phase === 'awaitingNextReveal') && !!state.pendingDiscard;
+}
+
 function openChowPicker(chows) {
   const picker = document.getElementById('classic-picker');
   if (!picker) return;
@@ -3932,7 +4150,7 @@ function openChowPicker(chows) {
     cancelBtn.onclick = () => {
       picker.classList.add('hidden');
       if (mp.mode !== 'guest' && state.phase === 'awaitingClaims') {
-        state.claimTimer = setTimeout(() => expireAntiTellWindow(), 600);
+        state.claimTimer = setTimeout(() => expireClaimWindow3s(), 600);
       }
     };
   }
@@ -3945,6 +4163,7 @@ function handlePlayerCommand(cmd, btnEl) {
 
   const isMyTurn = state.phase === 'playerTurn' && state.activeSeat === 0;
   const revealed = state.unrevealedTileId == null;
+  const canClaimNow = isClaimPhaseActive() && state.pendingDiscard.seat !== 0 && (!state.pendingDiscard.responses[0] || state.pendingDiscard.responses[0].type === 'pass');
 
   // 1. WIN (自摸 / 食糊 / 搶槓 / 花糊)
   if (cmd === 'win') {
@@ -3961,7 +4180,7 @@ function handlePlayerCommand(cmd, btnEl) {
         return;
       }
     }
-    if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0]) {
+    if (canClaimNow) {
       const pd = state.pendingDiscard;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
       if (cl.canWin) { sendGuestOrLocalClaim({ type: 'win' }); return; }
@@ -4003,7 +4222,7 @@ function handlePlayerCommand(cmd, btnEl) {
         return;
       }
     }
-    if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0]) {
+    if (canClaimNow) {
       const pd = state.pendingDiscard;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
       if (cl.canKong) { sendGuestOrLocalClaim({ type: 'kong' }); return; }
@@ -4014,7 +4233,7 @@ function handlePlayerCommand(cmd, btnEl) {
 
   // 3. PONG (碰)
   if (cmd === 'pong') {
-    if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0]) {
+    if (canClaimNow) {
       const pd = state.pendingDiscard;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
       if (cl.canPong) { sendGuestOrLocalClaim({ type: 'pong' }); return; }
@@ -4025,7 +4244,7 @@ function handlePlayerCommand(cmd, btnEl) {
 
   // 4. CHOW (上)
   if (cmd === 'chow') {
-    if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0]) {
+    if (canClaimNow) {
       const pd = state.pendingDiscard;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
       if (cl.chows.length === 1) {
@@ -4044,12 +4263,12 @@ function handlePlayerCommand(cmd, btnEl) {
 
 /**
  * Direct Tap or Pull-Toward-Self on the newest opponent discard in Layer-1 river to intercept!
- * Resolves highest-priority valid claim (糊 > 槓 > 碰 > 上); gentle invalid tap if no legal claim.
+ * Active during BOTH Stage A (3s window) AND Stage B (awaitingNextReveal before next player reveals)!
  */
 function attachRiverDiscardClaimGesture() {
-  if (state.phase !== 'awaitingClaims' || !state.pendingDiscard) return;
+  if (!isClaimPhaseActive()) return;
   const pd = state.pendingDiscard;
-  if (pd.seat === 0 || pd.responses[0]) return;
+  if (pd.seat === 0 || (pd.responses[0] && pd.responses[0].type !== 'pass')) return;
   const rv = document.getElementById(`rv-${pd.seat}`);
   if (!rv || !rv.querySelector) return;
   const tileEl = rv.querySelector('.tile.latest-discard');
@@ -4059,7 +4278,7 @@ function attachRiverDiscardClaimGesture() {
   let activePid = null, startX = 0, startY = 0, pulledDown = false;
 
   const tryIntercept = () => {
-    if (state.phase !== 'awaitingClaims' || !state.pendingDiscard || state.pendingDiscard.responses[0]) return;
+    if (!isClaimPhaseActive() || (state.pendingDiscard.responses[0] && state.pendingDiscard.responses[0].type !== 'pass')) return;
     const cl = getClaimLegal(0, pd.seat, pd.tile);
     if (cl.canWin) { sendGuestOrLocalClaim({ type: 'win' }); return; }
     if (cl.canKong) { sendGuestOrLocalClaim({ type: 'kong' }); return; }
@@ -4104,8 +4323,34 @@ function attachRiverDiscardClaimGesture() {
 }
 
 function renderActionBar(isMyTurn, myLegal) {
-  // Permanent low-key bottom-right #cmd-bar NEVER highlights or glows proactively!
-  // Only show compact picker when Seat 0 has 7/8 flowers and wants to decline flower win & keep playing.
+  // Highlight [上][碰][槓][糊] dynamically whenever a legal action is available for Seat 0!
+  let canChow = false, canPong = false, canKong = false, canWin = false;
+  const revealed = state.unrevealedTileId == null;
+
+  if (state.phase === 'flowerDecision' && state.activeSeat === 0) {
+    canWin = true;
+  } else if (isMyTurn && revealed && myLegal) {
+    canWin = !!myLegal.canSelfDraw;
+    canKong = (myLegal.concealedKongs.length > 0 || myLegal.addedKongs.length > 0);
+  } else if (isClaimPhaseActive() && state.pendingDiscard.seat !== 0 && (!state.pendingDiscard.responses[0] || state.pendingDiscard.responses[0].type === 'pass')) {
+    const cl = getClaimLegal(0, state.pendingDiscard.seat, state.pendingDiscard.tile);
+    canWin = !!cl.canWin;
+    canKong = !!cl.canKong;
+    canPong = !!cl.canPong;
+    canChow = cl.chows.length > 0;
+  } else if (state.phase === 'awaitingRobKong' && state.pendingRob && state.pendingRob.eligible.includes(0) && state.pendingRob.responses[0] == null) {
+    canWin = true;
+  }
+
+  const bChow = document.getElementById('btn-cmd-chow');
+  const bPong = document.getElementById('btn-cmd-pong');
+  const bKong = document.getElementById('btn-cmd-kong');
+  const bWin  = document.getElementById('btn-cmd-win');
+  if (bChow) bChow.classList.toggle('hi-chow', canChow);
+  if (bPong) bPong.classList.toggle('hi-pong', canPong);
+  if (bKong) bKong.classList.toggle('hi-kong', canKong);
+  if (bWin)  bWin.classList.toggle('hi-win', canWin);
+
   const picker = document.getElementById('classic-picker');
   if (!picker) return;
   if (state.phase === 'flowerDecision' && state.activeSeat === 0) {
@@ -4230,24 +4475,29 @@ function showTableSettledSummary(earlyStop, fromHostPayload = null) {
   const sorted = seatArr.slice().sort((a, b) => b.score - a.score);
   document.getElementById('res-win-tile').innerHTML = tileDiv(31, 'md');
   document.getElementById('res-title').textContent = earlyStop ? '本桌中途結算完成' : '全場完賽結算';
-  document.getElementById('res-sub').textContent = `${g ? g.name : ''}・${fromHostPayload ? fromHostPayload.roundLabel : currentRoundLabel()}（已計入群組積分榜）`;
+  document.getElementById('res-sub').textContent = g
+    ? `${g.name}・${fromHostPayload ? fromHostPayload.roundLabel : currentRoundLabel()}（真人戰績已計入群組積分榜）`
+    : `單機練習・${currentRoundLabel()}`;
   document.getElementById('res-won-num').textContent = `🏆 本桌冠軍：${sorted[0].name}`;
   document.getElementById('res-bao').classList.add('hidden');
-  document.getElementById('res-fans').innerHTML = '<div style="font-size:11.5px;color:#86efac;">✅ 分數已累計至群組積分榜</div>';
+  document.getElementById('res-fans').innerHTML = g
+    ? '<div style="font-size:11.5px;color:#86efac;">✅ 真人分數已累計至群組積分榜</div>'
+    : '<div style="font-size:11.5px;color:#86efac;">🤖 單機練習結束（不影響群組積分）</div>';
   document.getElementById('btn-res-early-settle').classList.add('hidden');
   document.getElementById('btn-res-save-exit').classList.add('hidden');
 
   document.getElementById('res-4rows').innerHTML = sorted.map((s, i) => {
     const net = s.score - STARTING_CHIPS;
-    const mem = g ? g.members.find(m => m.id === s.memberId || m.name === s.name) : null;
-    const grpTotal = mem ? mem.totalScore : net;
+    const isAIFiller = !!s.isAI && !s.wasHuman;
+    const mem = (!isAIFiller && g) ? g.members.find(m => m.id === s.memberId || m.name === s.name) : null;
+    const grpTotal = mem ? mem.totalScore : null;
     return `
       <div class="res-seat-row${i === 0 ? ' winner' : ''}">
         <div class="res-seat-meta" style="padding:4px 2px;">
-          <span>第 ${i + 1} 名・<b>${s.name}</b>（糊${s.wins} / 自摸${s.selfDraws}）</span>
+          <span>第 ${i + 1} 名・<b>${s.name}</b>${isAIFiller ? ' <span style="opacity:0.65;">(AI凳腳)</span>' : ''}（糊${s.wins} / 自摸${s.selfDraws}）</span>
           <span style="display:inline-flex;gap:12px;">
             <span>本桌 <b class="${net > 0 ? 'res-delta-pos' : (net < 0 ? 'res-delta-neg' : '')}">${net > 0 ? '+' : ''}${net}</b></span>
-            <span>群組總分 <b style="color:#fde047;font-family:ui-monospace,monospace;">${grpTotal > 0 ? '+' : ''}${grpTotal}</b></span>
+            ${grpTotal != null ? `<span>群組總分 <b style="color:#fde047;font-family:ui-monospace,monospace;">${grpTotal > 0 ? '+' : ''}${grpTotal}</b></span>` : ''}
           </span>
         </div>
       </div>
@@ -4256,8 +4506,77 @@ function showTableSettledSummary(earlyStop, fromHostPayload = null) {
 
   const nextBtn = document.getElementById('btn-next-round');
   nextBtn.disabled = false;
-  nextBtn.textContent = '返回群組積分榜';
+  nextBtn.textContent = g ? '返回群組積分榜' : '返回遊戲主頁';
   document.getElementById('modal-result').classList.remove('hidden');
+}
+
+// Standalone Single-Player AI Match (launched from Home, never touches Group Leaderboard)
+function startSoloAIMatch() {
+  clearTimeout(state.aiTimer);
+  clearTimeout(state.claimTimer);
+  if (mp.mode !== 'offline') leaveOnlineRoom(true);
+  const myName = (window.HKNet && window.HKNet.getSavedPlayerName()) || '玩家';
+  state.groupId = null;
+  state.tableId = window.HKGroups.uid('solo');
+  state.settledToGroup = false;
+  state.roundNumber = 0;
+  state.completedWindHands = 0;
+  state.dealerSeat = 0;
+  const aiFillers = ['AI 凳腳 1', 'AI 凳腳 2', 'AI 凳腳 3'];
+  state.seats = [0, 1, 2, 3].map(idx => ({
+    seat: idx,
+    memberId: idx === 0 ? 'solo_me' : ('ai_' + idx),
+    clientId: null,
+    name: idx === 0 ? myName : aiFillers[idx - 1],
+    isAI: idx !== 0,
+    wasHuman: idx === 0,
+    score: STARTING_CHIPS,
+    wins: 0, selfDraws: 0, dealIns: 0,
+    hand: [], melds: [], flowers: [], discards: [], lastDrawnId: null,
+    forbiddenDiscards: new Set(), passedWinKinds: new Set(), passedMeldKinds: new Set(),
+    baoPaiSeat: null, baoPaiReason: null, startingSevenFlowers: false, hadFirstTurn: false,
+  }));
+  switchScreen('game');
+  startNextRound();
+}
+
+// 2-Page Open Table Settings Modal ('group' | 'solo')
+let openTableModalMode = 'group';
+function showOpenTablePage(pageNum) {
+  const isP1 = pageNum !== 2;
+  document.getElementById('ot-page-1').classList.toggle('hidden', !isP1);
+  document.getElementById('ot-page-2').classList.toggle('hidden', isP1);
+  document.getElementById('ot-pill-1').classList.toggle('active', isP1);
+  document.getElementById('ot-pill-2').classList.toggle('active', !isP1);
+}
+function openOpenTableModal(mode = 'group') {
+  openTableModalMode = mode === 'solo' ? 'solo' : 'group';
+  const isSolo = openTableModalMode === 'solo';
+  document.getElementById('ot-title').textContent = isSolo ? '🤖 單機打 AI 設定' : '🀄 群組開桌設定';
+  document.getElementById('ot-mode-hint').textContent = isSolo
+    ? '單機練習：1 位真人配 3 位 AI 凳腳，不計入任何群組積分。'
+    : '開桌後自動填入 AI 凳腳，每有群友加入自動踢走一位 AI；現場全員準備即倒數開局。';
+  document.getElementById('btn-ot-start-now').textContent = isSolo ? '🤖 直接開打' : '🀄 直接開桌';
+  document.getElementById('btn-ot-confirm').textContent = isSolo ? '✅ 開始單機對局' : '✅ 確認開桌';
+
+  document.getElementById('opt-min-fan').value = String(state.config.minFan);
+  document.getElementById('opt-max-fan').value = String(state.config.maxFan);
+  document.getElementById('opt-rounds').value = String(state.config.totalWindRounds);
+  document.getElementById('opt-flowers').checked = state.config.useFlowers;
+  document.getElementById('opt-streak').checked = state.config.allowDealerStreak;
+  document.getElementById('opt-popup-speed').value = state.config.popupSpeed || 'medium';
+  document.getElementById('opt-squeeze-mode').value = state.config.squeezeMode || 'always';
+  const optSnd = document.getElementById('opt-sound');
+  if (optSnd) optSnd.checked = soundEnabled;
+
+  showOpenTablePage(1);
+  document.getElementById('modal-open-table').classList.remove('hidden');
+}
+function confirmOpenTableModal() {
+  document.getElementById('modal-open-table').classList.add('hidden');
+  tryLockLandscape();
+  if (openTableModalMode === 'solo') startSoloAIMatch();
+  else openOnlineRoomFromGroup(null);
 }
 
 // ============================================================
@@ -4269,10 +4588,14 @@ function setSound(val) {
   document.getElementById('btn-home-sound').textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
   document.getElementById('btn-game-sound').textContent = soundEnabled ? '🔊' : '🔇';
   document.getElementById('set-sound').checked = soundEnabled;
+  const optSnd = document.getElementById('opt-sound');
+  if (optSnd) optSnd.checked = soundEnabled;
 }
 document.getElementById('btn-home-sound').onclick = () => setSound(!soundEnabled);
 document.getElementById('btn-game-sound').onclick = () => setSound(!soundEnabled);
 document.getElementById('set-sound').onchange = e => setSound(e.target.checked);
+const optSndEl = document.getElementById('opt-sound');
+if (optSndEl) optSndEl.onchange = e => setSound(e.target.checked);
 
 document.getElementById('btn-home-rules').onclick = openRulesModal;
 document.getElementById('btn-hub-rules').onclick = openRulesModal;
@@ -4319,13 +4642,12 @@ document.querySelectorAll('.hub-tab').forEach(btn => {
 });
 document.getElementById('btn-add-member').onclick = () => {
   const inp = document.getElementById('inp-new-member');
-  const isAI = document.getElementById('sel-new-member-ai').value === '1';
-  const added = window.HKGroups.addMember(app.currentGroupId, inp.value, isAI);
+  const added = window.HKGroups.addMember(app.currentGroupId, inp.value, false);
   if (added) {
     inp.value = '';
     renderGroupHub();
     if (typeof publishGroupManifest === 'function') publishGroupManifest();
-    showToast(`已加入玩家「${added.name}」`);
+    showToast(`已加入真人成員「${added.name}」`);
   }
 };
 
@@ -4372,24 +4694,26 @@ document.getElementById('set-squeeze-mode').onchange = e => updateSqueezeMode(e.
 document.getElementById('opt-rounds').onchange = e => { state.config.totalWindRounds = Number(e.target.value); };
 document.getElementById('opt-flowers').onchange = e => { state.config.useFlowers = e.target.checked; };
 document.getElementById('opt-streak').onchange = e => { state.config.allowDealerStreak = e.target.checked; };
-document.getElementById('btn-start-match').onclick = () => { tryLockLandscape(); startNewTableFromGroup(); };
 
 // In-Game Save, Settings, Early Settle
 function saveAndReturnToGroup() {
   clearTimeout(state.aiTimer);
   clearTimeout(state.claimTimer);
+  document.getElementById('modal-settings').classList.add('hidden');
+  document.getElementById('modal-result').classList.add('hidden');
+  if (!state.groupId) {
+    switchScreen('home');
+    showToast('已返回遊戲主頁');
+    return;
+  }
   if (mp.mode === 'guest') {
-    document.getElementById('modal-settings').classList.add('hidden');
-    document.getElementById('modal-result').classList.add('hidden');
     leaveOnlineRoom(false);
     switchScreen('group');
     showToast('已離開聯機牌桌（AI 已接手）');
     return;
   }
   saveTableToGroupStore();
-  if (mp.mode === 'host') leaveOnlineRoom(false, '房主已保存並暫離牌桌');
-  document.getElementById('modal-settings').classList.add('hidden');
-  document.getElementById('modal-result').classList.add('hidden');
+  if (mp.mode === 'host') leaveOnlineRoom(false, '桌主已保存並暫離牌桌');
   switchScreen('group');
   showToast(`已保存對局（${currentRoundLabel()}），下次可原位原圈繼續`);
 }
@@ -4400,10 +4724,11 @@ document.getElementById('btn-res-save-exit').onclick = saveAndReturnToGroup;
 document.getElementById('btn-game-settings').onclick = () => {
   openSettingsModal();
   const isGuest = mp.mode === 'guest';
+  const isSolo = !state.groupId;
   document.getElementById('set-min-fan').disabled = isGuest;
   document.getElementById('set-max-fan').disabled = isGuest;
-  document.getElementById('btn-set-save-exit').textContent = isGuest ? '← 離開牌桌' : '💾 保存對局（原位原圈續戰）';
-  document.getElementById('btn-set-early-settle').classList.toggle('hidden', isGuest);
+  document.getElementById('btn-set-save-exit').textContent = isSolo ? '← 返回主頁' : (isGuest ? '← 離開牌桌' : '💾 保存對局（原位原圈續戰）');
+  document.getElementById('btn-set-early-settle').classList.toggle('hidden', isGuest || isSolo);
 };
 document.getElementById('btn-close-settings').onclick = () => { document.getElementById('modal-settings').classList.add('hidden'); renderGame(); };
 document.getElementById('btn-set-early-settle').onclick = showEarlySettlePreview;
@@ -4433,8 +4758,12 @@ document.getElementById('btn-next-round').onclick = () => {
   if (state.phase === 'matchEnded') {
     document.getElementById('modal-result').classList.add('hidden');
     if (mp.mode !== 'offline') leaveOnlineRoom(true);
-    app.hubTab = 'leaderboard';
-    switchScreen('group');
+    if (state.groupId) {
+      app.hubTab = 'leaderboard';
+      switchScreen('group');
+    } else {
+      switchScreen('home');
+    }
   } else if (mp.mode !== 'guest') {
     startNextRound();
   }
@@ -4755,9 +5084,6 @@ function cancelRoomCountdown(silent = false) {
 function getRoomReadinessStatus() {
   const humans = mp.roomSeats.filter(s => s.isHuman);
   if (humans.length === 0) return { readyToStart: false, msg: '等待玩家入座…' };
-  if (mp.waitFull4 && humans.length < 4) {
-    return { readyToStart: false, msg: `等齊 4 位真人中（目前 ${humans.length}/4 位，尚欠 ${4 - humans.length} 位）` };
-  }
   const notReady = humans.filter(s => !s.ready);
   if (notReady.length > 0) {
     return { readyToStart: false, msg: `等待 ${notReady.map(s => s.name).join('、')} 按下「我準備好」…` };
@@ -4765,7 +5091,7 @@ function getRoomReadinessStatus() {
   const aiCnt = 4 - humans.length;
   return {
     readyToStart: true,
-    msg: aiCnt === 0 ? '四人已齊全部準備好！即將自動開局' : `全員已準備好（${humans.length}真人 + ${aiCnt} AI），即將自動開局`,
+    msg: aiCnt === 0 ? '四人已齊全部準備好！即將自動開局' : `現場全員已準備好（${humans.length}真人 + ${aiCnt} AI凳腳），即將自動開局`,
   };
 }
 
@@ -4850,7 +5176,6 @@ function broadcastLobbySync() {
       useFlowers: state.config.useFlowers,
       allowDealerStreak: state.config.allowDealerStreak,
     },
-    waitFull4: mp.waitFull4,
     inGame: mp.inGame,
     countdownSec: mp.countdownSec,
   });
@@ -4863,7 +5188,8 @@ function renderRoomLobby() {
   updateRoomNetPill(mp.netState);
 
   const humans = mp.roomSeats.filter(s => s.isHuman);
-  document.getElementById('room-count-badge').textContent = `真人 ${humans.length}/4`;
+  const aiCnt = Math.max(0, 4 - humans.length);
+  document.getElementById('room-count-badge').textContent = aiCnt > 0 ? `真人 ${humans.length}・AI凳腳 ${aiCnt}` : '真人 4/4 齊人';
   document.getElementById('room-rules-summary').textContent =
     `${state.config.minFan}番起・${state.config.maxFan}番爆・${state.config.totalWindRounds}圈・${state.config.useFlowers ? '144張' : '136張'}`;
 
@@ -4872,13 +5198,13 @@ function renderRoomLobby() {
   seatsEl.innerHTML = mp.roomSeats.map((s, idx) => {
     const isMe = s.isHuman && s.clientId === myClientId;
     const cls = `room-seat-card${s.isHuman ? ' human' : ''}${s.isHuman && s.ready ? ' ready' : ''}${isMe ? ' me' : ''}`;
-    let statusBadge = '<span class="badge-pill" style="opacity:0.62;">🤖 AI 補位</span>';
+    let statusBadge = '<span class="badge-pill" style="opacity:0.65;">🤖 AI 凳腳</span>';
     if (s.isHuman && s.ready) statusBadge = `<span class="badge-pill">🟢 已準備${s.isHost ? '・桌主' : ''}</span>`;
     else if (s.isHuman) statusBadge = `<span class="badge-pill amber">🟡 等待準備${s.isHost ? '・桌主' : ''}</span>`;
 
     const swapBtn = !s.isHuman && mp.mode === 'guest' && idx > 0
       ? `<button type="button" class="btn xs" data-swap-seat="${idx}">坐呢個位</button>`
-      : `<span style="font-size:10px;color:var(--muted);">${isMe ? '你的座位' : (s.isHuman ? '真人已入座' : '等待群友入座')}</span>`;
+      : `<span style="font-size:10px;color:var(--muted);">${isMe ? '你的座位' : (s.isHuman ? '真人已入座' : '群友加入即踢走 AI')}</span>`;
     return `
       <div class="${cls}">
         <div class="room-seat-top">
@@ -4903,10 +5229,10 @@ function renderRoomLobby() {
     };
   });
 
-  // Synced Group Members & Leaderboard inside Lobby
+  // Synced Human-Only Group Leaderboard inside Lobby
   const memWrap = document.getElementById('room-members-scroll');
   const members = g && Array.isArray(g.members)
-    ? g.members.slice().sort((a, b) => (b.totalScore - a.totalScore) || (a.name.localeCompare(b.name)))
+    ? g.members.filter(m => !m.isAI).slice().sort((a, b) => (b.totalScore - a.totalScore) || (a.name.localeCompare(b.name)))
     : [];
   memWrap.innerHTML = members.map((m, i) => {
     const seated = mp.roomSeats.some(s => s.isHuman && ((m.clientId && s.clientId === m.clientId) || s.memberId === m.id || s.name === m.name));
@@ -4923,15 +5249,11 @@ function renderRoomLobby() {
     `;
   }).join('');
 
-  const isHost = mp.mode === 'host';
-  document.getElementById('room-host-opt-wrap').classList.toggle('hidden', !isHost);
-  if (isHost) document.getElementById('chk-room-wait-full').checked = mp.waitFull4;
-
   // Countdown Banner
   const cdEl = document.getElementById('room-countdown-banner');
   if (mp.countdownSec > 0) {
     cdEl.classList.remove('hidden');
-    cdEl.textContent = `⏳ 全員已準備好！${mp.countdownSec} 秒後自動開始遊戲…`;
+    cdEl.textContent = `⏳ 現場全員已準備好！${mp.countdownSec} 秒後自動開始遊戲…`;
   } else {
     cdEl.classList.add('hidden');
   }
@@ -4942,12 +5264,12 @@ function renderRoomLobby() {
   const readyBtn = document.getElementById('btn-room-ready');
   readyBtn.textContent = mp.myReady ? '🟡 取消準備' : '✅ 我準備好';
   readyBtn.className = mp.myReady ? 'btn xs' : 'btn green';
-  readyBtn.style.padding = '9px';
-  readyBtn.style.fontSize = '13.5px';
+  readyBtn.style.padding = '10px';
+  readyBtn.style.fontSize = '14px';
 
   const st = getRoomReadinessStatus();
   document.getElementById('room-ready-status').textContent = mp.countdownSec > 0
-    ? '全員已準備好，準備發牌！按「取消準備」可暫停倒數'
+    ? '倒數中！如有新玩家加入或按「取消準備」會暫停倒數'
     : st.msg;
 }
 
@@ -4979,7 +5301,7 @@ async function openOnlineRoomFromGroup(preferredPrefix = null) {
   window.HKNet.savePlayerName(hostName);
   const hostMem = window.HKGroups.ensureMemberByName(g.id, hostName, false, myCid);
 
-  const aiNames = ['Andrea', 'Maria', 'Jackson', '發哥'];
+  const aiNames = ['AI 凳腳 1', 'AI 凳腳 2', 'AI 凳腳 3'];
   mp.roomSeats = [0, 1, 2, 3].map(idx => {
     if (idx === 0) {
       return { seat: 0, isHuman: true, clientId: myCid, memberId: hostMem ? hostMem.id : 'mem_host', name: hostName, ready: false, isHost: true };
@@ -4988,7 +5310,7 @@ async function openOnlineRoomFromGroup(preferredPrefix = null) {
   });
   mp.mySeat = 0;
   mp.myReady = false;
-  mp.waitFull4 = true;
+  mp.waitFull4 = false;
   mp.inGame = false;
   mp.countdownSec = 0;
   mp.lobbyGroup = getGroupSnapshotForSync(g.id);
@@ -4998,7 +5320,6 @@ async function openOnlineRoomFromGroup(preferredPrefix = null) {
   const prefix = preferredPrefix || (g.syncCode ? g.syncCode[0] : 'E');
   try {
     const ch = await window.HKNet.createHostChannel(prefix, onHostReceiveMsg, updateRoomNetPill, () => {
-      // On iOS Safari foreground resume reconnect: re-announce room & lobby immediately!
       publishMyRoomCardToGroup();
       if (mp.inGame) mpBroadcastGameState();
       else broadcastLobbySync();
@@ -5147,6 +5468,7 @@ function buildSanitizedSeatView(viewerSeat) {
     activeKongSeat: state.activeKongSeat != null ? rel(state.activeKongSeat) : null,
     lastDiscardSeat: state.lastDiscardSeat != null ? rel(state.lastDiscardSeat) : null,
     lastDiscardTile: state.lastDiscardTile,
+    justRevealedDrawSeat: state.lastRevealedDrawSeat != null ? rel(state.lastRevealedDrawSeat) : null,
     roundResult: rotResult,
   };
 }
@@ -5185,7 +5507,7 @@ function startOnlineMatchAsHost() {
   state.dealerSeat = 0;
   state.seats = mp.roomSeats.map((slot, idx) => ({
     seat: idx, memberId: slot.memberId, clientId: slot.clientId, name: slot.name,
-    isAI: !slot.isHuman, score: STARTING_CHIPS,
+    isAI: !slot.isHuman, wasHuman: !!slot.isHuman, score: STARTING_CHIPS,
     wins: 0, selfDraws: 0, dealIns: 0,
     hand: [], melds: [], flowers: [], discards: [], lastDrawnId: null,
     forbiddenDiscards: new Set(), passedWinKinds: new Set(), passedMeldKinds: new Set(),
@@ -5211,11 +5533,11 @@ function onHostReceiveMsg(msg) {
       slot.name = cleanName;
       if (mp.inGame) {
         const gs = state.seats[slot.seat];
-        if (gs) { gs.isAI = false; gs.name = cleanName; }
+        if (gs) { gs.isAI = false; gs.wasHuman = true; gs.name = cleanName; }
         mp.channel.sendToClient(from, {
           type: 'lobbySync', roomCode: mp.roomCode, roomSeats: mp.roomSeats,
           groupSnapshot: getGroupSnapshotForSync(g.id), config: state.config,
-          waitFull4: mp.waitFull4, inGame: true, countdownSec: 0,
+          inGame: true, countdownSec: 0,
         });
         mp.channel.sendToClient(from, buildSanitizedSeatView(slot.seat));
         showToast(`${cleanName} 已重新連線回牌桌`);
@@ -5240,9 +5562,9 @@ function onHostReceiveMsg(msg) {
         memberId: mem ? mem.id : ('mem_' + from), name: mem ? mem.name : cleanName,
         ready: false, isHost: false,
       };
-      // New unready player joined -> cancel any running countdown
+      // New player joined -> immediately cancel any running countdown!
       if (mp.countdownSec > 0) cancelRoomCountdown(true);
-      showToast(`${cleanName} 已入座（${WINDS[openIdx]}位）`);
+      showToast(`${cleanName} 已入座（${WINDS[openIdx]}位），已踢走 1 位 AI 凳腳`);
     }
     if (app.screen === 'room') renderRoomLobby();
     broadcastLobbySync();
@@ -5270,10 +5592,10 @@ function onHostReceiveMsg(msg) {
 
   if (msg.type === 'leave') {
     if (!mp.inGame) {
-      const defaults = ['東AI', 'Andrea', 'Maria', 'Jackson'];
+      const defaults = ['AI 凳腳', 'AI 凳腳 1', 'AI 凳腳 2', 'AI 凳腳 3'];
       mp.roomSeats[seatIdx] = { seat: seatIdx, isHuman: false, clientId: null, memberId: 'ai_' + seatIdx, name: defaults[seatIdx], ready: true, isHost: false };
       if (mp.countdownSec > 0) cancelRoomCountdown(true);
-      showToast(`${seatSlot.name} 已離開牌桌`);
+      showToast(`${seatSlot.name} 已離開牌桌（AI 凳腳補位）`);
       if (app.screen === 'room') renderRoomLobby();
       broadcastLobbySync();
       publishMyRoomCardToGroup();
@@ -5290,6 +5612,13 @@ function onHostReceiveMsg(msg) {
   if (!mp.inGame) return;
 
   // ---- Authoritative In-Game Guest Action Execution ----
+  if (msg.type === 'revealDraw') {
+    if (state.phase === 'awaitingNextReveal' && state.activeSeat === seatIdx) {
+      commitNextReveal(seatIdx);
+    }
+    return;
+  }
+
   if (msg.type === 'discard') {
     performDiscard(seatIdx, msg.tileId, msg.intensity || 0.48);
     return;
@@ -5302,11 +5631,14 @@ function onHostReceiveMsg(msg) {
 
   if (msg.type === 'cmd') {
     const cmd = msg.cmd;
+    const canClaim = (state.phase === 'awaitingClaims' || state.phase === 'awaitingNextReveal') &&
+      state.pendingDiscard && state.pendingDiscard.seat !== seatIdx &&
+      (!state.pendingDiscard.responses[seatIdx] || state.pendingDiscard.responses[seatIdx].type === 'pass');
     let ok = false;
     if (cmd === 'win') {
       if (state.phase === 'flowerDecision' && state.activeSeat === seatIdx) { declareFlowerWin(seatIdx); ok = true; }
       else if (state.phase === 'playerTurn' && state.activeSeat === seatIdx && getPlayerTurnLegal(seatIdx).canSelfDraw) { declareSelfDrawWin(seatIdx); ok = true; }
-      else if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== seatIdx && !state.pendingDiscard.responses[seatIdx]) {
+      else if (canClaim) {
         if (getClaimLegal(seatIdx, state.pendingDiscard.seat, state.pendingDiscard.tile).canWin) { submitClaimResponse(seatIdx, { type: 'win' }); ok = true; }
       } else if (state.phase === 'awaitingRobKong' && state.pendingRob && state.pendingRob.eligible.includes(seatIdx) && state.pendingRob.responses[seatIdx] == null) {
         submitRobResponse(seatIdx, true); ok = true;
@@ -5319,15 +5651,15 @@ function onHostReceiveMsg(msg) {
         if ((isAdd && l.addedKongs.includes(targetK)) || (!isAdd && l.concealedKongs.includes(targetK))) {
           declareOwnKong(seatIdx, targetK, isAdd); ok = true;
         }
-      } else if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== seatIdx && !state.pendingDiscard.responses[seatIdx]) {
+      } else if (canClaim) {
         if (getClaimLegal(seatIdx, state.pendingDiscard.seat, state.pendingDiscard.tile).canKong) { submitClaimResponse(seatIdx, { type: 'kong' }); ok = true; }
       }
     } else if (cmd === 'pong') {
-      if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== seatIdx && !state.pendingDiscard.responses[seatIdx]) {
+      if (canClaim) {
         if (getClaimLegal(seatIdx, state.pendingDiscard.seat, state.pendingDiscard.tile).canPong) { submitClaimResponse(seatIdx, { type: 'pong' }); ok = true; }
       }
     } else if (cmd === 'chow') {
-      if (state.phase === 'awaitingClaims' && state.pendingDiscard && state.pendingDiscard.seat !== seatIdx && !state.pendingDiscard.responses[seatIdx]) {
+      if (canClaim) {
         const cl = getClaimLegal(seatIdx, state.pendingDiscard.seat, state.pendingDiscard.tile);
         if (cl.chows.length > 0) {
           let chosen = cl.chows[0];
@@ -5621,11 +5953,21 @@ function applyGuestStateSync(msg) {
     state.unrevealedTileId = null;
   }
 
-  // Trigger face-down squeeze reveal on Guest when Guest draws a brand-new tile!
+  // Trigger face-down squeeze reveal on Guest ONLY if not already explicitly revealed from pending-draw!
   const newDrawnId = state.seats[0].lastDrawnId;
   if (msg.phase === 'playerTurn' && msg.activeSeat === 0 && newDrawnId != null && newDrawnId !== prevDrawnId) {
     const dt = state.seats[0].hand.find(t => t.id === newDrawnId);
-    if (dt && shouldSqueezeDrawnTile(0, dt)) state.unrevealedTileId = dt.id;
+    if (msg.justRevealedDrawSeat === 0) {
+      state.unrevealedTileId = null;
+      if (dt && window.HKTactile) {
+        const imp = inspectDrawnTileImportance(dt);
+        window.HKTactile.playFlipReveal(imp !== 'normal');
+        if (imp === 'win') window.HKTactile.hapticKeyReveal(true);
+        else window.HKTactile.hapticTick();
+      }
+    } else if (dt && shouldSqueezeDrawnTile(0, dt)) {
+      state.unrevealedTileId = dt.id;
+    }
   }
   if (msg.activeSeat !== 0 || msg.phase !== 'playerTurn') {
     state.unrevealedTileId = null;
@@ -5676,7 +6018,6 @@ function copyGroupInvite(onlyCode = false) {
   const text = onlyCode
     ? g.syncCode
     : `邀請你加入港式麻雀群組「${g.name}」！群組碼：${g.syncCode}｜點擊進群開桌：${link}`;
-  // Ensure latest manifest is published before user switches to WhatsApp to share!
   publishGroupManifest();
   if (!onlyCode && typeof navigator !== 'undefined' && navigator.share) {
     navigator.share({ title: `加入麻雀群組：${g.name}`, text, url: link }).catch(() => {});
@@ -5699,7 +6040,8 @@ function copyRoomCodeOnly() {
   showToast(`已複製桌號 ${mp.roomCode}`);
 }
 
-// Bind Online Group & Waiting Room UI Buttons
+// Bind Home, 2-Page Open Table Modal, Group & Waiting Room UI Buttons
+document.getElementById('btn-home-solo-ai').onclick = () => { tryLockLandscape(); openOpenTableModal('solo'); };
 document.getElementById('btn-home-join-room').onclick = () => openJoinModal('group', '', '');
 document.getElementById('btn-hub-copy-code').onclick = () => copyGroupInvite(true);
 document.getElementById('btn-hub-invite-group').onclick = () => copyGroupInvite(false);
@@ -5708,7 +6050,6 @@ document.getElementById('btn-confirm-join-room').onclick = () => {
   tryLockLandscape();
   const rawVal = document.getElementById('jr-code').value;
   const nameVal = document.getElementById('jr-name').value;
-  // Auto-detect if user pasted a ?room= URL even inside the group modal
   const isLegacyRoomUrl = /[?&#]room=/i.test(rawVal);
   if (mp.joinModalMode === 'room' || isLegacyRoomUrl) {
     joinOnlineRoom(rawVal, nameVal);
@@ -5716,7 +6057,15 @@ document.getElementById('btn-confirm-join-room').onclick = () => {
     joinGroupByCode(rawVal, nameVal, mp.joinPreviewName);
   }
 };
-document.getElementById('btn-open-online-room').onclick = () => { tryLockLandscape(); openOnlineRoomFromGroup(null); };
+
+// 2-Page Open Table Modal bindings
+document.getElementById('btn-open-online-room').onclick = () => { tryLockLandscape(); openOpenTableModal('group'); };
+document.getElementById('btn-close-open-table').onclick = () => document.getElementById('modal-open-table').classList.add('hidden');
+document.getElementById('btn-ot-next').onclick = () => showOpenTablePage(2);
+document.getElementById('btn-ot-prev').onclick = () => showOpenTablePage(1);
+document.getElementById('btn-ot-start-now').onclick = confirmOpenTableModal;
+document.getElementById('btn-ot-confirm').onclick = confirmOpenTableModal;
+
 document.getElementById('btn-room-leave').onclick = () => {
   leaveOnlineRoom(false, mp.mode === 'host' ? '桌主已返回群組並關閉牌桌' : null);
   switchScreen('group');
@@ -5724,25 +6073,7 @@ document.getElementById('btn-room-leave').onclick = () => {
 document.getElementById('btn-room-copy-code').onclick = () => copyRoomCodeOnly();
 document.getElementById('btn-room-share').onclick = () => copyGroupInvite(false);
 document.getElementById('btn-room-rules').onclick = openRulesModal;
-document.getElementById('btn-room-add-mem').onclick = () => {
-  const inp = document.getElementById('inp-room-add-mem');
-  const added = window.HKGroups.addMember(app.currentGroupId, inp.value, false);
-  if (added) {
-    inp.value = '';
-    publishGroupManifest();
-    renderRoomLobby();
-    if (mp.mode === 'host') broadcastLobbySync();
-    showToast(`已加「${added.name}」進群組`);
-  }
-};
-document.getElementById('chk-room-wait-full').onchange = (e) => {
-  if (mp.mode !== 'host') return;
-  mp.waitFull4 = e.target.checked;
-  renderRoomLobby();
-  broadcastLobbySync();
-  publishMyRoomCardToGroup();
-  evaluateAutoStartCountdown();
-};
+
 document.getElementById('btn-room-ready').onclick = () => {
   tryLockLandscape();
   const myCid = window.HKNet.getClientId();
@@ -5768,13 +6099,6 @@ window.addEventListener('pagehide', () => {
     try { grpNet.channel.clearRoomCard(mp.roomCode); } catch (_) {}
   }
 });
-
-// Single-player AI match guarantees offline mode
-document.getElementById('btn-start-match').onclick = () => {
-  tryLockLandscape();
-  if (mp.mode !== 'offline') leaveOnlineRoom(true);
-  startNewTableFromGroup();
-};
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });

@@ -172,11 +172,12 @@
     .tile.lg  { width: 42px; height: 57px; border-radius: 6px; box-shadow: 0 3.5px 0 var(--tile-edge), 0 4.5px 7px rgba(0,0,0,0.48); cursor: default; }
     .tile.xl  { width: 78px; height: 106px; border-radius: 9px; box-shadow: 0 6px 0 var(--tile-edge), 0 8px 0 var(--tile-edge-dark), 0 14px 28px rgba(0,0,0,0.68); cursor: default; }
 
-    /* Player Hand Tiles: strictly fit 14 tiles + drawn gap inside usable safe width on every iPhone! */
+    /* Player Hand Tiles: strictly fit 14 tiles + drawn gap + custom grouping gaps inside usable safe width! */
     .tile.hand {
-      width: min(calc((var(--sw) - 56px) / 14.35), calc(var(--sh) * 0.22 / 1.36), 54px);
-      height: min(calc((var(--sw) - 56px) / 14.35 * 1.36), calc(var(--sh) * 0.22), 73px);
+      width: min(calc((var(--sw) - 56px - var(--gap-px, 0px)) / 14.35), calc(var(--sh) * 0.22 / 1.36), 54px);
+      height: min(calc((var(--sw) - 56px - var(--gap-px, 0px)) / 14.35 * 1.36), calc(var(--sh) * 0.22), 73px);
       border-radius: 6px;
+      touch-action: none;
       box-shadow:
         inset 0 2px 0 rgba(255,255,255,0.98),
         0 4px 0 var(--tile-edge),
@@ -184,6 +185,117 @@
         0 7px 10px rgba(0,0,0,0.52);
     }
     .tile.hand.drawn { margin-left: 7px; }
+    .tile.hand.gap-after { margin-right: 11px; }
+    .tile.hand.dragging {
+      transition: none !important;
+      z-index: 45;
+      border-color: #fde047;
+      box-shadow:
+        0 4px 0 var(--tile-edge),
+        0 18px 28px rgba(0,0,0,0.68),
+        0 0 16px rgba(253,224,71,0.62);
+    }
+    .tile.hand.dragging-slam {
+      box-shadow:
+        0 4px 0 var(--tile-edge),
+        0 20px 32px rgba(0,0,0,0.75),
+        0 0 22px rgba(249,115,22,0.92),
+        0 0 0 2.5px #fde047;
+    }
+    .tile.hand.gap-dragging {
+      transition: none !important;
+      z-index: 15;
+    }
+
+    /* Progressive Squeeze / Peek Reveal Cover (搓牌／瞇牌) */
+    .tile.hand.peeking {
+      overflow: visible;
+      border-color: #fde047;
+      box-shadow:
+        0 4px 0 var(--tile-edge),
+        0 5.5px 0 var(--tile-edge-dark),
+        0 0 12px rgba(253,224,71,0.52);
+    }
+    .peek-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .peek-cover {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      border-radius: 4px;
+      background:
+        radial-gradient(circle at 32% 24%, rgba(167,243,208,0.28), transparent 58%),
+        linear-gradient(155deg, #2fa370 0%, #1d7650 56%, #114d34 100%);
+      border: 1.5px solid rgba(167,243,208,0.52);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.28), 0 4px 10px rgba(0,0,0,0.45);
+      transform: translateY(calc(var(--peek, 0) * -104%));
+      will-change: transform;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .peek-cover.spring {
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .peek-emblem {
+      font-size: 13px;
+      font-weight: 900;
+      color: rgba(254, 240, 138, 0.72);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.55);
+      line-height: 1;
+    }
+    .peek-lip {
+      position: absolute;
+      left: 16%;
+      right: 16%;
+      bottom: 4px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(254, 240, 138, 0.65);
+    }
+    .peek-key-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      opacity: 0;
+      border-radius: 5px;
+      box-shadow: inset 0 0 14px rgba(250, 204, 21, 0.9), 0 0 18px rgba(250, 204, 21, 0.85);
+      transition: opacity 180ms ease;
+    }
+    .peek-key-glow.on { opacity: 1; }
+    .peek-hint {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 4px);
+      transform: translateX(-50%);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(10, 28, 7, 0.9);
+      border: 1px solid rgba(250,204,21,0.72);
+      color: #fef08a;
+      font-size: 9.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.55);
+      animation: peekFloat 1.6s ease-in-out infinite;
+    }
+    @keyframes peekFloat {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(-3px); }
+    }
+
     .tile.selected {
       transform: translateY(-12px);
       border-color: #facc15;
@@ -200,6 +312,34 @@
     .tile-lock {
       position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
       background: rgba(0,0,0,0.42); font-size: 13px;
+    }
+
+    /* Table Impact Micro-Tremor & Slam Shockwave */
+    @keyframes tableShakeMed {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(0, 1.8px); }
+      60% { transform: translate(0, -1px); }
+    }
+    @keyframes tableShakeSlam {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-2.5px, 3.8px); }
+      35% { transform: translate(2.5px, -2.6px); }
+      58% { transform: translate(-1.5px, 1.8px); }
+      80% { transform: translate(1px, -0.8px); }
+    }
+    .table-shake-med { animation: tableShakeMed 170ms ease-out; }
+    .table-shake-slam { animation: tableShakeSlam 240ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+    .fx-slam-ring {
+      position: absolute; left: 50%; top: 50%; width: 96px; height: 96px;
+      margin: -48px 0 0 -48px; border-radius: 50%;
+      border: 3px solid rgba(253, 224, 71, 0.92);
+      box-shadow: 0 0 18px rgba(249, 115, 22, 0.75);
+      pointer-events: none;
+      animation: slamRing 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes slamRing {
+      0% { transform: scale(0.55); opacity: 0.95; }
+      100% { transform: scale(2.15); opacity: 0; }
     }
 
     /* ========== SCREEN 1: MAHJONG GROUPS HOME (LANDSCAPE) ========== */
@@ -804,6 +944,14 @@
               <option value="long">長（慢賞）</option>
             </select>
           </div>
+          <div class="lobby-opt">
+            <span style="white-space:nowrap;">搓牌瞇牌</span>
+            <select id="opt-squeeze-mode" class="sel">
+              <option value="always" selected>每張摸牌</option>
+              <option value="smart">叫糊／關鍵</option>
+              <option value="off">關閉</option>
+            </select>
+          </div>
           <label class="lobby-opt">
             <span>花牌（144張）</span>
             <input id="opt-flowers" type="checkbox" checked />
@@ -880,7 +1028,10 @@
         <div id="self-flowers-inline" class="fl-row"></div>
         <div id="wait-pill" class="wait-pill hidden"><span>叫糊</span><span id="wait-tiles" class="fl-row"></span></div>
       </div>
-      <button type="button" id="btn-discard-now" class="btn xs gold hidden">打出</button>
+      <div style="display:flex;align-items:center;gap:5px;">
+        <button type="button" id="btn-clear-gaps" class="btn xs hidden" title="合併所有手牌留縫">合縫</button>
+        <button type="button" id="btn-discard-now" class="btn xs gold hidden">打出</button>
+      </div>
     </div>
 
     <div id="self-hand" class="hand-grid"></div>
@@ -1008,12 +1159,20 @@
             <option value="8">8 番</option><option value="10">10 番</option><option value="13">13 番</option>
           </select>
         </div>
-        <div class="lobby-opt" style="grid-column:1 / 3;">
-          <span>出牌／鳴牌彈出時間</span>
+        <div class="lobby-opt">
+          <span>彈出時間</span>
           <select id="set-popup-speed" class="sel">
             <option value="short">短（快節奏）</option>
             <option value="medium" selected>中（柔和標準）</option>
             <option value="long">長（慢賞清晰）</option>
+          </select>
+        </div>
+        <div class="lobby-opt">
+          <span>搓牌瞇牌</span>
+          <select id="set-squeeze-mode" class="sel">
+            <option value="always" selected>每張摸牌</option>
+            <option value="smart">叫糊／關鍵</option>
+            <option value="off">關閉</option>
           </select>
         </div>
         <label class="lobby-opt">
@@ -1047,6 +1206,7 @@
 <script src="assets/tiles.js"></script>
 <script src="assets/fantable.js"></script>
 <script src="assets/groups.js"></script>
+<script src="assets/tactile.js"></script>
 <script>
 // Strictly lock zoom & request landscape orientation where supported
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
@@ -1207,12 +1367,15 @@ function launchCenterToTargetFX({ targetElId, contentHTML, isAction = false }) {
   } catch (_) {}
 }
 
-function animateDiscardPopAndFly(seatIdx, tileKind) {
+function animateDiscardPopAndFly(seatIdx, tileKind, intensity = 0.5) {
   const wind = WINDS[seatWind(seatIdx)];
   const rel = REL_LABELS[seatIdx];
+  const isSlam = intensity >= 0.78;
+  const ring = isSlam ? '<div class="fx-slam-ring"></div>' : '';
+  const verb = isSlam ? '重拍' : (intensity <= 0.36 ? '輕推' : '打出');
   launchCenterToTargetFX({
     targetElId: `rv-${seatIdx}`,
-    contentHTML: `${tileDiv(tileKind, 'xl')}<span class="fx-label">${rel}・${wind} 打出 ${kindName(tileKind)}</span>`,
+    contentHTML: `<div style="position:relative;display:inline-flex;">${ring}${tileDiv(tileKind, 'xl')}</div><span class="fx-label">${rel}・${wind} ${verb} ${kindName(tileKind)}</span>`,
     isAction: false,
   });
 }
@@ -1503,18 +1666,28 @@ const app = {
 // 7. CLASSIC MODE GAME ENGINE STATE MACHINE (LINKED TO GROUP!)
 // ============================================================
 const POPUP_SPEED_KEY = 'hkmahjong.popupSpeed';
+const SQUEEZE_MODE_KEY = 'hkmahjong.squeezeMode';
 function loadSavedPopupSpeed() {
   try {
     const v = typeof localStorage !== 'undefined' ? localStorage.getItem(POPUP_SPEED_KEY) : null;
     return (v && POPUP_PRESETS[v]) ? v : 'medium';
   } catch (_) { return 'medium'; }
 }
+function loadSavedSqueezeMode() {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(SQUEEZE_MODE_KEY) : null;
+    return (v === 'always' || v === 'smart' || v === 'off') ? v : 'always';
+  } catch (_) { return 'always'; }
+}
 
 const state = {
   groupId: null,
   tableId: null,
   settledToGroup: false,
-  config: { useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: true, minFan: 3, maxFan: 13, popupSpeed: loadSavedPopupSpeed() },
+  config: {
+    useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: true,
+    minFan: 3, maxFan: 13, popupSpeed: loadSavedPopupSpeed(), squeezeMode: loadSavedSqueezeMode(),
+  },
   roundNumber: 0,
   completedWindHands: 0,
   dealerSeat: 0,
@@ -1535,6 +1708,8 @@ const state = {
   lastDiscardSeat: null,
   lastDiscardTile: null,
   selectedTileId: null,
+  unrevealedTileId: null,
+  handGapAfterIds: new Set(),
   roundResult: null,
   aiTimer: null,
 };
@@ -1543,6 +1718,41 @@ function seatWind(s) { return (s - state.dealerSeat + 4) % 4; }
 function prevailingWind() { return Math.floor(state.completedWindHands / 4) % 4; }
 function handInWind() { return (state.completedWindHands % 4) + 1; }
 function currentRoundLabel() { return `${WINDS[prevailingWind()]}圈 ${WINDS[prevailingWind()]}${NUM_ZH[handInWind()]}局`; }
+
+function shouldSqueezeDrawnTile(seatIdx, tile) {
+  if (seatIdx !== 0 || !tile) return false;
+  const mode = state.config.squeezeMode || 'always';
+  if (mode === 'off') return false;
+  if (mode === 'always') return true;
+  // Smart mode: activate on Tenpai, late wall (<= 28), or when tile wins/kongs
+  if (state.wall.length <= 28) return true;
+  const me = state.seats[0];
+  if (!me) return false;
+  const withoutDrawn = me.hand.filter(t => t.id !== tile.id).map(t => t.kind);
+  const expWait = (4 - me.melds.length) * 3 + 1;
+  if (withoutDrawn.length === expWait) {
+    const waits = computeWaitingTiles(withoutDrawn, me.melds, me.flowers.map(f => f.kind), seatWind(0), prevailingWind(), state.config);
+    if (waits.length > 0) return true;
+  }
+  return inspectDrawnTileImportance(tile) !== 'normal';
+}
+
+function inspectDrawnTileImportance(tile) {
+  if (!tile || !state.seats[0]) return 'normal';
+  const me = state.seats[0];
+  const legal = getPlayerTurnLegal(0);
+  if (legal.canSelfDraw) return 'win';
+  if (legal.concealedKongs.includes(tile.kind) || legal.addedKongs.includes(tile.kind)) return 'kong';
+  // Check if holding this tile puts player into Tenpai or completes a triplet
+  const sameCnt = me.hand.filter(t => t.kind === tile.kind).length;
+  if (sameCnt >= 3) return 'tenpai';
+  const withoutDrawn = me.hand.filter(t => t.id !== tile.id).map(t => t.kind);
+  if (withoutDrawn.length === (4 - me.melds.length) * 3 + 1) {
+    const waits = computeWaitingTiles(withoutDrawn, me.melds, me.flowers.map(f => f.kind), seatWind(0), prevailingWind(), state.config);
+    if (waits.length > 0) return 'tenpai';
+  }
+  return 'normal';
+}
 
 function buildTableSnapshot() {
   return {
@@ -1574,6 +1784,8 @@ function buildTableSnapshot() {
     activeKongSeat: state.activeKongSeat,
     lastDiscardSeat: state.lastDiscardSeat,
     lastDiscardTile: state.lastDiscardTile,
+    unrevealedTileId: state.unrevealedTileId,
+    handGapAfterIds: Array.from(state.handGapAfterIds),
     roundResult: state.roundResult,
   };
 }
@@ -1597,13 +1809,18 @@ function resumeSavedTable(groupId, tableId) {
   const d = entry.snapshot;
   clearTimeout(state.aiTimer);
   Object.assign(state, d);
-  state.config = Object.assign({ useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: true, minFan: 3, maxFan: 13 }, d.config || {});
+  state.config = Object.assign({
+    useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: true,
+    minFan: 3, maxFan: 13, popupSpeed: loadSavedPopupSpeed(), squeezeMode: loadSavedSqueezeMode(),
+  }, d.config || {});
   state.seats = d.seats.map(s => ({
     ...s,
     forbiddenDiscards: new Set(s.forbiddenDiscards || []),
     passedWinKinds: new Set(s.passedWinKinds || []),
     passedMeldKinds: new Set(s.passedMeldKinds || []),
   }));
+  state.handGapAfterIds = new Set(d.handGapAfterIds || []);
+  state.unrevealedTileId = d.unrevealedTileId || null;
   state.selectedTileId = null;
   app.currentGroupId = groupId;
   switchScreen('game');
@@ -1678,6 +1895,8 @@ function startNextRound() {
   state.lastDiscardSeat = null;
   state.lastDiscardTile = null;
   state.selectedTileId = null;
+  state.unrevealedTileId = null;
+  state.handGapAfterIds = new Set();
   state.roundResult = null;
   state.pendingDiscard = null;
   state.pendingRob = null;
@@ -1712,6 +1931,10 @@ function startNextRound() {
     }
     performInitialFlowerReplacement(0);
   } else {
+    if (state.dealerSeat === 0) {
+      const dTile = state.seats[0].hand.find(t => t.id === state.seats[0].lastDrawnId) || state.seats[0].hand[state.seats[0].hand.length - 1];
+      if (dTile && shouldSqueezeDrawnTile(0, dTile)) state.unrevealedTileId = dTile.id;
+    }
     enterTurn(state.dealerSeat, false, 650);
   }
 }
@@ -1743,6 +1966,14 @@ function performInitialFlowerReplacement(startOffset) {
     }
     offset = 0;
     if (!any) break;
+  }
+  if (state.dealerSeat === 0) {
+    const me = state.seats[0];
+    const dTile = me.hand.find(t => t.id === me.lastDrawnId) || me.hand[me.hand.length - 1];
+    if (dTile) {
+      me.lastDrawnId = dTile.id;
+      if (shouldSqueezeDrawnTile(0, dTile)) state.unrevealedTileId = dTile.id;
+    }
   }
   enterTurn(state.dealerSeat, false, 650);
 }
@@ -1842,7 +2073,7 @@ function updateBaoPai(seatIdx, meld, fromSeat) {
   }
 }
 
-function performDiscard(seatIdx, tileId) {
+function performDiscard(seatIdx, tileId, intensity = 0.48) {
   if (state.phase !== 'playerTurn' || state.activeSeat !== seatIdx) return;
   const legal = getPlayerTurnLegal(seatIdx);
   const s = state.seats[seatIdx];
@@ -1851,15 +2082,28 @@ function performDiscard(seatIdx, tileId) {
   const tile = s.hand[idx];
   if (legal.forbidden.has(tile.kind)) return;
 
-  playClick(460, 0.05);
+  const effIntensity = seatIdx === 0 ? Math.max(0.2, Math.min(1.0, intensity)) : 0.45;
+  if (window.HKTactile) {
+    window.HKTactile.playDiscardImpact(effIntensity);
+    if (seatIdx === 0) {
+      window.HKTactile.hapticSlam(effIntensity);
+      window.HKTactile.triggerTableShake(effIntensity);
+    }
+  } else {
+    playClick(460, 0.05);
+  }
   s.hand.splice(idx, 1); sortHand(s);
+  if (seatIdx === 0) {
+    state.handGapAfterIds.delete(tile.id);
+    state.unrevealedTileId = null;
+  }
   s.lastDrawnId = null; s.forbiddenDiscards.clear(); s.passedMeldKinds.add(tile.kind); s.startingSevenFlowers = false;
   s.discards.push({ tile, claimed: false });
   if (seatIdx === state.dealerSeat && !state.dealerHasMadeFirstMove) state.dealerHasMadeFirstMove = true;
   state.totalDiscards++; state.consecutiveKongDraws = 0; state.activeKongSeat = null;
   state.lastDiscardSeat = seatIdx; state.lastDiscardTile = tile; state.selectedTileId = null;
 
-  animateDiscardPopAndFly(seatIdx, tile.kind);
+  animateDiscardPopAndFly(seatIdx, tile.kind, effIntensity);
 
   const eligible = [];
   for (let o = 1; o < 4; o++) {
@@ -2114,6 +2358,9 @@ function handleDrawnTile(seatIdx, tile, aiDelayMs = 820) {
     drawFlowerReplacement(seatIdx); return;
   }
   s.hand.push(tile); sortHand(s); s.lastDrawnId = tile.id;
+  if (seatIdx === 0) {
+    state.unrevealedTileId = shouldSqueezeDrawnTile(0, tile) ? tile.id : null;
+  }
   enterTurn(seatIdx, false, aiDelayMs);
 }
 
@@ -2418,6 +2665,7 @@ function renderGroupHub() {
   document.getElementById('opt-max-fan').value = String(state.config.maxFan);
   document.getElementById('opt-rounds').value = String(state.config.totalWindRounds);
   document.getElementById('opt-popup-speed').value = state.config.popupSpeed || 'medium';
+  document.getElementById('opt-squeeze-mode').value = state.config.squeezeMode || 'always';
   document.getElementById('opt-flowers').checked = state.config.useFlowers;
   document.getElementById('opt-streak').checked = state.config.allowDealerStreak;
   document.getElementById('opt-hints').checked = state.config.showHints;
@@ -2441,6 +2689,7 @@ function openSettingsModal() {
   document.getElementById('set-min-fan').value = String(state.config.minFan);
   document.getElementById('set-max-fan').value = String(state.config.maxFan);
   document.getElementById('set-popup-speed').value = state.config.popupSpeed || 'medium';
+  document.getElementById('set-squeeze-mode').value = state.config.squeezeMode || 'always';
   document.getElementById('set-hints').checked = state.config.showHints;
   document.getElementById('set-sound').checked = soundEnabled;
   document.getElementById('early-settle-confirm').classList.add('hidden');
@@ -2555,29 +2804,327 @@ function renderGame() {
   const handEl = document.getElementById('self-hand');
   const normalTiles = me.hand.filter(t => t.id !== me.lastDrawnId);
   const drawnTile = me.hand.find(t => t.id === me.lastDrawnId);
+
+  // Prune stale gap IDs & count active manual gaps so safe-area tile sizing auto-adjusts cleanly
+  const validNormalIds = new Set(normalTiles.slice(0, -1).map(t => t.id));
+  for (const gid of Array.from(state.handGapAfterIds)) {
+    if (!validNormalIds.has(gid)) state.handGapAfterIds.delete(gid);
+  }
+  const activeGapCount = state.handGapAfterIds.size;
+  if (handEl && handEl.style) {
+    handEl.style.setProperty('--gap-px', `${activeGapCount * 11}px`);
+  }
+  document.getElementById('btn-clear-gaps').classList.toggle('hidden', activeGapCount === 0);
+
+  // Ensure unrevealedTileId still exists in hand
+  if (state.unrevealedTileId != null && (!drawnTile || drawnTile.id !== state.unrevealedTileId)) {
+    state.unrevealedTileId = null;
+  }
+
   const renderMyTile = (t, isDrawn) => {
     const isSel = state.selectedTileId === t.id;
     const isForb = isMyTurn && myLegal && myLegal.forbidden.has(t.kind);
+    const isGap = !isDrawn && state.handGapAfterIds.has(t.id);
+    const isPeeking = isDrawn && state.unrevealedTileId === t.id;
     const lock = isForb ? '<span class="tile-lock">🔒</span>' : '';
-    return `<button type="button" data-tid="${t.id}" class="tile hand${isSel ? ' selected' : ''}${isForb ? ' forbidden' : ''}${isDrawn ? ' drawn' : ''}">${tileFaceHTML(t.kind)}${lock}</button>`;
+    if (isPeeking) {
+      return `<button type="button" data-tid="${t.id}" data-peeking="1" class="tile hand drawn peeking">
+        <span class="peek-hint">▲ 搓牌／長按瞇</span>
+        <span class="peek-inner">
+          ${tileFaceHTML(t.kind)}
+          <span class="peek-key-glow"></span>
+          <span class="peek-cover"><span class="peek-emblem">雀</span><span class="peek-lip"></span></span>
+        </span>
+      </button>`;
+    }
+    return `<button type="button" data-tid="${t.id}" class="tile hand${isSel ? ' selected' : ''}${isForb ? ' forbidden' : ''}${isDrawn ? ' drawn' : ''}${isGap ? ' gap-after' : ''}">${tileFaceHTML(t.kind)}${lock}</button>`;
   };
   handEl.innerHTML = normalTiles.map(t => renderMyTile(t, false)).join('') + (drawnTile ? renderMyTile(drawnTile, true) : '');
 
+  // Bind tactile gestures (Squeeze/Peek, Drag-Flick Discard, Horizontal Grouping Gaps, Tap Select)
+  const orderedNormalIds = normalTiles.map(t => t.id);
   handEl.querySelectorAll('button[data-tid]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      requestWakeLock(); tryLockLandscape();
-      const tid = Number(btn.dataset.tid);
-      const tile = me.hand.find(t => t.id === tid);
-      if (!tile) return;
-      if (isMyTurn && myLegal && myLegal.forbidden.has(tile.kind)) return;
-      playClick(600, 0.03, 'triangle', 0.07);
-      if (state.selectedTileId === tid && isMyTurn) performDiscard(0, tid);
-      else { state.selectedTileId = (state.selectedTileId === tid) ? null : tid; renderGame(); }
-    });
+    const tid = Number(btn.dataset.tid);
+    const tile = me.hand.find(t => t.id === tid);
+    if (!tile) return;
+
+    if (btn.dataset.peeking === '1') {
+      attachPeekGesture(btn, tile);
+      return;
+    }
+    attachHandTileGesture(btn, tile, isMyTurn, myLegal, orderedNormalIds);
   });
 
-  document.getElementById('btn-discard-now').classList.toggle('hidden', !(isMyTurn && state.selectedTileId != null));
+  document.getElementById('btn-discard-now').classList.toggle('hidden', !(isMyTurn && state.selectedTileId != null && state.unrevealedTileId == null));
   renderActionBar(isMyTurn, myLegal);
+}
+
+function revealDrawnTile(tile) {
+  if (state.unrevealedTileId !== tile.id) return;
+  const imp = inspectDrawnTileImportance(tile);
+  state.unrevealedTileId = null;
+  if (window.HKTactile) {
+    window.HKTactile.playFlipReveal(imp !== 'normal');
+    if (imp === 'win') window.HKTactile.hapticKeyReveal(true);
+    else window.HKTactile.hapticTick();
+  }
+  saveTableToGroupStore();
+  renderGame();
+}
+
+function attachPeekGesture(btn, tile) {
+  const cover = btn.querySelector('.peek-cover');
+  const glow = btn.querySelector('.peek-key-glow');
+  const hint = btn.querySelector('.peek-hint');
+  const importance = inspectDrawnTileImportance(tile);
+  const isKey = importance !== 'normal';
+
+  let activePid = null, startX = 0, startY = 0, startT = 0;
+  let progress = 0, lastTickStep = 0, keyPulsed = false, moved = false;
+  let holdTimer = null, rafId = null;
+  let samples = [];
+
+  const setProgress = (p, withSpring = false) => {
+    progress = Math.max(0, Math.min(1, p));
+    if (cover) {
+      cover.classList.toggle('spring', withSpring);
+      cover.style.setProperty('--peek', progress.toFixed(3));
+    }
+    if (hint && progress > 0.08) hint.style.opacity = '0';
+    const step = Math.floor(progress * 5);
+    if (step > lastTickStep && step <= 4) {
+      lastTickStep = step;
+      if (window.HKTactile) {
+        window.HKTactile.hapticTick();
+        window.HKTactile.playSqueezeRub(progress);
+      }
+    }
+    if (isKey && !keyPulsed && progress >= 0.28) {
+      keyPulsed = true;
+      if (glow) glow.classList.add('on');
+      if (window.HKTactile) {
+        window.HKTactile.hapticKeyReveal(importance === 'win');
+        window.HKTactile.playKeyPulse(importance === 'win');
+      }
+    }
+  };
+
+  const stopHold = () => {
+    clearTimeout(holdTimer); holdTimer = null;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  };
+
+  btn.addEventListener('pointerdown', e => {
+    requestWakeLock(); tryLockLandscape();
+    if (window.HKTactile) window.HKTactile.initHaptics();
+    activePid = e.pointerId;
+    startX = e.clientX; startY = e.clientY; startT = performance.now();
+    moved = false; lastTickStep = 0; samples = [{ t: startT, dy: 0 }];
+    try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+
+    // Long-press edge slow-peek (長按慢慢瞇牌!)
+    holdTimer = setTimeout(() => {
+      if (activePid == null || moved) return;
+      const holdStart = performance.now();
+      const dur = 920;
+      const tick = (now) => {
+        if (activePid == null) return;
+        const p = Math.min(1, (now - holdStart) / dur);
+        setProgress(p, false);
+        if (p < 1) rafId = requestAnimationFrame(tick);
+        else {
+          activePid = null;
+          revealDrawnTile(tile);
+        }
+      };
+      rafId = requestAnimationFrame(tick);
+    }, 210);
+  });
+
+  btn.addEventListener('pointermove', e => {
+    if (activePid !== e.pointerId) return;
+    const rawDx = e.clientX - startX, rawDy = e.clientY - startY;
+    const d = window.HKTactile ? window.HKTactile.toStageDelta(rawDx, rawDy) : { dx: rawDx, dy: rawDy };
+    if (Math.hypot(d.dx, d.dy) > 7) {
+      moved = true;
+      stopHold();
+    }
+    const now = performance.now();
+    samples.push({ t: now, dy: d.dy });
+    if (samples.length > 5) samples.shift();
+    if (d.dy < 0) {
+      setProgress(-d.dy / 64, false);
+    }
+  });
+
+  const finishPeek = (e) => {
+    if (activePid !== e.pointerId) return;
+    activePid = null;
+    stopHold();
+    const dt = performance.now() - startT;
+    let vy = 0;
+    if (samples.length >= 2) {
+      const a = samples[0], b = samples[samples.length - 1];
+      const sdt = Math.max(1, b.t - a.t);
+      vy = (b.dy - a.dy) / sdt;
+    }
+
+    // Quick tap -> smooth quick reveal
+    if (!moved && dt < 220 && progress < 0.15) {
+      setProgress(1, true);
+      setTimeout(() => revealDrawnTile(tile), 210);
+      return;
+    }
+    // Pulled past threshold or upward flick -> lock revealed!
+    if (progress >= 0.52 || vy <= -0.55) {
+      setProgress(1, true);
+      setTimeout(() => revealDrawnTile(tile), 160);
+    } else {
+      // Gently cover back up so player can peek again
+      if (glow) glow.classList.remove('on');
+      if (hint) hint.style.opacity = '1';
+      setProgress(0, true);
+    }
+  };
+  btn.addEventListener('pointerup', finishPeek);
+  btn.addEventListener('pointercancel', finishPeek);
+}
+
+function attachHandTileGesture(btn, tile, isMyTurn, myLegal, orderedNormalIds) {
+  const isForb = isMyTurn && myLegal && myLegal.forbidden.has(tile.kind);
+  let activePid = null, startX = 0, startY = 0;
+  let mode = 'idle'; // 'idle' | 'dragDiscard' | 'gapSlide'
+  let lastDx = 0, lastDy = 0, samples = [];
+
+  btn.addEventListener('pointerdown', e => {
+    requestWakeLock(); tryLockLandscape();
+    if (window.HKTactile) window.HKTactile.initHaptics();
+    activePid = e.pointerId;
+    startX = e.clientX; startY = e.clientY;
+    mode = 'idle'; lastDx = 0; lastDy = 0;
+    samples = [{ t: performance.now(), dy: 0 }];
+    try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+
+  btn.addEventListener('pointermove', e => {
+    if (activePid !== e.pointerId) return;
+    const rawDx = e.clientX - startX, rawDy = e.clientY - startY;
+    const d = window.HKTactile ? window.HKTactile.toStageDelta(rawDx, rawDy) : { dx: rawDx, dy: rawDy };
+    lastDx = d.dx; lastDy = d.dy;
+    const now = performance.now();
+    samples.push({ t: now, dy: d.dy });
+    if (samples.length > 5) samples.shift();
+
+    if (mode === 'idle') {
+      if (d.dy < -8 && (-d.dy) > Math.abs(d.dx) * 0.85 && isMyTurn && !isForb && state.unrevealedTileId == null) {
+        mode = 'dragDiscard';
+        btn.classList.add('dragging');
+      } else if (Math.abs(d.dx) > 10 && Math.abs(d.dx) >= Math.abs(d.dy) * 1.15) {
+        mode = 'gapSlide';
+        btn.classList.add('gap-dragging');
+      }
+    }
+
+    if (mode === 'dragDiscard') {
+      const liftY = Math.min(8, d.dy);
+      const tilt = Math.max(-9, Math.min(9, d.dx * 0.09));
+      const scale = 1.05 + Math.min(0.14, Math.max(0, -d.dy) / 420);
+      btn.style.transform = `translate(${(d.dx * 0.45).toFixed(1)}px, ${liftY.toFixed(1)}px) scale(${scale.toFixed(3)}) rotate(${tilt.toFixed(1)}deg)`;
+      let speed = 0;
+      if (samples.length >= 2) {
+        const a = samples[0], b = samples[samples.length - 1];
+        speed = Math.abs(Math.min(0, (b.dy - a.dy) / Math.max(1, b.t - a.t)));
+      }
+      btn.classList.toggle('dragging-slam', (-d.dy >= 74 || speed >= 1.25));
+    } else if (mode === 'gapSlide') {
+      const shiftX = Math.max(-14, Math.min(14, d.dx * 0.36));
+      btn.style.transform = `translateX(${shiftX.toFixed(1)}px)`;
+    }
+  });
+
+  const finishGesture = (e) => {
+    if (activePid !== e.pointerId) return;
+    activePid = null;
+    btn.classList.remove('dragging', 'dragging-slam', 'gap-dragging');
+
+    if (mode === 'dragDiscard') {
+      let vy = 0;
+      if (samples.length >= 2) {
+        const a = samples[0], b = samples[samples.length - 1];
+        vy = (b.dy - a.dy) / Math.max(1, b.t - a.t);
+      }
+      const upwardSpeed = Math.abs(Math.min(0, vy));
+      if (-lastDy >= 44 || (-lastDy >= 22 && upwardSpeed >= 0.45)) {
+        // Map drag velocity + lift into emotional force intensity [0.22 (soft) -> 1.0 (heavy slam)]
+        const intensity = Math.max(0.22, Math.min(1.0, upwardSpeed * 0.56 + Math.max(0, -lastDy - 24) / 210 * 0.34));
+        btn.style.transform = '';
+        performDiscard(0, tile.id, intensity);
+        return;
+      }
+      // Elastic spring back if user hesitated & released low
+      btn.style.transition = 'transform 190ms cubic-bezier(0.22, 1, 0.36, 1)';
+      btn.style.transform = '';
+      setTimeout(() => { btn.style.transition = ''; }, 210);
+      return;
+    }
+
+    if (mode === 'gapSlide') {
+      btn.style.transform = '';
+      if (Math.abs(lastDx) >= 20) {
+        applyManualTileGap(tile.id, lastDx > 0 ? 'right' : 'left', orderedNormalIds);
+      }
+      return;
+    }
+
+    // Classic Tap Select / 2nd-Tap Discard
+    if (isMyTurn && isForb) return;
+    if (window.HKTactile) window.HKTactile.hapticTick();
+    playClick(600, 0.03, 'triangle', 0.07);
+    if (state.selectedTileId === tile.id && isMyTurn && state.unrevealedTileId == null) {
+      performDiscard(0, tile.id, 0.48);
+    } else {
+      state.selectedTileId = (state.selectedTileId === tile.id) ? null : tile.id;
+      renderGame();
+    }
+  };
+  btn.addEventListener('pointerup', finishGesture);
+  btn.addEventListener('pointercancel', finishGesture);
+}
+
+function applyManualTileGap(tileId, direction, orderedNormalIds) {
+  const idx = orderedNormalIds.indexOf(tileId);
+  if (idx < 0) return false;
+  const prevId = idx > 0 ? orderedNormalIds[idx - 1] : null;
+  const hasRightNeighbor = idx < orderedNormalIds.length - 1;
+  let changed = false;
+
+  if (direction === 'right') {
+    // Pulling right splits a gap to the LEFT of this tile (or right if already split on left / first tile)
+    if (prevId != null && !state.handGapAfterIds.has(prevId)) {
+      state.handGapAfterIds.add(prevId); changed = true;
+    } else if (hasRightNeighbor && !state.handGapAfterIds.has(tileId)) {
+      state.handGapAfterIds.add(tileId); changed = true;
+    }
+  } else {
+    // Pushing left closes gap on the LEFT if present; otherwise opens gap on the RIGHT
+    if (prevId != null && state.handGapAfterIds.has(prevId)) {
+      state.handGapAfterIds.delete(prevId); changed = true;
+    } else if (hasRightNeighbor && !state.handGapAfterIds.has(tileId)) {
+      state.handGapAfterIds.add(tileId); changed = true;
+    } else if (hasRightNeighbor && state.handGapAfterIds.has(tileId)) {
+      state.handGapAfterIds.delete(tileId); changed = true;
+    }
+  }
+
+  if (changed) {
+    if (window.HKTactile) {
+      window.HKTactile.playGapSlide();
+      window.HKTactile.hapticGap();
+    }
+    saveTableToGroupStore();
+    renderGame();
+  }
+  return changed;
 }
 
 function renderActionBar(isMyTurn, myLegal) {
@@ -2585,6 +3132,11 @@ function renderActionBar(isMyTurn, myLegal) {
   const picker = document.getElementById('classic-picker');
   picker.classList.add('hidden');
   bar.innerHTML = '';
+  // Wait until player peels/reveals their newly drawn tile before flashing 自摸/槓!
+  if (isMyTurn && state.unrevealedTileId != null) {
+    bar.classList.add('hidden');
+    return;
+  }
   const btns = [];
   const addOrb = (label, cls, fn, smallTxt = false) => {
     const b = document.createElement('button');
@@ -2733,6 +3285,7 @@ function showTableSettledSummary(earlyStop) {
 // ============================================================
 function setSound(val) {
   soundEnabled = !!val;
+  if (window.HKTactile) window.HKTactile.setSoundEnabled(soundEnabled);
   document.getElementById('btn-home-sound').textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
   document.getElementById('btn-game-sound').textContent = soundEnabled ? '🔊' : '🔇';
   document.getElementById('set-sound').checked = soundEnabled;
@@ -2806,12 +3359,26 @@ function updatePopupSpeed(val) {
   document.getElementById('set-popup-speed').value = clean;
   saveTableToGroupStore();
 }
+function updateSqueezeMode(val) {
+  const clean = (val === 'always' || val === 'smart' || val === 'off') ? val : 'always';
+  state.config.squeezeMode = clean;
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(SQUEEZE_MODE_KEY, clean); } catch (_) {}
+  document.getElementById('opt-squeeze-mode').value = clean;
+  document.getElementById('set-squeeze-mode').value = clean;
+  if (clean === 'off' && state.unrevealedTileId != null) {
+    state.unrevealedTileId = null;
+    if (app.screen === 'game') renderGame();
+  }
+  saveTableToGroupStore();
+}
 document.getElementById('opt-min-fan').onchange = e => updateMinFan(e.target.value);
 document.getElementById('opt-max-fan').onchange = e => updateMaxFan(e.target.value);
 document.getElementById('set-min-fan').onchange = e => updateMinFan(e.target.value);
 document.getElementById('set-max-fan').onchange = e => updateMaxFan(e.target.value);
 document.getElementById('opt-popup-speed').onchange = e => updatePopupSpeed(e.target.value);
 document.getElementById('set-popup-speed').onchange = e => updatePopupSpeed(e.target.value);
+document.getElementById('opt-squeeze-mode').onchange = e => updateSqueezeMode(e.target.value);
+document.getElementById('set-squeeze-mode').onchange = e => updateSqueezeMode(e.target.value);
 document.getElementById('opt-rounds').onchange = e => { state.config.totalWindRounds = Number(e.target.value); };
 document.getElementById('opt-flowers').onchange = e => { state.config.useFlowers = e.target.checked; };
 document.getElementById('opt-streak').onchange = e => { state.config.allowDealerStreak = e.target.checked; };
@@ -2846,7 +3413,13 @@ document.getElementById('btn-res-early-settle').onclick = () => {
   showEarlySettlePreview();
 };
 
-document.getElementById('btn-discard-now').onclick = () => { if (state.selectedTileId != null) performDiscard(0, state.selectedTileId); };
+document.getElementById('btn-clear-gaps').onclick = () => {
+  state.handGapAfterIds.clear();
+  if (window.HKTactile) { window.HKTactile.playGapSlide(); window.HKTactile.hapticGap(); }
+  saveTableToGroupStore();
+  renderGame();
+};
+document.getElementById('btn-discard-now').onclick = () => { if (state.selectedTileId != null && state.unrevealedTileId == null) performDiscard(0, state.selectedTileId, 0.48); };
 document.getElementById('btn-next-round').onclick = () => {
   if (state.phase === 'matchEnded') {
     document.getElementById('modal-result').classList.add('hidden');

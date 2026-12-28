@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hkmahjong-pwa-v6';
+const CACHE_NAME = 'hkmahjong-pwa-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './assets/tiles.js',
   './assets/fantable.js',
   './assets/groups.js',
+  './assets/tactile.js',
   './icons/icon-192.png',
   './icons/icon-180.png',
   './icons/icon-512.png',

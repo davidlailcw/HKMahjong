@@ -3,119 +3,198 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>港式麻雀 3D WebGL 沙盒驗證（Three.js）</title>
+<title>港式麻雀 3D WebGL 沙盒驗證（雀魂動漫質感＋風車圍圈）</title>
 <style>
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0c1a16; font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif; color: #f8fafc; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #2d1409;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", sans-serif;
+    color: #f8fafc;
+  }
   #webgl-root { position: fixed; inset: 0; width: 100%; height: 100%; }
 
-  /* Lightweight 2D Peripheral HUD matching our existing game controls (ZERO overlap on felt!) */
+  /* Compact Anime Semi-Transparent Top-Left Rule/Round Badge (avoids Top-Left Seat 3 melds) */
   .hud-tl {
-    position: fixed; left: 12px; top: 10px; z-index: 20;
-    display: flex; flex-direction: column; gap: 3px;
-    pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,0.88);
+    position: fixed; left: 10px; top: 8px; z-index: 20;
+    background: rgba(14, 22, 24, 0.72);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(253, 224, 71, 0.36);
+    border-radius: 10px;
+    padding: 5px 10px;
+    display: flex; flex-direction: column; gap: 2px;
+    pointer-events: none;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
   }
-  .hud-tl .r1 { font-size: 14px; font-weight: 900; color: #fef3c7; }
-  .hud-tl .r2 { font-size: 12px; font-weight: 800; color: #cbd5e1; }
-  .hud-tl .r3 { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+  .hud-tl .r1 { font-size: 11px; font-weight: 800; color: #e2e8f0; letter-spacing: 0.3px; }
+  .hud-tl .r2 { display: flex; align-items: center; gap: 6px; }
+  .hud-round { font-size: 14px; font-weight: 900; color: #fde68a; }
   .hud-rem {
-    padding: 2px 7px; border-radius: 5px;
-    background: linear-gradient(145deg, #2ca352, #186832);
-    border: 1.5px solid #86efac;
-    font-family: ui-monospace, monospace; font-size: 13px; font-weight: 900; color: #fef08a;
+    padding: 1px 6px; border-radius: 5px;
+    background: linear-gradient(145deg, #25944c, #166534);
+    border: 1px solid #86efac;
+    font-family: ui-monospace, monospace; font-size: 12px; font-weight: 900; color: #fef08a;
   }
 
-  .hud-sandbox-bar {
-    position: fixed; top: 88px; left: 12px; z-index: 30;
-    display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
-    background: rgba(8, 22, 18, 0.78); backdrop-filter: blur(8px);
-    border: 1px solid rgba(253, 224, 71, 0.35); border-radius: 12px;
-    padding: 6px 8px; font-size: 11px; max-width: 146px;
+  /* Top-Right Compact Settings Icon + Collapsible Debug Toggle */
+  .hud-tr-tools {
+    position: fixed; top: 8px; right: 10px; z-index: 35;
+    display: flex; align-items: center; gap: 6px;
   }
+  .tr-pill {
+    height: 30px; padding: 0 10px; border-radius: 8px;
+    background: rgba(14, 22, 24, 0.76); backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #f8fafc; font-size: 12px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+  }
+  .tr-pill.icon-only { width: 32px; padding: 0; font-size: 15px; }
+  .tr-pill.open { border-color: #fde047; color: #fde047; }
+
+  .debug-popover {
+    position: fixed; top: 44px; right: 10px; z-index: 40;
+    width: 196px; padding: 8px;
+    background: rgba(12, 20, 22, 0.88); backdrop-filter: blur(10px);
+    border: 1px solid rgba(253, 224, 71, 0.42); border-radius: 11px;
+    display: none; flex-direction: column; gap: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+  .debug-popover.show { display: flex; }
   .sb-btn {
     width: 100%; text-align: left;
     border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08);
-    color: #f8fafc; border-radius: 7px; padding: 4px 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+    color: #f8fafc; border-radius: 7px; padding: 5px 8px; font-size: 11.5px; font-weight: 800; cursor: pointer;
   }
-  .sb-btn.on { background: #16a34a; border-color: #86efac; color: #fff; }
+  .sb-btn.on { background: #16803d; border-color: #86efac; color: #fff; }
+  .sb-note { font-size: 10.5px; color: #fde68a; font-weight: 700; line-height: 1.35; padding: 2px 2px 0; }
 
+  /* Compact Mahjong Soul Anime-Style Semi-Transparent Player Cards */
   .p-card {
-    position: fixed; z-index: 20; width: 66px;
-    background: rgba(10, 16, 16, 0.78); border: 1.5px solid rgba(253, 224, 71, 0.42);
-    border-radius: 8px; padding: 3px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.62); pointer-events: none;
+    position: fixed; z-index: 20;
+    background: rgba(14, 22, 24, 0.74);
+    backdrop-filter: blur(8px);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    padding: 4px 8px 4px 5px;
+    display: flex; align-items: center; gap: 7px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.46);
+    pointer-events: none;
   }
-  .p-card.active { border-color: #fde047; box-shadow: 0 0 14px rgba(250, 204, 21, 0.72); }
-  .p-name { font-size: 10px; font-weight: 800; max-width: 58px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-card.active {
+    border-color: #fde047;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.58), 0 4px 12px rgba(0, 0, 0, 0.46);
+  }
   .p-ava {
-    width: 42px; height: 34px; border-radius: 5px;
-    background: linear-gradient(145deg, #1d4c45, #0e2825);
-    border: 1px solid rgba(255,255,255,0.18);
-    display: flex; align-items: center; justify-content: center; font-size: 17px; position: relative;
+    width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0;
+    background: linear-gradient(145deg, #21574e, #102e2a);
+    border: 1px solid rgba(255,255,255,0.22);
+    display: flex; align-items: center; justify-content: center; font-size: 18px; position: relative;
   }
-  .p-z { position: absolute; top: -4px; left: -4px; background: #dc2626; color: #fff; font-size: 9px; font-weight: 900; padding: 0 4px; border-radius: 3px; }
-  .p-sc { font-family: ui-monospace, monospace; font-size: 11.5px; font-weight: 900; color: #fde047; }
-  .p-top   { right: 14px; top: 10px; }
-  .p-left  { left: 12px; top: 44%; }
-  .p-right { right: 12px; top: 40%; }
-  .p-self  { left: 12px; bottom: 102px; }
+  .p-z {
+    position: absolute; top: -5px; left: -5px;
+    background: #c62828; color: #fff; font-size: 9px; font-weight: 900;
+    padding: 0 4px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.35);
+  }
+  .p-info { display: flex; flex-direction: column; gap: 1px; min-width: 44px; }
+  .p-name { font-size: 11px; font-weight: 800; color: #f1f5f9; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-sc { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 900; color: #fde047; }
 
+  /* Exact Mahjong Soul HUD Positions (zero overlap on melds or walls) */
+  .p-left  { top: 26%; left: 2%; }
+  .p-top   { top: 2.8%; right: 14%; }
+  .p-right { top: 26%; right: 2%; }
+  .p-self  { bottom: 16.5%; left: 14.5%; }
+
+  /* Action Dock floating cleanly in green pocket above Self Hand on the right */
   .cmd-dock {
-    position: fixed; right: 14px; bottom: 126px; z-index: 24;
+    position: fixed; bottom: 16.5%; right: 9%; z-index: 24;
     display: flex; align-items: center; gap: 5px;
   }
   .c-btn {
-    height: 32px; min-width: 46px; padding: 0 9px; border-radius: 9px;
-    border: 1.5px solid rgba(255,255,255,0.26); background: rgba(8, 24, 18, 0.78);
-    color: rgba(235,245,240,0.85); font-family: "Songti TC","STSong","Noto Serif TC",serif;
+    height: 32px; min-width: 44px; padding: 0 9px; border-radius: 9px;
+    border: 1.5px solid rgba(255,255,255,0.26); background: rgba(14, 24, 22, 0.76);
+    backdrop-filter: blur(6px);
+    color: rgba(240,248,244,0.92); font-family: "Songti TC","STSong","Noto Serif TC",serif;
     font-size: 15px; font-weight: 900; cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.42);
   }
   .c-btn.hi-pong { background: linear-gradient(180deg, #22c55e, #15803d); border-color: #bbf7d0; color: #fff; }
   .c-btn.hi-draw { background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fef08a; color: #fff; font-family: inherit; font-size: 12.5px; }
-  .c-btn.sort-b  { font-family: inherit; font-size: 12px; color: #fde68a; border-color: rgba(245, 197, 66, 0.52); }
+  .c-btn.sort-b  { font-family: inherit; font-size: 12px; color: #fde68a; border-color: rgba(245, 197, 66, 0.56); }
+
+  /* Compact scaling for landscape iPhones (e.g. 852x393) */
+  @media (max-height: 460px) {
+    .hud-tl { padding: 3px 7px; border-radius: 8px; }
+    .hud-tl .r1 { font-size: 9.5px; }
+    .hud-round { font-size: 11.5px; }
+    .hud-rem { font-size: 10px; padding: 0 5px; }
+    .tr-pill { height: 24px; font-size: 10.5px; padding: 0 7px; }
+    .tr-pill.icon-only { width: 26px; font-size: 13px; }
+    .p-card { padding: 3px 6px 3px 4px; gap: 5px; border-radius: 8px; }
+    .p-ava { width: 24px; height: 24px; font-size: 13px; border-radius: 5px; }
+    .p-name { font-size: 9.5px; }
+    .p-sc { font-size: 10.5px; }
+    .c-btn { height: 24px; min-width: 34px; padding: 0 6px; font-size: 12px; border-radius: 7px; }
+    .c-btn.hi-draw, .c-btn.sort-b { font-size: 10px; }
+  }
 </style>
 </head>
 <body>
   <div id="webgl-root"></div>
 
+  <!-- Top-Left Compact Rule & Round Card -->
   <div class="hud-tl">
-    <div class="r1">三番起糊・真 3D WebGL 沙盒</div>
-    <div class="r2">週五雀友會・0 分起跳</div>
-    <div class="r3">
+    <div class="r1">三番起糊・週五雀友會</div>
+    <div class="r2">
+      <span class="hud-round">南圈西局</span>
       <span id="hud-rem" class="hud-rem">餘 28</span>
-      <span style="font-size:15px;font-weight:900;color:#fde68a;">南圈西局</span>
     </div>
   </div>
 
-  <div class="hud-sandbox-bar">
+  <!-- Top-Right Settings Icon + Collapsible Debug Button -->
+  <div class="hud-tr-tools">
+    <button type="button" id="btn-debug-toggle" class="tr-pill">除錯</button>
+    <button type="button" class="tr-pill icon-only" title="設定">⚙</button>
+  </div>
+  <div id="debug-popover" class="debug-popover">
     <button type="button" id="btn-toggle-walls" class="sb-btn on">3D 牌牆：開</button>
     <button type="button" id="btn-toggle-rows" class="sb-btn">18 張極限牌河：關</button>
-    <span id="sel-status" style="color:#fde68a;font-weight:800;">懸停／點擊前景 3D 手牌測試升起</span>
+    <button type="button" id="btn-toggle-fullhand" class="sb-btn">14 張滿手牌（無副露）：關</button>
+    <div id="sel-status" class="sb-note">懸停／點擊底部 3D 手牌測試上浮</div>
   </div>
 
+  <!-- 4 Compact Anime Player Cards -->
   <div class="p-card p-top">
-    <div class="p-name">涼粉</div>
     <div class="p-ava"><span class="p-z">莊</span>🀄</div>
-    <div class="p-sc">+64</div>
+    <div class="p-info">
+      <div class="p-name">涼粉</div>
+      <div class="p-sc">+64</div>
+    </div>
   </div>
   <div class="p-card p-left">
-    <div class="p-name">阿強</div>
     <div class="p-ava">😎</div>
-    <div class="p-sc">+16</div>
+    <div class="p-info">
+      <div class="p-name">阿強</div>
+      <div class="p-sc">+16</div>
+    </div>
   </div>
   <div class="p-card p-right">
-    <div class="p-name">M1</div>
     <div class="p-ava">🐧</div>
-    <div class="p-sc">-32</div>
+    <div class="p-info">
+      <div class="p-name">M1</div>
+      <div class="p-sc">-32</div>
+    </div>
   </div>
   <div class="p-card p-self active">
-    <div class="p-name">自家(東)</div>
     <div class="p-ava">👑</div>
-    <div class="p-sc">-48</div>
+    <div class="p-info">
+      <div class="p-name">自家(東)</div>
+      <div class="p-sc">-48</div>
+    </div>
   </div>
 
+  <!-- Action Buttons -->
   <div class="cmd-dock">
     <button type="button" class="c-btn">上</button>
     <button type="button" class="c-btn hi-pong">碰</button>
@@ -132,16 +211,17 @@ const table3d = window.HKTableThree.createMahjongTable3D(document.getElementById
   onSelectTile(idx) {
     document.getElementById('sel-status').textContent = idx >= 0
       ? `已選中第 ${idx + 1} 張 3D 手牌（再點取消）`
-      : '懸停／點擊前景 3D 手牌測試升起';
+      : '懸停／點擊底部 3D 手牌測試上浮';
   }
 });
 
 let showWalls = true;
 let stress18 = false;
+let fullHand14 = false;
 
 function buildMockState() {
   const baseDiscards = [
-    // Seat 0 (Bottom, +Z)
+    // Seat 0 (Bottom, +Z) — 9 per row x 2 rows = 18 tiles
     [30, 31, 23, 20, 29, 23, 12, 27, 32, 14, 19, 28, 0, 9, 21, 15, 25, 33],
     // Seat 1 (Right, +X)
     [18, 22, 12, 27, 31, 29, 14, 28, 33, 20, 1, 30, 10, 24, 5, 16, 26, 32],
@@ -150,7 +230,7 @@ function buildMockState() {
     // Seat 3 (Left, -X)
     [7, 8, 31, 30, 3, 20, 27, 13, 21, 32, 10, 28, 2, 15, 24, 12, 26, 33],
   ];
-  const n = stress18 ? 18 : 11;
+  const n = stress18 ? 18 : 12;
   return {
     activeSeat: 0,
     dealerSeat: 2,
@@ -161,15 +241,16 @@ function buildMockState() {
     discards: baseDiscards.map(a => a.slice(0, n)),
     latestDiscard: { seat: 2 },
     oppHandCounts: [0, 7, 7, 7],
-    // All 4 players' exposed melds strictly inside ±13.2 in each player's right-hand corner!
+    // All 4 players' exposed melds on EACH player's own LEFT-hand side!
     melds: [
-      [[32, 32, 32], [4, 5, 6]],     // Seat 0 (Bottom-Right)
-      [[10, 10, 10], [19, 20, 21]],  // Seat 1 (Top-Right)
-      [[21, 21, 21], [12, 13, 14]],  // Seat 2 (Top-Left)
-      [[13, 13, 13], [28, 28, 28]],  // Seat 3 (Bottom-Left)
+      fullHand14 ? [] : [[32, 32, 32], [4, 5, 6]], // Seat 0 (Bottom-Left)
+      [[10, 10, 10], [19, 20, 21]],                // Seat 1 (Bottom-Right)
+      [[21, 21, 21], [12, 13, 14]],                // Seat 2 (Top-Right)
+      [[13, 13, 13], [28, 28, 28]],                // Seat 3 (Top-Left)
     ],
-    // Self foreground 3D hand (7 tiles + 1 drawn tile separated by gap, matching 2 exposed melds!)
-    selfHand: [0, 1, 5, 6, 14, 21, 21, 16],
+    selfHand: fullHand14
+      ? [0, 1, 2, 4, 5, 6, 11, 12, 13, 21, 21, 24, 25, 32]
+      : [0, 1, 5, 6, 14, 21, 21, 16],
     selfHasDrawn: true,
   };
 }
@@ -179,6 +260,14 @@ function redraw() {
   document.getElementById('hud-rem').textContent = `餘 ${st.wallLeft}`;
   table3d.renderState(st);
 }
+
+// Collapsible Debug Popover
+const dbgBtn = document.getElementById('btn-debug-toggle');
+const dbgPop = document.getElementById('debug-popover');
+dbgBtn.onclick = function () {
+  const open = dbgPop.classList.toggle('show');
+  dbgBtn.classList.toggle('open', open);
+};
 
 document.getElementById('btn-toggle-walls').onclick = function () {
   showWalls = !showWalls;
@@ -191,6 +280,29 @@ document.getElementById('btn-toggle-rows').onclick = function () {
   this.classList.toggle('on', stress18);
   this.textContent = stress18 ? '18 張極限牌河：開' : '18 張極限牌河：關';
   redraw();
+};
+document.getElementById('btn-toggle-fullhand').onclick = function () {
+  fullHand14 = !fullHand14;
+  this.classList.toggle('on', fullHand14);
+  this.textContent = fullHand14 ? '14 張滿手牌（無副露）：開' : '14 張滿手牌（無副露）：關';
+  redraw();
+};
+
+// Expose hook for automated visual verification
+window.__sandbox = {
+  setState(opts) {
+    if (opts.showWalls != null) showWalls = opts.showWalls;
+    if (opts.stress18 != null) stress18 = opts.stress18;
+    if (opts.fullHand14 != null) fullHand14 = opts.fullHand14;
+    document.getElementById('btn-toggle-walls').classList.toggle('on', showWalls);
+    document.getElementById('btn-toggle-walls').textContent = showWalls ? '3D 牌牆：開' : '3D 牌牆：關';
+    document.getElementById('btn-toggle-rows').classList.toggle('on', stress18);
+    document.getElementById('btn-toggle-rows').textContent = stress18 ? '18 張極限牌河：開' : '18 張極限牌河：關';
+    document.getElementById('btn-toggle-fullhand').classList.toggle('on', fullHand14);
+    document.getElementById('btn-toggle-fullhand').textContent = fullHand14 ? '14 張滿手牌（無副露）：開' : '14 張滿手牌（無副露）：關';
+    redraw();
+    if (opts.selectIdx != null) table3d.selectTile(opts.selectIdx);
+  }
 };
 
 redraw();

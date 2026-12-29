@@ -1020,9 +1020,63 @@
       }
     }
 
+    let lookupHighlightEnabled = opts.lookupHighlightEnabled !== false;
+    let lastLayoutMetrics = null;
+
+    // Project a 3D world point (x, y, z) to stage percentage (0..100%) for exact 3D-locked HUD anchors
+    function projectWorldToPct(x, y, z) {
+      const v = new THREE.Vector3(x, y, z).project(camera);
+      return {
+        xPct: (v.x * 0.5 + 0.5) * 100,
+        yPct: (-v.y * 0.5 + 0.5) * 100,
+      };
+    }
+
+    function emitLayoutMetrics() {
+      const { w, h } = stageSizePx();
+      if (w < 10 || h < 10) return null;
+      camera.updateMatrixWorld();
+      const p0 = new THREE.Vector3(0, 0, 0).project(camera);
+      const p1 = new THREE.Vector3(1, 0, 0).project(camera);
+      const tilePx = Math.abs(p1.x - p0.x) * 0.5 * w;
+      // 1280x720 canonical center tile width ≈ 38.8px -> scale = 1.0 at 1280x720, scales 1:1 with 3D table!
+      const scale = Math.max(0.45, Math.min(1.85, tilePx / 38.8));
+
+      // Project 4 canonical 3D seat-card anchor points directly from the 3D table geometry:
+      // Seat 2 (Top): strictly right of Top's hand (x<=6.6) & Top-Right melds (x<=9.3) in the cleared top-right edge!
+      const aTopEdge = projectWorldToPct(10.4, 0.35, -11.5);
+      // Seat 3 (Left) & Seat 1 (Right): symmetric outside side standing racks (x=±12.0) along rails
+      const aLeft = projectWorldToPct(-17.8, 0.35, -4.4);
+      const aRight = projectWorldToPct(17.8, 0.35, -4.4);
+      // Seat 0 (Self): open felt pocket above self melds / self hand on the left
+      const aSelf = projectWorldToPct(-11.2, 0.35, 8.2);
+
+      const clamp = (val, lo, hi) => Math.max(lo, Math.min(hi, val));
+      const metrics = {
+        scale,
+        tilePx,
+        width: w,
+        height: h,
+        anchors: {
+          0: { leftPct: clamp(aSelf.xPct, 6, 26),          bottomPct: clamp(100 - aSelf.yPct, 17, 29) },
+          1: { rightPct: clamp(100 - aRight.xPct, 1.2, 9.5), topPct: clamp(aRight.yPct, 18, 34) },
+          2: { leftPct: clamp(aTopEdge.xPct, 64, 83),      topPct: clamp(aTopEdge.yPct, 1.6, 5.5) },
+          3: { leftPct: clamp(aLeft.xPct, 1.2, 9.5),       topPct: clamp(aLeft.yPct, 18, 34) },
+        },
+      };
+      lastLayoutMetrics = metrics;
+
+      const targetEl = opts.scaleTargetEl || containerEl.parentElement;
+      if (targetEl && targetEl.style) {
+        targetEl.style.setProperty('--tbl-scale', scale.toFixed(4));
+      }
+      if (opts.onLayoutMetrics) opts.onLayoutMetrics(metrics);
+      return metrics;
+    }
+
     // ---- Same-Tile Lookup Highlight (#38BDF8 Icy Cyan on ALL visible river & open-meld matches) ----
     function applyMatchingTileHighlight(targetKind) {
-      const k = (targetKind != null && targetKind >= 0) ? targetKind : -1;
+      const k = (lookupHighlightEnabled && targetKind != null && targetKind >= 0) ? targetKind : -1;
       if (k === currentHighlightedKind) return;
       currentHighlightedKind = k;
 
@@ -1039,21 +1093,16 @@
     }
 
     function syncActiveLookupHighlight() {
-      // Priority: active pointer/hover tile -> lifted selected tile -> clear
-      let idx = -1;
-      if (gesture && gesture.mode === 'hand') {
-        idx = gesture.origIdx;
-      } else if (hoveredIdx >= 0) {
-        idx = hoveredIdx;
-      } else if (selectedIdx >= 0) {
-        idx = selectedIdx;
+      // ONLY trigger when toggle is ON and a revealed hand tile is actively selected (lifted)!
+      // Hovering with mouse does NOT trigger lookup highlight.
+      if (!lookupHighlightEnabled || selectedIdx < 0 || !handTileNodes[selectedIdx]) {
+        applyMatchingTileHighlight(-1);
+        return;
       }
-      if (idx >= 0 && handTileNodes[idx]) {
-        const td = handTileNodes[idx].userData.tileData;
-        if (td && !td.isUnrevealed && td.kind != null && td.kind >= 0) {
-          applyMatchingTileHighlight(td.kind);
-          return;
-        }
+      const td = handTileNodes[selectedIdx].userData.tileData;
+      if (td && !td.isUnrevealed && td.kind != null && td.kind >= 0) {
+        applyMatchingTileHighlight(td.kind);
+        return;
       }
       applyMatchingTileHighlight(-1);
     }
@@ -1498,11 +1547,10 @@
       if (hoveredIdx >= handTileNodes.length) hoveredIdx = -1;
 
       positionSelfHandAnchor();
-      // Re-apply active icy-cyan lookup highlight across freshly rebuilt table meshes!
-      const prevHi = currentHighlightedKind;
+      if (!lastLayoutMetrics) emitLayoutMetrics();
+      // Re-apply active icy-cyan lookup highlight across freshly rebuilt table meshes (strictly selection-only)
       currentHighlightedKind = -999;
       syncActiveLookupHighlight();
-      if (currentHighlightedKind === -999) applyMatchingTileHighlight(prevHi);
 
       renderer.shadowMap.needsUpdate = true;
     }
@@ -1577,7 +1625,7 @@
       if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
     }
 
-    // ---- Pointer Event Pipeline (Hover + Touch Lookup Highlight + Tap + Peek + 4-Step Drag + Claim) ----
+    // ---- Pointer Event Pipeline (Hover Lift + Tap Select Lookup Highlight + Peek + 4-Step Drag + Claim) ----
     renderer.domElement.addEventListener('pointerdown', (ev) => {
       if (gesture) return;
       const hit = hitTestSelfHand(ev.clientX, ev.clientY);
@@ -1589,9 +1637,7 @@
         const td = node.userData.tileData;
         const isPeek = !!td.isUnrevealed;
 
-        // Immediately highlight matching public tiles on touch/pointerdown!
         hoveredIdx = idx;
-        if (!isPeek) applyMatchingTileHighlight(td.kind);
 
         try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (_) {}
 
@@ -1668,7 +1714,6 @@
           hoveredIdx = -1;
           renderer.domElement.style.cursor = hitTestClaimableDiscard(ev.clientX, ev.clientY) ? 'pointer' : 'default';
         }
-        syncActiveLookupHighlight();
         return;
       }
       if (gesture.pointerId !== ev.pointerId) return;
@@ -1826,7 +1871,6 @@
     renderer.domElement.addEventListener('pointercancel', finishPointer);
     renderer.domElement.addEventListener('pointerleave', () => {
       hoveredIdx = -1;
-      syncActiveLookupHighlight();
     });
 
     // ---- Responsive Resize ----
@@ -1837,9 +1881,11 @@
       applyAdaptiveCamera(w / h);
       renderer.setSize(w, h);
       positionSelfHandAnchor();
+      emitLayoutMetrics();
     }
     const ro = new ResizeObserver(resize);
     ro.observe(containerEl);
+    emitLayoutMetrics();
 
     // ---- Smooth 60fps Animation Loop ----
     let rafId = 0;
@@ -2054,6 +2100,12 @@
       renderState,
       setWallsVisible,
       setHighlightedKind: applyMatchingTileHighlight,
+      setLookupHighlightEnabled(v) {
+        lookupHighlightEnabled = !!v;
+        syncActiveLookupHighlight();
+      },
+      isLookupHighlightEnabled() { return lookupHighlightEnabled; },
+      getLayoutMetrics() { return lastLayoutMetrics || emitLayoutMetrics(); },
       animateDrawFromWall,
       animateOpponentHesitation,
       animateOpponentDiscard,

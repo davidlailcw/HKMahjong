@@ -14,11 +14,15 @@
   }
   #webgl-root { position: fixed; inset: 0; width: 100%; height: 100%; }
 
-  /* Compact Anime Semi-Transparent Top-Left Rule/Round Badge */
+  /* Top-Left Compact Rule/Round Badge + Single Collapsible Menu Button (Top-Right corner stays 100% clear!) */
+  .hud-tl-wrap {
+    position: fixed; left: 10px; top: 8px; z-index: 36;
+    display: flex; align-items: flex-start; gap: 6px;
+  }
   .hud-tl {
-    position: fixed; left: 10px; top: 8px; z-index: 20;
     background: rgba(14, 22, 24, 0.74);
     backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 1px solid rgba(253, 224, 71, 0.36);
     border-radius: 10px;
     padding: 5px 10px;
@@ -36,29 +40,32 @@
     font-family: ui-monospace, monospace; font-size: 12px; font-weight: 900; color: #fef08a;
   }
 
-  /* Top-Right Compact Settings Icon + Collapsible Debug Button */
-  .hud-tr-tools {
-    position: fixed; top: 8px; right: 10px; z-index: 35;
-    display: flex; align-items: center; gap: 6px;
+  .hud-tl-menu-box { position: relative; }
+  .tl-menu-btn {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: rgba(14, 22, 24, 0.80); backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(253, 224, 71, 0.42);
+    color: #fef3c7; font-size: 16px; font-weight: 900; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
   }
-  .tr-pill {
-    height: 30px; padding: 0 10px; border-radius: 8px;
-    background: rgba(14, 22, 24, 0.76); backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    color: #f8fafc; font-size: 12px; font-weight: 800; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: 4px;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+  .tl-menu-btn:hover { background: rgba(24, 38, 42, 0.92); border-color: #fde047; }
+  .tl-menu-btn:active { transform: scale(0.93); }
+  .tl-menu-btn.open {
+    background: rgba(30, 48, 52, 0.95); border-color: #fde047;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.45), 0 3px 10px rgba(0, 0, 0, 0.5);
   }
-  .tr-pill.icon-only { width: 32px; padding: 0; font-size: 15px; }
-  .tr-pill.open { border-color: #fde047; color: #fde047; }
 
   .debug-popover {
-    position: fixed; top: 44px; right: 10px; z-index: 45;
-    width: 224px; padding: 9px;
-    background: rgba(12, 20, 26, 0.92); backdrop-filter: blur(10px);
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 45;
+    width: 232px; padding: 9px;
+    background: rgba(12, 20, 26, 0.94); backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(253, 224, 71, 0.46); border-radius: 11px;
     display: none; flex-direction: column; gap: 6px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62);
   }
   .debug-popover.show { display: flex; }
   .dbg-sec { font-size: 10px; font-weight: 800; color: #94a3b8; letter-spacing: 0.6px; margin-top: 2px; }
@@ -74,50 +81,54 @@
   .sb-btn.action { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: #7dd3fc; color: #fff; }
   .sb-note { font-size: 10.5px; color: #fde68a; font-weight: 700; line-height: 1.4; padding: 2px 2px 0; }
 
-  /* Compact Mahjong Soul Anime-Style Semi-Transparent Player Cards */
+  /* 4 Player Avatar Cards — Strictly Proportionally Scaled with 3D Table (--tbl-scale) */
   .p-card {
     position: fixed; z-index: 20;
-    background: rgba(14, 22, 24, 0.76);
+    background: rgba(14, 22, 24, 0.78);
     backdrop-filter: blur(8px);
-    border: 1.5px solid rgba(255, 255, 255, 0.22);
-    border-radius: 10px;
-    padding: 4px 8px 4px 5px;
-    display: flex; align-items: center; gap: 7px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.46);
+    -webkit-backdrop-filter: blur(8px);
+    border: max(1px, calc(1.5px * var(--tbl-scale, 1))) solid rgba(255, 255, 255, 0.22);
+    border-radius: calc(10px * var(--tbl-scale, 1));
+    padding: calc(4px * var(--tbl-scale, 1)) calc(9px * var(--tbl-scale, 1)) calc(4px * var(--tbl-scale, 1)) calc(5px * var(--tbl-scale, 1));
+    display: flex; align-items: center; gap: calc(7px * var(--tbl-scale, 1));
+    box-shadow: 0 calc(4px * var(--tbl-scale, 1)) calc(12px * var(--tbl-scale, 1)) rgba(0, 0, 0, 0.46);
     pointer-events: none;
   }
   .p-card.active {
     border-color: #fde047;
-    box-shadow: 0 0 12px rgba(250, 204, 21, 0.58), 0 4px 12px rgba(0, 0, 0, 0.46);
+    box-shadow: 0 0 calc(12px * var(--tbl-scale, 1)) rgba(250, 204, 21, 0.58), 0 calc(4px * var(--tbl-scale, 1)) calc(12px * var(--tbl-scale, 1)) rgba(0, 0, 0, 0.46);
   }
   .p-ava {
-    width: 34px; height: 34px; border-radius: 7px; flex-shrink: 0;
+    width: calc(32px * var(--tbl-scale, 1)); height: calc(32px * var(--tbl-scale, 1));
+    border-radius: calc(7px * var(--tbl-scale, 1)); flex-shrink: 0;
     background: linear-gradient(145deg, #21574e, #102e2a);
     border: 1px solid rgba(255,255,255,0.22);
-    display: flex; align-items: center; justify-content: center; font-size: 18px; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(17px * var(--tbl-scale, 1)); position: relative;
   }
   .p-z {
-    position: absolute; top: -5px; left: -5px;
-    background: #c62828; color: #fff; font-size: 9px; font-weight: 900;
-    padding: 0 4px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.35);
+    position: absolute; top: calc(-5px * var(--tbl-scale, 1)); left: calc(-5px * var(--tbl-scale, 1));
+    background: #c62828; color: #fff; font-size: calc(9px * var(--tbl-scale, 1)); font-weight: 900;
+    padding: 0 calc(4px * var(--tbl-scale, 1)); border-radius: calc(4px * var(--tbl-scale, 1));
+    border: 1px solid rgba(255,255,255,0.35);
   }
-  .p-info { display: flex; flex-direction: column; gap: 1px; min-width: 44px; }
-  .p-name { font-size: 11px; font-weight: 800; color: #f1f5f9; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .p-sc { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 900; color: #fde047; }
+  .p-info { display: flex; flex-direction: column; gap: calc(1px * var(--tbl-scale, 1)); min-width: calc(46px * var(--tbl-scale, 1)); }
+  .p-name { font-size: calc(11.5px * var(--tbl-scale, 1)); font-weight: 800; color: #f1f5f9; max-width: calc(96px * var(--tbl-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-sc { font-family: ui-monospace, monospace; font-size: calc(12.5px * var(--tbl-scale, 1)); font-weight: 900; color: #fde047; }
 
   .p-left  { top: 24%; left: 1.8%; }
-  .p-top   { top: 2.8%; right: 14%; }
+  .p-top   { top: 2.6%; left: 72%; }
   .p-right { top: 24%; right: 1.8%; }
-  .p-self  { bottom: 17%; left: 14.5%; }
+  .p-self  { bottom: 18%; left: 14%; }
 
-  /* Reference Image 5: Left-Docked Vertical Auto-Sort Tab ('理') right below Left Player */
+  /* Left-Docked Vertical Quick-Toggle Tab ('理' Auto-Sort + '亮' Same-Tile Highlight) */
   .left-tool-dock {
     position: fixed;
     left: 0;
-    top: 38%;
+    top: 39%;
     z-index: 28;
-    width: 44px;
-    padding: 8px 0 7px;
+    width: clamp(32px, calc(44px * var(--tbl-scale, 1)), 48px);
+    padding: clamp(5px, calc(8px * var(--tbl-scale, 1)), 9px) 0 clamp(5px, calc(7px * var(--tbl-scale, 1)), 8px);
     background: rgba(15, 23, 42, 0.88);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
@@ -128,16 +139,22 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
+    gap: clamp(4px, calc(6px * var(--tbl-scale, 1)), 8px);
+  }
+  .dock-sep {
+    width: 58%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(197, 160, 89, 0.55), transparent);
   }
   .dock-toggle-btn {
-    width: 36px; height: 38px;
+    width: clamp(26px, calc(36px * var(--tbl-scale, 1)), 40px);
+    height: clamp(26px, calc(36px * var(--tbl-scale, 1)), 40px);
     background: transparent;
     border: none;
     padding: 0;
     cursor: pointer;
     font-family: "Kaiti TC", "STKaiti", "BiauKai", "Songti TC", "Noto Serif TC", serif;
-    font-size: 25px;
+    font-size: clamp(18px, calc(24px * var(--tbl-scale, 1)), 27px);
     font-weight: 900;
     line-height: 1;
     color: #7A869A;
@@ -153,7 +170,7 @@
   .dock-toggle-btn::after {
     content: attr(data-tip);
     position: absolute;
-    left: 48px; top: 50%; transform: translateY(-50%);
+    left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
     background: rgba(15, 23, 42, 0.94);
     border: 1px solid #C5A059;
     color: #fef3c7;
@@ -167,12 +184,12 @@
   .dock-toggle-btn:hover::after { opacity: 1; }
   .dock-expand-arrow {
     width: 0; height: 0;
-    border-top: 6px solid transparent;
-    border-bottom: 6px solid transparent;
-    border-left: 9px solid #eab308;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 8px solid #eab308;
     opacity: 0.85;
     filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.55));
-    margin-top: 2px;
+    margin-top: 1px;
   }
 
   /* Reference Image 3: Contextual Slanted Calligraphy Action Banners (Hidden unless legal!) */
@@ -355,18 +372,12 @@
   .sb-toast.show { opacity: 1; }
 
   @media (max-height: 460px) {
+    .hud-tl-wrap { left: 7px; top: 5px; gap: 4px; }
     .hud-tl { padding: 3px 7px; border-radius: 8px; }
     .hud-tl .r1 { font-size: 9.5px; }
     .hud-round { font-size: 11.5px; }
     .hud-rem { font-size: 10px; padding: 0 5px; }
-    .tr-pill { height: 24px; font-size: 10.5px; padding: 0 7px; }
-    .tr-pill.icon-only { width: 26px; font-size: 13px; }
-    .p-card { padding: 3px 6px 3px 4px; gap: 5px; border-radius: 8px; }
-    .p-ava { width: 24px; height: 24px; font-size: 13px; border-radius: 5px; }
-    .p-name { font-size: 9.5px; }
-    .p-sc { font-size: 10.5px; }
-    .left-tool-dock { width: 34px; padding: 5px 0; top: 41%; }
-    .dock-toggle-btn { width: 28px; height: 30px; font-size: 19px; }
+    .tl-menu-btn { width: 28px; height: 28px; font-size: 13.5px; border-radius: 7px; }
     .calli-action-wrap { bottom: 19%; right: 8%; }
     .calli-bar { gap: 9px; }
     .calli-btn { min-width: 82px; height: 34px; padding: 0 14px; }
@@ -381,54 +392,53 @@
 <body>
   <div id="webgl-root"></div>
 
-  <!-- Top-Left Compact Rule & Round Card -->
-  <div class="hud-tl">
-    <div class="r1">三番起糊・週五雀友會</div>
-    <div class="r2">
-      <span class="hud-round">南圈西局</span>
-      <span id="hud-rem" class="hud-rem">餘 28</span>
+  <!-- Top-Left Compact Rule/Round Badge + Single Collapsible Menu Button (Top-Right corner completely cleared!) -->
+  <div class="hud-tl-wrap">
+    <div class="hud-tl">
+      <div class="r1">三番起糊・週五雀友會</div>
+      <div class="r2">
+        <span class="hud-round">南圈西局</span>
+        <span id="hud-rem" class="hud-rem">餘 28</span>
+      </div>
+    </div>
+    <div class="hud-tl-menu-box" id="hud-tl-menu-box">
+      <button type="button" id="btn-debug-toggle" class="tl-menu-btn" aria-label="選單與除錯" aria-expanded="false" title="選單與除錯">☰</button>
+      <div id="debug-popover" class="debug-popover">
+        <div class="dbg-sec">新功能互動測試</div>
+        <button type="button" id="btn-sim-claim" class="sb-btn">模擬鳴牌情境：關</button>
+        <button type="button" id="btn-sim-draw" class="sb-btn action">🀄 模擬自動摸牌</button>
+        <div class="dbg-sec">牌桌畫面切換</div>
+        <button type="button" id="btn-toggle-walls" class="sb-btn on">3D 牌牆：開</button>
+        <button type="button" id="btn-toggle-rows" class="sb-btn">18 張極限牌河：關</button>
+        <button type="button" id="btn-toggle-fullhand" class="sb-btn">14 張滿手牌（無副露）：關</button>
+        <div id="sel-status" class="sb-note">點擊選中底部手牌（凸起）即高亮場上同牌；再點一次或上拖打出</div>
+      </div>
     </div>
   </div>
 
-  <!-- Top-Right Settings Icon + Collapsible Debug Button -->
-  <div class="hud-tr-tools">
-    <button type="button" id="btn-debug-toggle" class="tr-pill">除錯</button>
-    <button type="button" class="tr-pill icon-only" title="設定">⚙</button>
-  </div>
-  <div id="debug-popover" class="debug-popover">
-    <div class="dbg-sec">新功能互動測試</div>
-    <button type="button" id="btn-sim-claim" class="sb-btn">模擬鳴牌情境：關</button>
-    <button type="button" id="btn-sim-draw" class="sb-btn action">🀄 模擬自動摸牌</button>
-    <div class="dbg-sec">牌桌畫面切換</div>
-    <button type="button" id="btn-toggle-walls" class="sb-btn on">3D 牌牆：開</button>
-    <button type="button" id="btn-toggle-rows" class="sb-btn">18 張極限牌河：關</button>
-    <button type="button" id="btn-toggle-fullhand" class="sb-btn">14 張滿手牌（無副露）：關</button>
-    <div id="sel-status" class="sb-note">指著或點選底部手牌，場上同牌會亮起冰藍光暈；點兩下或上拖即可打出</div>
-  </div>
-
-  <!-- 4 Compact Anime Player Cards -->
-  <div class="p-card p-top">
+  <!-- 4 Compact Anime Player Cards (Proportionally scaled & 3D-anchored) -->
+  <div id="seat-box-2" class="p-card p-top">
     <div class="p-ava"><span class="p-z">莊</span>🀄</div>
     <div class="p-info">
       <div class="p-name">涼粉</div>
       <div class="p-sc">+64</div>
     </div>
   </div>
-  <div class="p-card p-left">
+  <div id="seat-box-3" class="p-card p-left">
     <div class="p-ava">😎</div>
     <div class="p-info">
       <div class="p-name">阿強</div>
       <div class="p-sc">+16</div>
     </div>
   </div>
-  <div class="p-card p-right">
+  <div id="seat-box-1" class="p-card p-right">
     <div class="p-ava">🐧</div>
     <div class="p-info">
       <div class="p-name">M1</div>
       <div class="p-sc">-32</div>
     </div>
   </div>
-  <div class="p-card p-self active">
+  <div id="seat-box-0" class="p-card p-self active">
     <div class="p-ava">👑</div>
     <div class="p-info">
       <div class="p-name">自家(東)</div>
@@ -436,9 +446,11 @@
     </div>
   </div>
 
-  <!-- Reference Image 5: Left-Docked Auto-Sort Vertical Tab ('理') -->
+  <!-- Left-Docked Quick-Toggle Vertical Tab ('理' Auto-Sort + '亮' Same-Tile Highlight) -->
   <div class="left-tool-dock">
     <button type="button" id="btn-auto-sort" class="dock-toggle-btn" title="自動理牌" data-tip="自動理牌：關">理</button>
+    <div class="dock-sep"></div>
+    <button type="button" id="btn-lookup-toggle" class="dock-toggle-btn on" title="同牌高亮" data-tip="同牌高亮：開">亮</button>
     <div class="dock-expand-arrow" title="更多快捷開關（預留）"></div>
   </div>
 
@@ -454,8 +466,8 @@
 
   <div id="sb-toast" class="sb-toast"></div>
 
-<script src="assets/three.vendor.js"></script>
-<script src="assets/table_three.js"></script>
+<script src="assets/three.vendor.js?v=16"></script>
+<script src="assets/table_three.js?v=16"></script>
 <script>
 let toastTimer = null;
 function showToast(msg) {
@@ -474,6 +486,7 @@ let showWalls = true;
 let stress18 = false;
 let fullHand14 = false;
 let autoSort = false;
+let lookupHighlightEnabled = true;
 let simClaimMode = false;
 let selectedTileId = null;
 let drawnTileId = null;
@@ -626,7 +639,43 @@ function performSandboxDiscard(tileData) {
   );
 }
 
+function applySeatCardAnchors(metrics) {
+  if (!metrics || !metrics.anchors) return;
+  const a = metrics.anchors;
+  const s0 = document.getElementById('seat-box-0');
+  const s1 = document.getElementById('seat-box-1');
+  const s2 = document.getElementById('seat-box-2');
+  const s3 = document.getElementById('seat-box-3');
+  if (s0 && a[0]) {
+    s0.style.left = `${a[0].leftPct.toFixed(2)}%`;
+    s0.style.bottom = `${a[0].bottomPct.toFixed(2)}%`;
+    s0.style.top = 'auto';
+    s0.style.right = 'auto';
+  }
+  if (s1 && a[1]) {
+    s1.style.right = `${a[1].rightPct.toFixed(2)}%`;
+    s1.style.top = `${a[1].topPct.toFixed(2)}%`;
+    s1.style.left = 'auto';
+  }
+  if (s2 && a[2]) {
+    s2.style.left = `${a[2].leftPct.toFixed(2)}%`;
+    s2.style.top = `${a[2].topPct.toFixed(2)}%`;
+    s2.style.right = 'auto';
+  }
+  if (s3 && a[3]) {
+    s3.style.left = `${a[3].leftPct.toFixed(2)}%`;
+    s3.style.top = `${a[3].topPct.toFixed(2)}%`;
+    s3.style.right = 'auto';
+  }
+}
+
 const table3d = window.HKTableThree.createMahjongTable3D(document.getElementById('webgl-root'), {
+  lookupHighlightEnabled,
+  scaleTargetEl: document.documentElement,
+  onLayoutMetrics: applySeatCardAnchors,
+  onSelectTile(idx, td) {
+    selectedTileId = (idx >= 0 && td) ? td.id : null;
+  },
   onTapTile(td) {
     if (!td) return;
     if (selectedTileId === td.id) {
@@ -634,7 +683,9 @@ const table3d = window.HKTableThree.createMahjongTable3D(document.getElementById
     } else {
       selectedTileId = td.id;
       table3d.setSelectedTileId(selectedTileId);
-      document.getElementById('sel-status').textContent = '已選中手牌（場上同牌已冰藍高亮），再點一次或上拖打出';
+      document.getElementById('sel-status').textContent = lookupHighlightEnabled
+        ? '已選中手牌（場上同牌已冰藍高亮），再點一次或上拖打出'
+        : '已選中手牌（同牌高亮已關閉），再點一次或上拖打出';
     }
   },
   onDiscardTile(td) {
@@ -684,6 +735,12 @@ function syncDebugButtons() {
   const bSort = document.getElementById('btn-auto-sort');
   bSort.classList.toggle('on', autoSort);
   bSort.setAttribute('data-tip', autoSort ? '自動理牌：開' : '自動理牌：關');
+
+  const bLook = document.getElementById('btn-lookup-toggle');
+  if (bLook) {
+    bLook.classList.toggle('on', lookupHighlightEnabled);
+    bLook.setAttribute('data-tip', lookupHighlightEnabled ? '同牌高亮：開' : '同牌高亮：關');
+  }
 }
 
 // Left-Docked '理' Auto-Sort Toggle (Behavior A: OFF -> ON triggers smooth 260ms full sort!)
@@ -691,7 +748,6 @@ document.getElementById('btn-auto-sort').onclick = function () {
   autoSort = !autoSort;
   syncDebugButtons();
   if (autoSort) {
-    // Keep newly drawn tile separated at far right if currently holding one, sort main hand smoothly in 260ms!
     const drawn = drawnTileId != null ? selfHand.find(t => t.id === drawnTileId) : null;
     const rest = drawn ? selfHand.filter(t => t.id !== drawn.id) : selfHand.slice();
     rest.sort((a, b) => a.kind - b.kind);
@@ -703,13 +759,34 @@ document.getElementById('btn-auto-sort').onclick = function () {
   }
 };
 
-// Collapsible Debug Popover
+// Left-Docked '亮' Same-Tile Lookup Highlight Toggle (Default ON)
+document.getElementById('btn-lookup-toggle').onclick = function () {
+  lookupHighlightEnabled = !lookupHighlightEnabled;
+  syncDebugButtons();
+  table3d.setLookupHighlightEnabled(lookupHighlightEnabled);
+  showToast(lookupHighlightEnabled ? '同牌高亮：開（選中手牌時亮起）' : '同牌高亮：關');
+};
+
+// Top-Left Collapsible Menu / Debug Popover (with click-outside auto-collapse)
 const dbgBtn = document.getElementById('btn-debug-toggle');
 const dbgPop = document.getElementById('debug-popover');
-dbgBtn.onclick = function () {
+const dbgBox = document.getElementById('hud-tl-menu-box');
+function closeDebugMenu() {
+  dbgPop.classList.remove('show');
+  dbgBtn.classList.remove('open');
+  dbgBtn.setAttribute('aria-expanded', 'false');
+}
+dbgBtn.onclick = function (e) {
+  e.stopPropagation();
   const open = dbgPop.classList.toggle('show');
   dbgBtn.classList.toggle('open', open);
+  dbgBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
 };
+document.addEventListener('pointerdown', function (e) {
+  if (dbgPop.classList.contains('show') && dbgBox && !dbgBox.contains(e.target)) {
+    closeDebugMenu();
+  }
+});
 
 // Debug Control 1: 模擬鳴牌情境
 document.getElementById('btn-sim-claim').onclick = function () {
@@ -761,6 +838,10 @@ window.__sandbox = {
     }
     if (opts.simClaimMode != null) simClaimMode = opts.simClaimMode;
     if (opts.autoSort != null) autoSort = opts.autoSort;
+    if (opts.lookupHighlightEnabled != null) {
+      lookupHighlightEnabled = !!opts.lookupHighlightEnabled;
+      table3d.setLookupHighlightEnabled(lookupHighlightEnabled);
+    }
     syncDebugButtons();
     redraw();
     if (opts.selectIdx != null) {
@@ -769,6 +850,9 @@ window.__sandbox = {
     }
   },
   toggleAutoSort() { document.getElementById('btn-auto-sort').click(); },
+  toggleLookupHighlight() { document.getElementById('btn-lookup-toggle').click(); },
+  isLookupHighlightEnabled() { return table3d.isLookupHighlightEnabled(); },
+  getLayoutMetrics() { return table3d.getLayoutMetrics(); },
   simDraw() { document.getElementById('btn-sim-draw').click(); },
   discardIdx(i) { if (selfHand[i]) performSandboxDiscard(selfHand[i]); },
   getHandKinds() { return selfHand.map(t => t.kind); },

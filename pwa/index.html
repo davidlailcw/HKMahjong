@@ -608,8 +608,12 @@
       height: 100%;
       z-index: 1;
     }
+    /* Top-Left Info Card + Single Collapsible Utility Menu Button (Top-Right corner stays 100% clear!) */
+    .hud-tl-wrap {
+      position: absolute; left: 10px; top: 8px; z-index: 36;
+      display: flex; align-items: flex-start; gap: 6px;
+    }
     .hud-tl {
-      position: absolute; left: 10px; top: 8px; z-index: 20;
       background: rgba(14, 22, 24, 0.74);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -619,7 +623,7 @@
       display: flex; flex-direction: column; gap: 2px;
       pointer-events: none;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
-      max-width: 240px;
+      max-width: 230px;
     }
     .hud-tl .r1 { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hud-tl .r2 { display: flex; align-items: center; gap: 6px; }
@@ -635,79 +639,132 @@
     .hud-rem.rem-crit { border-color: #fca5a5; background: linear-gradient(145deg, #dc2626, #991b1b); color: #fef2f2; }
     .hud-turn-line { font-size: 10.5px; font-weight: 800; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .hud-tr-tools {
-      position: absolute; top: 8px; right: 10px; z-index: 30;
-      display: flex; align-items: center; gap: 5px;
-    }
-    .tr-pill {
-      height: 29px; padding: 0 9px; border-radius: 8px;
-      background: rgba(14, 22, 24, 0.76);
+    .hud-tl-menu-box { position: relative; }
+    .tl-menu-btn {
+      width: 34px; height: 34px;
+      border-radius: 9px;
+      background: rgba(14, 22, 24, 0.80);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      color: #f8fafc; font-size: 11.5px; font-weight: 800; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
-      white-space: nowrap;
+      border: 1px solid rgba(253, 224, 71, 0.42);
+      color: #fef3c7;
+      font-size: 16px; font-weight: 900;
+      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
     }
-    .tr-pill:active { transform: scale(0.94); }
-    .tr-pill.icon-only { width: 30px; padding: 0; font-size: 14px; }
-    .tr-pill.wall-on { border-color: #86efac; color: #bbf7d0; }
+    .tl-menu-btn:hover { background: rgba(24, 38, 42, 0.92); border-color: #fde047; }
+    .tl-menu-btn:active { transform: scale(0.93); }
+    .tl-menu-btn.open {
+      background: rgba(30, 48, 52, 0.95);
+      border-color: #fde047;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.45), 0 3px 10px rgba(0, 0, 0, 0.5);
+    }
+    .tl-menu-popover {
+      position: absolute; top: calc(100% + 6px); left: 0;
+      min-width: 174px;
+      padding: 6px;
+      border-radius: 11px;
+      background: rgba(12, 20, 28, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(253, 224, 71, 0.42);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.62);
+      display: flex; flex-direction: column; gap: 3px;
+      z-index: 40;
+    }
+    .tl-menu-popover.hidden { display: none; }
+    .tl-menu-item {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #f1f5f9;
+      font-size: 12px; font-weight: 800;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      text-align: left;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .tl-menu-item:hover { background: rgba(255, 255, 255, 0.10); border-color: rgba(255, 255, 255, 0.14); }
+    .tl-menu-item:active { transform: scale(0.98); }
+    .tl-menu-item .tlm-ico { width: 18px; text-align: center; font-size: 13.5px; flex-shrink: 0; }
+    .tl-menu-item .tlm-lbl { flex: 1; }
+    .tl-menu-item .tlm-val {
+      padding: 1px 6px; border-radius: 99px;
+      font-size: 10px; font-weight: 900;
+      background: rgba(148, 163, 184, 0.22); color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+    }
+    .tl-menu-item .tlm-val.on {
+      background: rgba(34, 197, 94, 0.22); color: #86efac;
+      border-color: rgba(74, 222, 128, 0.55);
+    }
+    .tl-menu-item.danger { color: #fde68a; }
+    .tl-menu-divider { height: 1px; background: rgba(255, 255, 255, 0.12); margin: 3px 4px; }
 
+    /* 4 Player Avatar Cards — Strictly Proportionally Scaled with 3D Table (--tbl-scale) */
     .p-card {
       position: absolute; z-index: 20;
-      background: rgba(14, 22, 24, 0.76);
+      background: rgba(14, 22, 24, 0.78);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1.5px solid rgba(255, 255, 255, 0.22);
-      border-radius: 10px;
-      padding: 4px 8px 4px 5px;
-      display: flex; align-items: center; gap: 7px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.46);
+      border: max(1px, calc(1.5px * var(--tbl-scale, 1))) solid rgba(255, 255, 255, 0.22);
+      border-radius: calc(10px * var(--tbl-scale, 1));
+      padding: calc(4px * var(--tbl-scale, 1)) calc(9px * var(--tbl-scale, 1)) calc(4px * var(--tbl-scale, 1)) calc(5px * var(--tbl-scale, 1));
+      display: flex; align-items: center; gap: calc(7px * var(--tbl-scale, 1));
+      box-shadow: 0 calc(4px * var(--tbl-scale, 1)) calc(12px * var(--tbl-scale, 1)) rgba(0, 0, 0, 0.46);
       pointer-events: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .p-card.active {
       border-color: #fde047;
-      box-shadow: 0 0 13px rgba(250, 204, 21, 0.62), 0 4px 12px rgba(0, 0, 0, 0.46);
+      box-shadow: 0 0 calc(13px * var(--tbl-scale, 1)) rgba(250, 204, 21, 0.62), 0 calc(4px * var(--tbl-scale, 1)) calc(12px * var(--tbl-scale, 1)) rgba(0, 0, 0, 0.46);
     }
     .p-ava {
-      width: 32px; height: 32px; border-radius: 7px; flex-shrink: 0;
+      width: calc(32px * var(--tbl-scale, 1)); height: calc(32px * var(--tbl-scale, 1));
+      border-radius: calc(7px * var(--tbl-scale, 1)); flex-shrink: 0;
       background: linear-gradient(145deg, #21574e, #102e2a);
       border: 1px solid rgba(255,255,255,0.22);
       display: flex; align-items: center; justify-content: center;
       font-family: "Songti TC","STSong","Noto Serif TC",serif;
-      font-size: 16px; font-weight: 900; color: #fde68a; position: relative;
+      font-size: calc(16px * var(--tbl-scale, 1)); font-weight: 900; color: #fde68a; position: relative;
     }
     .p-z {
-      position: absolute; top: -5px; left: -5px;
-      background: #c62828; color: #fff; font-size: 9px; font-weight: 900;
+      position: absolute; top: calc(-5px * var(--tbl-scale, 1)); left: calc(-5px * var(--tbl-scale, 1));
+      background: #c62828; color: #fff; font-size: calc(9px * var(--tbl-scale, 1)); font-weight: 900;
       font-family: -apple-system, sans-serif;
-      padding: 0 4px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.35);
+      padding: 0 calc(4px * var(--tbl-scale, 1)); border-radius: calc(4px * var(--tbl-scale, 1));
+      border: 1px solid rgba(255,255,255,0.35);
     }
     .p-b {
-      position: absolute; bottom: -5px; right: -5px;
-      background: #b45309; color: #fef08a; font-size: 8.5px; font-weight: 900;
+      position: absolute; bottom: calc(-5px * var(--tbl-scale, 1)); right: calc(-5px * var(--tbl-scale, 1));
+      background: #b45309; color: #fef08a; font-size: calc(8.5px * var(--tbl-scale, 1)); font-weight: 900;
       font-family: -apple-system, sans-serif;
-      padding: 0 3px; border-radius: 3px; border: 1px solid #fde047;
+      padding: 0 calc(3px * var(--tbl-scale, 1)); border-radius: calc(3px * var(--tbl-scale, 1));
+      border: 1px solid #fde047;
     }
-    .p-info { display: flex; flex-direction: column; gap: 1px; min-width: 44px; }
-    .p-name { font-size: 11px; font-weight: 800; color: #f1f5f9; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .p-sc { font-family: ui-monospace, "SF Mono", monospace; font-size: 12px; font-weight: 900; color: #fde047; }
+    .p-info { display: flex; flex-direction: column; gap: calc(1px * var(--tbl-scale, 1)); min-width: calc(46px * var(--tbl-scale, 1)); }
+    .p-name { font-size: calc(11.5px * var(--tbl-scale, 1)); font-weight: 800; color: #f1f5f9; max-width: calc(96px * var(--tbl-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .p-sc { font-family: ui-monospace, "SF Mono", monospace; font-size: calc(12.5px * var(--tbl-scale, 1)); font-weight: 900; color: #fde047; }
 
+    /* Fallback defaults (overridden dynamically by 3D projected anchors on resize/init) */
     .p-left  { top: 24%; left: 1.8%; }
-    .p-top   { top: 2.8%; right: 17.5%; }
+    .p-top   { top: 2.6%; left: 72%; }
     .p-right { top: 24%; right: 1.8%; }
-    .p-self  { bottom: 16.5%; left: 14%; }
+    .p-self  { bottom: 18%; left: 14%; }
 
-    /* Left-Docked Vertical Auto-Sort Tab ('理', Ref Image 5) right below Left Player */
+    /* Left-Docked Vertical Quick-Toggle Tab ('理' Auto-Sort + '亮' Same-Tile Highlight) */
     .left-tool-dock {
       position: absolute;
       left: 0;
-      top: 38%;
+      top: 39%;
       z-index: 28;
-      width: 44px;
-      padding: 8px 0 7px;
+      width: clamp(32px, calc(44px * var(--tbl-scale, 1)), 48px);
+      padding: clamp(5px, calc(8px * var(--tbl-scale, 1)), 9px) 0 clamp(5px, calc(7px * var(--tbl-scale, 1)), 8px);
       background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -718,16 +775,22 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: clamp(4px, calc(6px * var(--tbl-scale, 1)), 8px);
+    }
+    .dock-sep {
+      width: 58%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(197, 160, 89, 0.55), transparent);
     }
     .dock-toggle-btn {
-      width: 36px; height: 38px;
+      width: clamp(26px, calc(36px * var(--tbl-scale, 1)), 40px);
+      height: clamp(26px, calc(36px * var(--tbl-scale, 1)), 40px);
       background: transparent;
       border: none;
       padding: 0;
       cursor: pointer;
       font-family: "Kaiti TC", "STKaiti", "BiauKai", "Songti TC", "Noto Serif TC", serif;
-      font-size: 25px;
+      font-size: clamp(18px, calc(24px * var(--tbl-scale, 1)), 27px);
       font-weight: 900;
       line-height: 1;
       color: #7A869A;
@@ -743,7 +806,7 @@
     .dock-toggle-btn::after {
       content: attr(data-tip);
       position: absolute;
-      left: 48px; top: 50%; transform: translateY(-50%);
+      left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
       background: rgba(15, 23, 42, 0.94);
       border: 1px solid #C5A059;
       color: #fef3c7;
@@ -757,12 +820,12 @@
     .dock-toggle-btn:hover::after { opacity: 1; }
     .dock-expand-arrow {
       width: 0; height: 0;
-      border-top: 6px solid transparent;
-      border-bottom: 6px solid transparent;
-      border-left: 9px solid #eab308;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+      border-left: 8px solid #eab308;
       opacity: 0.85;
       filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.55));
-      margin-top: 2px;
+      margin-top: 1px;
     }
 
     /* Contextual Dynamic Slanted Calligraphy Action Banners (Ref Image 3, Hidden unless legal!) */
@@ -885,20 +948,15 @@
       bottom: 24%; width: min(56vw, 440px); z-index: 25;
     }
     @media (max-height: 460px) {
-      .hud-tl { padding: 3px 7px; border-radius: 8px; max-width: 195px; }
+      .hud-tl-wrap { left: 7px; top: 5px; gap: 4px; }
+      .hud-tl { padding: 3px 7px; border-radius: 8px; max-width: 185px; }
       .hud-tl .r1 { font-size: 9.5px; }
       .hud-round { font-size: 11.5px; }
       .hud-rem { font-size: 10px; padding: 0 5px; }
       .hud-turn-line { font-size: 9.5px; }
-      .tr-pill { height: 24px; font-size: 10px; padding: 0 6px; }
-      .tr-pill.icon-only { width: 25px; font-size: 12.5px; }
-      .p-card { padding: 3px 6px 3px 4px; gap: 5px; border-radius: 8px; }
-      .p-ava { width: 24px; height: 24px; font-size: 12.5px; border-radius: 5px; }
-      .p-name { font-size: 9.5px; max-width: 58px; }
-      .p-sc { font-size: 10.5px; }
-      .p-top { right: 23.5%; }
-      .left-tool-dock { width: 34px; padding: 5px 0; top: 41%; }
-      .dock-toggle-btn { width: 28px; height: 30px; font-size: 19px; }
+      .tl-menu-btn { width: 28px; height: 28px; font-size: 13.5px; border-radius: 7px; }
+      .tl-menu-popover { min-width: 158px; padding: 5px; }
+      .tl-menu-item { padding: 5px 7px; font-size: 11px; }
       .calli-action-wrap { bottom: 19%; right: 8%; }
       .calli-bar { gap: 9px; }
       .calli-btn { min-width: 82px; height: 34px; padding: 0 14px; }
@@ -1692,37 +1750,61 @@
 <section id="screen-game" class="screen hidden">
   <div id="webgl-table-root"></div>
 
-  <!-- Top-Left Compact Rule / Round / Remaining / Turn Status Card -->
-  <div class="hud-tl">
-    <div class="r1">
-      <span id="wood-group-tag">單機練習</span>
-      <span id="wood-net-tag" class="hidden" style="color:#86efac;">🌐 ------</span>
+  <!-- Top-Left Compact Rule/Round Card + Single Collapsible Utility Menu (Top-Right corner completely cleared!) -->
+  <div class="hud-tl-wrap">
+    <div class="hud-tl">
+      <div class="r1">
+        <span id="wood-group-tag">單機練習</span>
+        <span id="wood-net-tag" class="hidden" style="color:#86efac;">🌐 ------</span>
+      </div>
+      <div class="r2">
+        <span id="wood-round" class="hud-round">東圈 東一局</span>
+        <span id="wall-rem-badge" class="hud-rem">餘 <span id="wall-rem-num">70</span></span>
+      </div>
+      <div id="wood-turn" class="hud-turn-line">輪到你出牌</div>
     </div>
-    <div class="r2">
-      <span id="wood-round" class="hud-round">東圈 東一局</span>
-      <span id="wall-rem-badge" class="hud-rem">餘 <span id="wall-rem-num">70</span></span>
+
+    <div class="hud-tl-menu-box" id="hud-tl-menu-box">
+      <button type="button" id="btn-tl-menu" class="tl-menu-btn" aria-label="選單與設定" aria-expanded="false" title="選單與設定">☰</button>
+      <div id="tl-menu-popover" class="tl-menu-popover hidden" role="menu">
+        <button type="button" id="btn-game-walls" class="tl-menu-item wall-on" role="menuitem">
+          <span class="tlm-ico">🧱</span>
+          <span class="tlm-lbl">3D 牌牆</span>
+          <span id="tl-wall-state" class="tlm-val on">開</span>
+        </button>
+        <button type="button" id="btn-game-sound" class="tl-menu-item" role="menuitem">
+          <span id="tl-sound-ico" class="tlm-ico">🔊</span>
+          <span class="tlm-lbl">遊戲音效</span>
+          <span id="tl-sound-state" class="tlm-val on">開</span>
+        </button>
+        <button type="button" id="btn-game-rules" class="tl-menu-item" role="menuitem">
+          <span class="tlm-ico">📜</span>
+          <span class="tlm-lbl">番數表</span>
+        </button>
+        <button type="button" id="btn-game-settings" class="tl-menu-item" role="menuitem">
+          <span class="tlm-ico">⚙</span>
+          <span class="tlm-lbl">牌局設定</span>
+        </button>
+        <div class="tl-menu-divider"></div>
+        <button type="button" id="btn-game-save" class="tl-menu-item danger" role="menuitem">
+          <span class="tlm-ico">🏠</span>
+          <span id="tl-save-lbl" class="tlm-lbl">保存對局</span>
+        </button>
+      </div>
     </div>
-    <div id="wood-turn" class="hud-turn-line">輪到你出牌</div>
   </div>
 
-  <!-- Top-Right Compact Utility Toolbar -->
-  <div class="hud-tr-tools">
-    <button type="button" id="btn-game-walls" class="tr-pill wall-on" title="顯示或隱藏 3D 牌牆">牆</button>
-    <button type="button" id="btn-game-save" class="tr-pill">保存</button>
-    <button type="button" id="btn-game-rules" class="tr-pill">番表</button>
-    <button type="button" id="btn-game-sound" class="tr-pill icon-only" aria-label="音效">🔊</button>
-    <button type="button" id="btn-game-settings" class="tr-pill icon-only" aria-label="設定">⚙</button>
-  </div>
-
-  <!-- 4 Compact Semi-Transparent Anime Player Cards -->
+  <!-- 4 Compact Semi-Transparent Anime Player Cards (Proportionally scaled with 3D table) -->
   <div id="seat-box-2" class="p-card p-top"></div>
   <div id="seat-box-3" class="p-card p-left"></div>
   <div id="seat-box-1" class="p-card p-right"></div>
   <div id="seat-box-0" class="p-card p-self"></div>
 
-  <!-- Left-Docked Vertical Auto-Sort Tab ('理', Ref Image 5) -->
+  <!-- Left-Docked Vertical Quick-Toggle Tab ('理' Auto-Sort + '亮' Same-Tile Highlight) -->
   <div class="left-tool-dock">
     <button type="button" id="btn-auto-sort" class="dock-toggle-btn" title="自動理牌" data-tip="自動理牌：關">理</button>
+    <div class="dock-sep"></div>
+    <button type="button" id="btn-lookup-toggle" class="dock-toggle-btn on" title="同牌高亮" data-tip="同牌高亮：開">亮</button>
     <div class="dock-expand-arrow" title="更多快捷開關（預留）"></div>
   </div>
 
@@ -2005,14 +2087,14 @@
 
 </div><!-- /#app-stage -->
 
-<script src="assets/tiles.js?v=15"></script>
-<script src="assets/fantable.js?v=15"></script>
-<script src="assets/groups.js?v=15"></script>
-<script src="assets/tactile.js?v=15"></script>
-<script src="assets/table3d.js?v=15"></script>
-<script src="assets/three.vendor.js?v=15"></script>
-<script src="assets/table_three.js?v=15"></script>
-<script src="assets/net.js?v=15"></script>
+<script src="assets/tiles.js?v=16"></script>
+<script src="assets/fantable.js?v=16"></script>
+<script src="assets/groups.js?v=16"></script>
+<script src="assets/tactile.js?v=16"></script>
+<script src="assets/table3d.js?v=16"></script>
+<script src="assets/three.vendor.js?v=16"></script>
+<script src="assets/table_three.js?v=16"></script>
+<script src="assets/net.js?v=16"></script>
 <script>
 // Strictly lock zoom & request landscape orientation where supported
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
@@ -3791,11 +3873,15 @@ function openRulesModal() {
 
 const SHOW_WALLS_3D_KEY = 'hkmahjong.showWalls3D';
 const AUTO_SORT_KEY = 'hkmahjong.autoSort3D';
+const LOOKUP_HIGHLIGHT_KEY = 'hkmahjong.lookupHighlight3D';
 let showWalls3D = (() => {
   try { return localStorage.getItem(SHOW_WALLS_3D_KEY) !== '0'; } catch (_) { return true; }
 })();
 let autoSortEnabled = (() => {
   try { return localStorage.getItem(AUTO_SORT_KEY) === '1'; } catch (_) { return false; }
+})();
+let lookupHighlightEnabled = (() => {
+  try { return localStorage.getItem(LOOKUP_HIGHLIGHT_KEY) !== '0'; } catch (_) { return true; }
 })();
 let table3dInstance = null;
 
@@ -3804,6 +3890,23 @@ function syncAutoSortButton() {
   if (!btn) return;
   btn.classList.toggle('on', autoSortEnabled);
   btn.setAttribute('data-tip', autoSortEnabled ? '自動理牌：開' : '自動理牌：關');
+}
+
+function syncLookupToggleButton() {
+  const btn = document.getElementById('btn-lookup-toggle');
+  if (!btn) return;
+  btn.classList.toggle('on', lookupHighlightEnabled);
+  btn.setAttribute('data-tip', lookupHighlightEnabled ? '同牌高亮：開' : '同牌高亮：關');
+}
+
+function toggleLookupHighlight() {
+  lookupHighlightEnabled = !lookupHighlightEnabled;
+  try { localStorage.setItem(LOOKUP_HIGHLIGHT_KEY, lookupHighlightEnabled ? '1' : '0'); } catch (_) {}
+  syncLookupToggleButton();
+  if (table3dInstance && table3dInstance.setLookupHighlightEnabled) {
+    table3dInstance.setLookupHighlightEnabled(lookupHighlightEnabled);
+  }
+  showToast(lookupHighlightEnabled ? '同牌高亮：開' : '同牌高亮：關');
 }
 
 function toggleAutoSort() {
@@ -3833,13 +3936,45 @@ function setShowWalls3D(val) {
   showWalls3D = !!val;
   try { localStorage.setItem(SHOW_WALLS_3D_KEY, showWalls3D ? '1' : '0'); } catch (_) {}
   const btn = document.getElementById('btn-game-walls');
-  if (btn) {
-    btn.classList.toggle('wall-on', showWalls3D);
-    btn.textContent = showWalls3D ? '牆✓' : '牆✕';
+  if (btn) btn.classList.toggle('wall-on', showWalls3D);
+  const wallSt = document.getElementById('tl-wall-state');
+  if (wallSt) {
+    wallSt.textContent = showWalls3D ? '開' : '關';
+    wallSt.classList.toggle('on', showWalls3D);
   }
   const cb = document.getElementById('set-show-walls');
   if (cb) cb.checked = showWalls3D;
   if (table3dInstance) table3dInstance.setWallsVisible(showWalls3D);
+}
+
+function applySeatCardAnchors(metrics) {
+  if (!metrics || !metrics.anchors) return;
+  const a = metrics.anchors;
+  const s0 = document.getElementById('seat-box-0');
+  const s1 = document.getElementById('seat-box-1');
+  const s2 = document.getElementById('seat-box-2');
+  const s3 = document.getElementById('seat-box-3');
+  if (s0 && a[0]) {
+    s0.style.left = `${a[0].leftPct.toFixed(2)}%`;
+    s0.style.bottom = `${a[0].bottomPct.toFixed(2)}%`;
+    s0.style.top = 'auto';
+    s0.style.right = 'auto';
+  }
+  if (s1 && a[1]) {
+    s1.style.right = `${a[1].rightPct.toFixed(2)}%`;
+    s1.style.top = `${a[1].topPct.toFixed(2)}%`;
+    s1.style.left = 'auto';
+  }
+  if (s2 && a[2]) {
+    s2.style.left = `${a[2].leftPct.toFixed(2)}%`;
+    s2.style.top = `${a[2].topPct.toFixed(2)}%`;
+    s2.style.right = 'auto';
+  }
+  if (s3 && a[3]) {
+    s3.style.left = `${a[3].leftPct.toFixed(2)}%`;
+    s3.style.top = `${a[3].topPct.toFixed(2)}%`;
+    s3.style.right = 'auto';
+  }
 }
 
 function openSettingsModal() {
@@ -3915,6 +4050,9 @@ function ensureTable3D() {
 
   table3dInstance = window.HKTableThree.createMahjongTable3D(root, {
     supportPortraitRotation: true,
+    lookupHighlightEnabled,
+    scaleTargetEl: document.getElementById('screen-game'),
+    onLayoutMetrics: applySeatCardAnchors,
 
     onSelectTile(idx, td) {
       state.selectedTileId = (idx >= 0 && td) ? td.id : null;
@@ -4102,14 +4240,16 @@ function renderGame() {
       netTag.textContent = `🌐 ${mp.roomCode}`;
     } else netTag.classList.add('hidden');
   }
-  const saveBtn = document.getElementById('btn-game-save');
-  if (saveBtn) {
-    saveBtn.textContent = mp.mode === 'guest' ? '離桌' : (state.groupId ? '保存' : '主頁');
+  const saveLbl = document.getElementById('tl-save-lbl');
+  if (saveLbl) {
+    saveLbl.textContent = mp.mode === 'guest' ? '離開牌桌' : (state.groupId ? '保存並返回' : '返回主頁');
   }
   const wallBtn = document.getElementById('btn-game-walls');
-  if (wallBtn) {
-    wallBtn.classList.toggle('wall-on', showWalls3D);
-    wallBtn.textContent = showWalls3D ? '牆✓' : '牆✕';
+  if (wallBtn) wallBtn.classList.toggle('wall-on', showWalls3D);
+  const wallSt = document.getElementById('tl-wall-state');
+  if (wallSt) {
+    wallSt.textContent = showWalls3D ? '開' : '關';
+    wallSt.classList.toggle('on', showWalls3D);
   }
   const roundEl = document.getElementById('wood-round');
   if (roundEl) roundEl.textContent = currentRoundLabel();
@@ -5170,11 +5310,27 @@ function confirmOpenTableModal() {
 // ============================================================
 // 12. EVENT BINDINGS & SERVICE WORKER
 // ============================================================
+function closeTopLeftMenu() {
+  const pop = document.getElementById('tl-menu-popover');
+  const btn = document.getElementById('btn-tl-menu');
+  if (pop) pop.classList.add('hidden');
+  if (btn) {
+    btn.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
 function setSound(val) {
   soundEnabled = !!val;
   if (window.HKTactile) window.HKTactile.setSoundEnabled(soundEnabled);
   document.getElementById('btn-home-sound').textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
-  document.getElementById('btn-game-sound').textContent = soundEnabled ? '🔊' : '🔇';
+  const sndIco = document.getElementById('tl-sound-ico');
+  if (sndIco) sndIco.textContent = soundEnabled ? '🔊' : '🔇';
+  const sndSt = document.getElementById('tl-sound-state');
+  if (sndSt) {
+    sndSt.textContent = soundEnabled ? '開' : '關';
+    sndSt.classList.toggle('on', soundEnabled);
+  }
   document.getElementById('set-sound').checked = soundEnabled;
   const optSnd = document.getElementById('opt-sound');
   if (optSnd) optSnd.checked = soundEnabled;
@@ -5187,7 +5343,7 @@ if (optSndEl) optSndEl.onchange = e => setSound(e.target.checked);
 
 document.getElementById('btn-home-rules').onclick = openRulesModal;
 document.getElementById('btn-hub-rules').onclick = openRulesModal;
-document.getElementById('btn-game-rules').onclick = openRulesModal;
+document.getElementById('btn-game-rules').onclick = () => { closeTopLeftMenu(); openRulesModal(); };
 document.getElementById('btn-close-rules').onclick = () => document.getElementById('modal-rules').classList.add('hidden');
 
 // Create Group Modal
@@ -5309,11 +5465,12 @@ function saveAndReturnToGroup() {
   switchScreen('group');
   showToast(`已保存對局（${currentRoundLabel()}），下次可原位原圈繼續`);
 }
-document.getElementById('btn-game-save').onclick = saveAndReturnToGroup;
+document.getElementById('btn-game-save').onclick = () => { closeTopLeftMenu(); saveAndReturnToGroup(); };
 document.getElementById('btn-set-save-exit').onclick = saveAndReturnToGroup;
 document.getElementById('btn-res-save-exit').onclick = saveAndReturnToGroup;
 
 document.getElementById('btn-game-settings').onclick = () => {
+  closeTopLeftMenu();
   openSettingsModal();
   const isGuest = mp.mode === 'guest';
   const isSolo = !state.groupId;
@@ -5335,9 +5492,30 @@ document.getElementById('btn-res-early-settle').onclick = () => {
   showEarlySettlePreview();
 };
 
+const _btnTlMenu = document.getElementById('btn-tl-menu');
+const _tlMenuPop = document.getElementById('tl-menu-popover');
+const _tlMenuBox = document.getElementById('hud-tl-menu-box');
+if (_btnTlMenu && _tlMenuPop) {
+  _btnTlMenu.onclick = (e) => {
+    e.stopPropagation();
+    const willOpen = _tlMenuPop.classList.contains('hidden');
+    _tlMenuPop.classList.toggle('hidden', !willOpen);
+    _btnTlMenu.classList.toggle('open', willOpen);
+    _btnTlMenu.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (!_tlMenuPop.classList.contains('hidden') && _tlMenuBox && !_tlMenuBox.contains(e.target)) {
+      closeTopLeftMenu();
+    }
+  });
+}
+
 const _btnAutoSort = document.getElementById('btn-auto-sort');
 if (_btnAutoSort) _btnAutoSort.onclick = toggleAutoSort;
 syncAutoSortButton();
+const _btnLookup = document.getElementById('btn-lookup-toggle');
+if (_btnLookup) _btnLookup.onclick = toggleLookupHighlight;
+syncLookupToggleButton();
 document.getElementById('btn-next-round').onclick = () => {
   if (state.phase === 'matchEnded') {
     document.getElementById('modal-result').classList.add('hidden');

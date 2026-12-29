@@ -25,7 +25,7 @@
   const C_BLUE  = '#1A4B8C';
   const C_GOLD  = '#B88412';
   const C_PINK  = '#C4386A';
-  const FACE_BG = '#F3F1E8';
+  const FACE_BG = '#FCFBF8';
   const WAN_CH  = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
   const FONT_SERIF = '"Kaiti TC","STKaiti","BiauKai","Songti TC","STSong","Noto Serif CJK HK","Noto Serif TC",serif';
 
@@ -374,28 +374,30 @@
     cv.height = 706;
     const ctx = cv.getContext('2d');
 
-    const grad = ctx.createLinearGradient(0, 0, 0, 706);
     if (cyanHighlight) {
-      grad.addColorStop(0, '#DDF4FF');
-      grad.addColorStop(0.65, '#C4ECFF');
-      grad.addColorStop(1, '#A9E2FE');
+      const grad = ctx.createLinearGradient(0, 0, 0, 706);
+      grad.addColorStop(0, '#E2F6FF');
+      grad.addColorStop(0.65, '#C8EEFF');
+      grad.addColorStop(1, '#ADE3FE');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 706);
+
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 20;
+      ctx.beginPath();
+      ctx.roundRect(10, 10, 492, 686, 36);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.80)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(24, 24, 464, 658, 26);
+      ctx.stroke();
     } else {
-      grad.addColorStop(0, '#F5F3EA');
-      grad.addColorStop(0.7, '#F3F1E8');
-      grad.addColorStop(1, '#E8E4D7');
+      // Seamless pure ivory-white matching ivoryMat (#FCFBF8) with zero abrupt dark border
+      ctx.fillStyle = FACE_BG;
+      ctx.fillRect(0, 0, 512, 706);
     }
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 512, 706);
-
-    ctx.strokeStyle = cyanHighlight ? '#38BDF8' : '#9D9688';
-    ctx.lineWidth = cyanHighlight ? 22 : 14;
-    ctx.strokeRect(7, 7, 498, 692);
-
-    ctx.strokeStyle = cyanHighlight ? 'rgba(56, 189, 248, 0.85)' : 'rgba(155, 148, 134, 0.42)';
-    ctx.lineWidth = cyanHighlight ? 10 : 6;
-    ctx.beginPath();
-    ctx.roundRect(22, 22, 468, 662, 28);
-    ctx.stroke();
 
     drawTileGlyph(ctx, kind);
 
@@ -409,22 +411,6 @@
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAniso || 8;
     tex.needsUpdate = true;
-    return tex;
-  }
-
-  function createTileSideTexture(THREE, baseHex, edgeHex, maxAniso) {
-    const cv = document.createElement('canvas');
-    cv.width = 256;
-    cv.height = 256;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = baseHex;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = edgeHex;
-    ctx.lineWidth = 12;
-    ctx.strokeRect(6, 6, 244, 244);
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = maxAniso || 4;
     return tex;
   }
 
@@ -728,12 +714,12 @@
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 8;
 
-    // ---- Soft Even Anime Daylight ----
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xc8d8d0, 1.08);
+    // ---- Crisp Bright Studio Daylight (Balanced for Three.js physical diffuse / pi) ----
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xf2f4f2, 2.15);
     scene.add(hemi);
 
-    const dirKey = new THREE.DirectionalLight(0xfffaf2, 0.42);
-    dirKey.position.set(6, 30, 11);
+    const dirKey = new THREE.DirectionalLight(0xfffdf8, 0.95);
+    dirKey.position.set(5, 28, 15);
     dirKey.castShadow = true;
     dirKey.shadow.mapSize.width = 2048;
     dirKey.shadow.mapSize.height = 2048;
@@ -748,11 +734,12 @@
     scene.add(dirKey);
 
     // ---- 100% Matte Felt + Dedicated 22% Soft Contact Shadow Plane ----
+    // Table/rail materials use a ~0.76 sRGB color multiplier to retain deep emerald/mahogany richness under brighter tile daylight.
     const FELT_HALF_X = 14.3;
     const FELT_HALF_Z = 14.0;
     const feltMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(FELT_HALF_X * 2, FELT_HALF_Z * 2),
-      new THREE.MeshLambertMaterial({ map: createFeltTexture(THREE, maxAniso) })
+      new THREE.MeshLambertMaterial({ map: createFeltTexture(THREE, maxAniso), color: 0xbcbcbc })
     );
     feltMesh.rotation.x = -Math.PI / 2;
     feltMesh.position.y = 0;
@@ -768,8 +755,8 @@
     scene.add(shadowPlane);
 
     // ---- 100% Matte Mahogany Wood Rails + Wide Side Aprons ----
-    const woodMat = new THREE.MeshLambertMaterial({ map: createWoodTexture(THREE, maxAniso) });
-    const outerDeckMat = new THREE.MeshLambertMaterial({ color: 0x3a190a });
+    const woodMat = new THREE.MeshLambertMaterial({ map: createWoodTexture(THREE, maxAniso), color: 0xbcbcbc });
+    const outerDeckMat = new THREE.MeshLambertMaterial({ color: 0x2b1207 });
     const railHGeo = new THREE.RoundedBoxGeometry((FELT_HALF_X + 2.0) * 2, 0.58, 2.0, 3, 0.08);
     for (const z of [-(FELT_HALF_Z + 1.0), FELT_HALF_Z + 1.0]) {
       const m = new THREE.Mesh(railHGeo, woodMat);
@@ -788,7 +775,7 @@
       a.position.set(x, 0.21, 0);
       scene.add(a);
     }
-    const goldMat = new THREE.MeshLambertMaterial({ color: 0xc29642 });
+    const goldMat = new THREE.MeshLambertMaterial({ color: 0x987432 });
     const lipHGeo = new THREE.BoxGeometry(FELT_HALF_X * 2 + 0.2, 0.06, 0.1);
     const lipVGeo = new THREE.BoxGeometry(0.1, 0.06, FELT_HALF_Z * 2 + 0.2);
     for (const z of [-FELT_HALF_Z, FELT_HALF_Z]) {
@@ -798,36 +785,43 @@
       const l = new THREE.Mesh(lipVGeo, goldMat); l.position.set(x, 0.03, 0); scene.add(l);
     }
 
-    // ---- Center Wind Compass Dial at (0, 0.05, 0), size 6.0 x 6.0 ----
+    // ---- Center Wind Compass Dial at (0, 0.05, 0), size 5.4 x 5.4 (clears 3-row discards from tile walls) ----
     const compassBase = new THREE.Mesh(
-      new THREE.RoundedBoxGeometry(6.0, 0.14, 6.0, 3, 0.08),
-      new THREE.MeshLambertMaterial({ color: 0x1e262e })
+      new THREE.RoundedBoxGeometry(5.4, 0.14, 5.4, 3, 0.08),
+      new THREE.MeshLambertMaterial({ color: 0x161d24 })
     );
     compassBase.position.set(0, 0.05, 0);
     compassBase.castShadow = true;
     scene.add(compassBase);
 
-    const compassFaceMat = new THREE.MeshLambertMaterial({});
-    const compassFace = new THREE.Mesh(new THREE.PlaneGeometry(5.78, 5.78), compassFaceMat);
+    const compassFaceMat = new THREE.MeshLambertMaterial({ color: 0xc4c4c4 });
+    const compassFace = new THREE.Mesh(new THREE.PlaneGeometry(5.20, 5.20), compassFaceMat);
     compassFace.rotation.x = -Math.PI / 2;
     compassFace.position.set(0, 0.125, 0);
     scene.add(compassFace);
 
     // ---- Unified Single Physical Mahjong Tile Mold (W=1.0, H=1.38, D=0.72) ----
-    const ivoryGeo = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_IVORY + 0.025, 3, 0.065);
-    const backGeo  = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_BACK + 0.025, 3, 0.065);
-    const faceGeo  = new THREE.PlaneGeometry(TILE_W * 0.91, TILE_H * 0.91);
+    // Smooth 4-segment rounded bevels + flush inner face plane (0.86 x 0.90) eliminate artificial dark edge borders.
+    const ivoryGeo = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_IVORY + 0.025, 4, 0.068);
+    const backGeo  = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_BACK + 0.025, 4, 0.068);
+    const faceGeo  = new THREE.PlaneGeometry(TILE_W * 0.86, TILE_H * 0.90);
 
-    const ivoryMat = new THREE.MeshLambertMaterial({
-      map: createTileSideTexture(THREE, '#F3F1E8', '#B8B0A0', maxAniso),
+    const ivoryMat = new THREE.MeshStandardMaterial({
+      color: 0xfcfbf8,
+      roughness: 0.46,
+      metalness: 0.0,
     });
-    const cyanIvoryMat = new THREE.MeshLambertMaterial({
-      map: createTileSideTexture(THREE, '#CBEFFF', '#38BDF8', maxAniso),
+    const cyanIvoryMat = new THREE.MeshStandardMaterial({
+      color: 0xcbefff,
+      roughness: 0.44,
+      metalness: 0.0,
       emissive: new THREE.Color(0x38bdf8),
       emissiveIntensity: 0.28,
     });
-    const backMat = new THREE.MeshLambertMaterial({
-      map: createTileSideTexture(THREE, '#23944C', '#145C2E', maxAniso),
+    const backMat = new THREE.MeshStandardMaterial({
+      color: 0x1d8a45,
+      roughness: 0.42,
+      metalness: 0.0,
     });
     const peekBackFaceMat = new THREE.MeshLambertMaterial({
       map: createPeekCueTexture(THREE, maxAniso),
@@ -838,7 +832,11 @@
     function getFaceMat(kind, cloneForHighlight = false) {
       if (!faceMatCache.has(kind)) {
         const tex = createTileFaceTexture(THREE, kind, maxAniso, false);
-        faceMatCache.set(kind, new THREE.MeshLambertMaterial({ map: tex }));
+        faceMatCache.set(kind, new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.46,
+          metalness: 0.0,
+        }));
       }
       const base = faceMatCache.get(kind);
       return cloneForHighlight ? base.clone() : base;
@@ -847,8 +845,10 @@
     function getCyanFaceMat(kind) {
       if (!cyanFaceMatCache.has(kind)) {
         const tex = createTileFaceTexture(THREE, kind, maxAniso, true);
-        cyanFaceMatCache.set(kind, new THREE.MeshLambertMaterial({
+        cyanFaceMatCache.set(kind, new THREE.MeshStandardMaterial({
           map: tex,
+          roughness: 0.44,
+          metalness: 0.0,
           emissive: new THREE.Color(0x38bdf8),
           emissiveIntensity: 0.24,
         }));
@@ -874,7 +874,7 @@
 
       if (kind != null && kind >= 0) {
         const face = new THREE.Mesh(faceGeo, getFaceMat(kind, !!options.cloneBody));
-        face.position.z = TILE_D / 2 + 0.015;
+        face.position.z = TILE_D / 2 + 0.014;
         grp.add(face);
         grp.userData.faceMesh = face;
         grp.userData.baseFaceMat = face.material;
@@ -1125,16 +1125,16 @@
     }
 
     // ---- Tracked 3D Wall Head (Normal Draw) & Wall Tail (Flower / Kong Replacement) Positions ----
-    let nextHeadWallPos = new THREE.Vector3(-4.5, TILE_D * 1.5, 8.05);
-    let lastHeadWallPos = new THREE.Vector3(-4.5, TILE_D * 1.5, 8.05);
-    let nextTailWallPos = new THREE.Vector3(4.5, TILE_D * 1.5, -8.05);
-    let lastTailWallPos = new THREE.Vector3(4.5, TILE_D * 1.5, -8.05);
+    let nextHeadWallPos = new THREE.Vector3(-4.5, TILE_D * 1.5, 8.00);
+    let lastHeadWallPos = new THREE.Vector3(-4.5, TILE_D * 1.5, 8.00);
+    let nextTailWallPos = new THREE.Vector3(4.5, TILE_D * 1.5, -8.00);
+    let lastTailWallPos = new THREE.Vector3(4.5, TILE_D * 1.5, -8.00);
     let flyingHideHandTileId = null;
 
     // ---- Build Realistic 4-Sided Double-Tier Tile Walls ----
     function buildWalls(data) {
       wallGroup.visible = data.showWalls !== false;
-      const WALL_DIST = 7.90;
+      const WALL_DIST = 8.00;
       const wallStacksPerSide = 14;
       const wallStepW = 1.01;
       const wallSpanStart = -((wallStacksPerSide - 1) * wallStepW) / 2;
@@ -1305,10 +1305,10 @@
 
       const stepW = TILE_W + 0.015;
 
-      // 2. Pinwheel Discard Rivers (9 tiles/row, 2 rows = 18 interlocking into 12.14x12.14 square)
+      // 2. Pinwheel Discard Rivers (9 tiles/row, up to 3 rows = 27 tiles; row 3 outer edge 7.06 clears wall inner edge 7.31 by 0.25)
       const pinStepX = 1.006;
-      const pinStartCenterX = -6.05 + TILE_W / 2;
-      const pinRowZ = [3.25 + TILE_H / 2, 4.69 + TILE_H / 2, 6.13 + TILE_H / 2];
+      const pinStartCenterX = -6.28 + TILE_W / 2;
+      const pinRowZ = [2.86 + TILE_H / 2, 4.27 + TILE_H / 2, 5.68 + TILE_H / 2];
       const seatRotY = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 
       claimHighlightGroup.visible = false;
@@ -1325,7 +1325,7 @@
           const row = Math.floor(idx / 9);
           const col = idx % 9;
           const lx = pinStartCenterX + col * pinStepX;
-          const lz = pinRowZ[Math.min(row, 2)] + (row > 2 ? (row - 2) * 1.44 : 0);
+          const lz = pinRowZ[Math.min(row, 2)] + (row > 2 ? (row - 2) * 1.41 : 0);
           const wx = lx * cosT + lz * sinT;
           const wz = -lx * sinT + lz * cosT;
 
@@ -1364,42 +1364,13 @@
       buildWalls(data);
 
       // 4. Four-Player Left-Side Exposed Melds (Outer/Lower Row) & Independent Flowers Row (Upper/Inner Row ABOVE Melds)
+      // Place melds first and record each opponent's exact meld end coordinate in their standing-hand axis so standing hands NEVER collide!
       const meldsRaw = data.melds || [[], [], [], []];
       const flowersRaw = data.flowers || [[], [], [], []];
       const meldGroups = [0, 1, 2, 3].map(s => normalizeMeldsOnly(meldsRaw[s]));
       const flowerLists = [0, 1, 2, 3].map(s => normalizeFlowersOnly(flowersRaw[s]));
       const meldTileCounts = meldGroups.map(gs => gs.reduce((a, g) => a + g.length, 0));
 
-      // 5. Three Opponent Standing Concealed Hands
-      const oppCounts = data.oppHandCounts || [0, 7, 7, 7];
-      const oppHasDrawnArr = data.oppHasDrawn || [false, data.activeSeat === 1, data.activeSeat === 2, data.activeSeat === 3];
-      const oppSpecs = [
-        { seat: 2, rotY: Math.PI,      posFn: (a) => [-a, -11.3], offsetAlong: (meldTileCounts[2] > 0 ? Math.min(4.2, 2.2 + meldTileCounts[2] * 0.16) : 0) },
-        { seat: 1, rotY: Math.PI / 2,  posFn: (a) => [12.0, -a],  offsetAlong: (meldTileCounts[1] > 0 ? Math.min(4.0, 2.2 + meldTileCounts[1] * 0.16) : 0) },
-        { seat: 3, rotY: -Math.PI / 2, posFn: (a) => [-12.0, a],  offsetAlong: (meldTileCounts[3] > 0 ? Math.min(3.8, 1.8 + meldTileCounts[3] * 0.16) : 0) },
-      ];
-      for (const os of oppSpecs) {
-        const cnt = oppCounts[os.seat] || 0;
-        const hasDrawn = !!oppHasDrawnArr[os.seat] && cnt >= 2;
-        const mainCnt = hasDrawn ? Math.max(0, cnt - 1) : cnt;
-        const totalSpan = mainCnt * stepW + (hasDrawn ? stepW + 0.35 : 0);
-        const startA = os.offsetAlong - totalSpan / 2 + TILE_W / 2;
-        for (let i = 0; i < cnt; i++) {
-          const isDrawn = hasDrawn && i === cnt - 1;
-          const a = startA + i * stepW + (isDrawn ? 0.35 : 0);
-          const [ox, oz] = os.posFn(a);
-          const st = buildTileMesh(-1);
-          st.rotation.order = 'YXZ';
-          st.rotation.x = 0;
-          st.rotation.y = os.rotY;
-          st.position.set(ox, TILE_H / 2, oz);
-          st.userData.basePos = st.position.clone();
-          dynamicTableGroup.add(st);
-          oppRackNodes[os.seat].push(st);
-        }
-      }
-
-      // Place each seat's Melds (outer/lower row) & Flowers (dedicated upper/inner row ABOVE melds, aligned to left start!)
       const meldGap = 0.22;
       const registerPublicMeldTile = (mt, item) => {
         if (!item.faceDown && item.kind != null && item.kind >= 0) {
@@ -1423,6 +1394,12 @@
         registerPublicMeldTile(mt, item);
       };
 
+      // Track each opponent's furthest meld edge along their standing-hand axis `a`:
+      //   Seat 1 (Right): posFn(a) = [12.0, -a]  => a = -z
+      //   Seat 2 (Top):   posFn(a) = [-a, -11.3] => a = -x
+      //   Seat 3 (Left):  posFn(a) = [-12.0, a]  => a = +z
+      const meldEndAlong = { 1: null, 2: null, 3: null };
+
       // Seat 0 (Self, Bottom-Left): Melds on lower row (z = 11.22), Flowers independently ABOVE on upper row (z = 9.60)
       let cursor = -11.4;
       for (const g of meldGroups[0]) {
@@ -1436,12 +1413,14 @@
       }
 
       // Seat 1 (Right, Bottom-Right): Melds on outer row (x = 11.55), Flowers independently ABOVE/inward (x = 9.85)
-      cursor = 7.2;
+      cursor = 7.5;
+      let lastSeat1Z = null;
       for (const g of meldGroups[1]) {
-        for (const item of g) { placeFlatTile(item, 11.55, cursor, Math.PI / 2); cursor -= stepW; }
+        for (const item of g) { placeFlatTile(item, 11.55, cursor, Math.PI / 2); lastSeat1Z = cursor; cursor -= stepW; }
         cursor -= meldGap;
       }
-      cursor = 7.2;
+      if (lastSeat1Z != null) meldEndAlong[1] = -(lastSeat1Z - TILE_W / 2);
+      cursor = 7.5;
       for (const fl of flowerLists[1]) {
         placeFlatTile(fl, 9.85, cursor, Math.PI / 2);
         cursor -= stepW;
@@ -1449,10 +1428,12 @@
 
       // Seat 2 (Top, Top-Right): Melds on outer row (z = -11.35), Flowers independently ABOVE/inward (z = -9.70)
       cursor = 8.8;
+      let lastSeat2X = null;
       for (const g of meldGroups[2]) {
-        for (const item of g) { placeFlatTile(item, cursor, -11.35, Math.PI); cursor -= stepW; }
+        for (const item of g) { placeFlatTile(item, cursor, -11.35, Math.PI); lastSeat2X = cursor; cursor -= stepW; }
         cursor -= meldGap;
       }
+      if (lastSeat2X != null) meldEndAlong[2] = -(lastSeat2X - TILE_W / 2);
       cursor = 8.8;
       for (const fl of flowerLists[2]) {
         placeFlatTile(fl, cursor, -9.70, Math.PI);
@@ -1460,15 +1441,51 @@
       }
 
       // Seat 3 (Left, Top-Left): Melds on outer row (x = -11.55), Flowers independently ABOVE/inward (x = -9.85)
-      cursor = -10.5;
+      cursor = -10.8;
+      let lastSeat3Z = null;
       for (const g of meldGroups[3]) {
-        for (const item of g) { placeFlatTile(item, -11.55, cursor, -Math.PI / 2); cursor += stepW; }
+        for (const item of g) { placeFlatTile(item, -11.55, cursor, -Math.PI / 2); lastSeat3Z = cursor; cursor += stepW; }
         cursor += meldGap;
       }
-      cursor = -10.5;
+      if (lastSeat3Z != null) meldEndAlong[3] = lastSeat3Z + TILE_W / 2;
+      cursor = -10.8;
       for (const fl of flowerLists[3]) {
         placeFlatTile(fl, -9.85, cursor, -Math.PI / 2);
         cursor += stepW;
+      }
+
+      // 5. Three Opponent Standing Concealed Hands (dynamically cleared past exposed melds by >= 0.75 units!)
+      const MELD_HAND_GAP = 0.75;
+      const oppCounts = data.oppHandCounts || [0, 7, 7, 7];
+      const oppHasDrawnArr = data.oppHasDrawn || [false, data.activeSeat === 1, data.activeSeat === 2, data.activeSeat === 3];
+      const oppSpecs = [
+        { seat: 2, rotY: Math.PI,      posFn: (a) => [-a, -11.3] },
+        { seat: 1, rotY: Math.PI / 2,  posFn: (a) => [12.0, -a] },
+        { seat: 3, rotY: -Math.PI / 2, posFn: (a) => [-12.0, a] },
+      ];
+      for (const os of oppSpecs) {
+        const cnt = oppCounts[os.seat] || 0;
+        const hasDrawn = !!oppHasDrawnArr[os.seat] && cnt >= 2;
+        const mainCnt = hasDrawn ? Math.max(0, cnt - 1) : cnt;
+        const totalSpan = mainCnt * stepW + (hasDrawn ? stepW + 0.35 : 0);
+        const centeredStartA = -totalSpan / 2 + TILE_W / 2;
+        const minStartA = meldEndAlong[os.seat] != null
+          ? meldEndAlong[os.seat] + MELD_HAND_GAP + TILE_W / 2
+          : -Infinity;
+        const startA = Math.max(centeredStartA, minStartA);
+        for (let i = 0; i < cnt; i++) {
+          const isDrawn = hasDrawn && i === cnt - 1;
+          const a = startA + i * stepW + (isDrawn ? 0.35 : 0);
+          const [ox, oz] = os.posFn(a);
+          const st = buildTileMesh(-1);
+          st.rotation.order = 'YXZ';
+          st.rotation.x = 0;
+          st.rotation.y = os.rotY;
+          st.position.set(ox, TILE_H / 2, oz);
+          st.userData.basePos = st.position.clone();
+          dynamicTableGroup.add(st);
+          oppRackNodes[os.seat].push(st);
+        }
       }
 
       // 6. Persistent tileId-Keyed Foreground 3D Self Hand (ZERO Teleporting!)

@@ -511,7 +511,7 @@
   <div id="sb-toast" class="sb-toast"></div>
 
 <script src="assets/three.vendor.js?v=17"></script>
-<script src="assets/table_three.js?v=17"></script>
+<script src="assets/table_three.js?v=18"></script>
 <script>
 let toastTimer = null;
 function showToast(msg) {
@@ -646,6 +646,50 @@ document.querySelectorAll('.chow-opt-btn').forEach(btn => {
 });
 
 function buildMockState(handAnim = null) {
+  const isStress3Row = typeof location !== 'undefined' && new URLSearchParams(location.search).get('stress') === '3row';
+  if (isStress3Row) {
+    const ext = (arr) => arr.concat([1, 4, 7, 11, 15, 22]);
+    return {
+      activeSeat: 1,
+      dealerSeat: 0,
+      roundLabel: '東一局',
+      wallLeft: 68,
+      wallMeta: { totalTiles: 144, headConsumed: 12, tailConsumed: 4, openSide: 2, openStack: 5 },
+      winds: ['東', '南', '西', '北'],
+      showWalls: true,
+      discards: [
+        ext(baseDiscards[0]),
+        ext(baseDiscards[1]),
+        ext(baseDiscards[2]),
+        ext(baseDiscards[3]),
+      ],
+      claimHighlight: null,
+      canClaimLatest: false,
+      oppHandCounts: [0, 5, 4, 4],
+      oppHasDrawn: [false, true, false, false],
+      melds: [
+        [[0, 1, 2], [6, 7, 8]],
+        [[9, 10, 11], [13, 13, 13], [29, 29, 29]],
+        [[18, 19, 20], [33, 33, 33], [24, 25, 26]],
+        [[30, 30, 30], [2, 3, 4], [12, 12, 12]],
+      ],
+      flowers: [
+        [37],
+        [34, 35, 39],
+        [36],
+        [38],
+      ],
+      selfHand: selfHand.map(t => ({
+        id: t.id,
+        kind: t.kind,
+        isDrawn: t.id === drawnTileId,
+        isUnrevealed: false,
+      })),
+      selectedTileId,
+      canDiscardNow: true,
+      handAnim,
+    };
+  }
   const n = stress18 ? 18 : 12;
   const seat0Discards = baseDiscards[0].slice(0, Math.min(n, 18 - selfDiscardsExtra.length)).concat(selfDiscardsExtra);
   return {

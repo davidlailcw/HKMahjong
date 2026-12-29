@@ -1048,8 +1048,8 @@
       // Seat 3 (Left) & Seat 1 (Right): symmetric outside side standing racks (x=±12.0) along rails
       const aLeft = projectWorldToPct(-17.8, 0.35, -4.4);
       const aRight = projectWorldToPct(17.8, 0.35, -4.4);
-      // Seat 0 (Self): open felt pocket above self melds / self hand on the left
-      const aSelf = projectWorldToPct(-11.2, 0.35, 8.2);
+      // Seat 0 (Self): open felt pocket above self flower row (z=9.60) & self melds (z=11.22) on the left
+      const aSelf = projectWorldToPct(-11.4, 0.35, 6.8);
 
       const clamp = (val, lo, hi) => Math.max(lo, Math.min(hi, val));
       const metrics = {
@@ -1058,7 +1058,7 @@
         width: w,
         height: h,
         anchors: {
-          0: { leftPct: clamp(aSelf.xPct, 6, 26),          bottomPct: clamp(100 - aSelf.yPct, 17, 29) },
+          0: { leftPct: clamp(aSelf.xPct, 6, 26),          bottomPct: clamp(100 - aSelf.yPct, 22, 34) },
           1: { rightPct: clamp(100 - aRight.xPct, 1.2, 9.5), topPct: clamp(aRight.yPct, 18, 34) },
           2: { leftPct: clamp(aTopEdge.xPct, 64, 83),      topPct: clamp(aTopEdge.yPct, 1.6, 5.5) },
           3: { leftPct: clamp(aLeft.xPct, 1.2, 9.5),       topPct: clamp(aLeft.yPct, 18, 34) },
@@ -1074,11 +1074,14 @@
       return metrics;
     }
 
-    // ---- Same-Tile Lookup Highlight (#38BDF8 Icy Cyan on ALL visible river & open-meld matches) ----
-    function applyMatchingTileHighlight(targetKind) {
+    // ---- Same-Tile Lookup Highlight (#38BDF8 Icy Cyan on rivers, open melds, AND other matching self-hand tiles!) ----
+    let currentHighlightedExcludeIdx = -1;
+    function applyMatchingTileHighlight(targetKind, excludeHandIdx = -1) {
       const k = (lookupHighlightEnabled && targetKind != null && targetKind >= 0) ? targetKind : -1;
-      if (k === currentHighlightedKind) return;
+      const ex = (k >= 0 && excludeHandIdx != null) ? excludeHandIdx : -1;
+      if (k === currentHighlightedKind && ex === currentHighlightedExcludeIdx) return;
       currentHighlightedKind = k;
+      currentHighlightedExcludeIdx = ex;
 
       for (let i = 0; i < publicTableTiles.length; i++) {
         const entry = publicTableTiles[i];
@@ -1090,27 +1093,48 @@
           entry.ivoryMesh.material = match ? cyanIvoryMat : entry.baseIvoryMat;
         }
       }
+
+      // Also highlight OTHER matching tiles inside self's own hand (selected tile itself keeps lifted golden selection!)
+      for (let i = 0; i < handTileNodes.length; i++) {
+        const node = handTileNodes[i];
+        const td = node.userData.tileData;
+        const isMatch = (k >= 0 && i !== ex && td && !td.isUnrevealed && td.kind === k);
+        node.userData.isLookupMatch = isMatch;
+        if (node.userData.faceMesh && node.userData.baseFaceMat) {
+          node.userData.faceMesh.material = isMatch ? getCyanFaceMat(td.kind) : node.userData.baseFaceMat;
+        }
+        if (node.userData.ivoryMesh && node.userData.baseIvoryMat) {
+          node.userData.ivoryMesh.material = isMatch ? cyanIvoryMat : node.userData.baseIvoryMat;
+        }
+      }
     }
 
     function syncActiveLookupHighlight() {
       // ONLY trigger when toggle is ON and a revealed hand tile is actively selected (lifted)!
       // Hovering with mouse does NOT trigger lookup highlight.
       if (!lookupHighlightEnabled || selectedIdx < 0 || !handTileNodes[selectedIdx]) {
-        applyMatchingTileHighlight(-1);
+        applyMatchingTileHighlight(-1, -1);
         return;
       }
       const td = handTileNodes[selectedIdx].userData.tileData;
       if (td && !td.isUnrevealed && td.kind != null && td.kind >= 0) {
-        applyMatchingTileHighlight(td.kind);
+        applyMatchingTileHighlight(td.kind, selectedIdx);
         return;
       }
-      applyMatchingTileHighlight(-1);
+      applyMatchingTileHighlight(-1, -1);
     }
+
+    // ---- Tracked 3D Wall Head (Normal Draw) & Wall Tail (Flower / Kong Replacement) Positions ----
+    let nextHeadWallPos = new THREE.Vector3(-4.5, TILE_D * 1.5, 8.05);
+    let lastHeadWallPos = new THREE.Vector3(-4.5, TILE_D * 1.5, 8.05);
+    let nextTailWallPos = new THREE.Vector3(4.5, TILE_D * 1.5, -8.05);
+    let lastTailWallPos = new THREE.Vector3(4.5, TILE_D * 1.5, -8.05);
+    let flyingHideHandTileId = null;
 
     // ---- Build Realistic 4-Sided Double-Tier Tile Walls ----
     function buildWalls(data) {
       wallGroup.visible = data.showWalls !== false;
-      const WALL_DIST = 8.2;
+      const WALL_DIST = 7.90;
       const wallStacksPerSide = 14;
       const wallStepW = 1.01;
       const wallSpanStart = -((wallStacksPerSide - 1) * wallStepW) / 2;
@@ -1121,7 +1145,19 @@
         { side: 3, rotY: -Math.PI / 2, posFn: (a) => [-WALL_DIST, a] },
       ];
 
-      const totalVisualTiles = wallStacksPerSide * 4 * 2;
+      const totalStacks = wallStacksPerSide * 4;
+      const totalVisualTiles = totalStacks * 2;
+      const slotPos = (startLinear, stepIdx, isTop) => {
+        const sClamped = ((stepIdx % totalStacks) + totalStacks) % totalStacks;
+        const lin = (startLinear + sClamped) % totalStacks;
+        const side = Math.floor(lin / wallStacksPerSide);
+        const k = lin % wallStacksPerSide;
+        const wd = sideDefs[side];
+        const a = wallSpanStart + k * wallStepW;
+        const [wx, wz] = wd.posFn(a);
+        return new THREE.Vector3(wx, isTop ? TILE_D * 1.5 : TILE_D / 2, wz);
+      };
+
       const hasLiveWall = data.wallMeta != null || (data.useLiveWallCount && data.wallLeft != null);
       if (hasLiveWall) {
         const wm = data.wallMeta || { totalTiles: 144, headConsumed: Math.max(0, 144 - (data.wallLeft || 0)), tailConsumed: 0, openSide: 2, openStack: 5 };
@@ -1130,8 +1166,18 @@
         const tailVis = Math.min(totalVisualTiles - headVis, Math.round((wm.tailConsumed || 0) * scale));
         const openSide = (wm.openSide != null ? wm.openSide : 2) % 4;
         const openStack = Math.min(wallStacksPerSide - 1, Math.max(0, wm.openStack != null ? wm.openStack : 5));
-        const totalStacks = wallStacksPerSide * 4;
         const startLinear = openSide * wallStacksPerSide + openStack;
+
+        // Record exact 3D coordinates of next & most-recently-consumed head/tail tiles!
+        const nextHeadOrder = Math.min(totalVisualTiles - 1, Math.max(0, headVis));
+        const prevHeadOrder = Math.min(totalVisualTiles - 1, Math.max(0, headVis - 1));
+        nextHeadWallPos = slotPos(startLinear, Math.floor(nextHeadOrder / 2), nextHeadOrder % 2 === 0);
+        lastHeadWallPos = slotPos(startLinear, Math.floor(prevHeadOrder / 2), prevHeadOrder % 2 === 0);
+
+        const nextTailOrder = Math.min(totalVisualTiles - 1, Math.max(0, tailVis));
+        const prevTailOrder = Math.min(totalVisualTiles - 1, Math.max(0, tailVis - 1));
+        nextTailWallPos = slotPos(startLinear, totalStacks - 1 - Math.floor(nextTailOrder / 2), nextTailOrder % 2 === 0);
+        lastTailWallPos = slotPos(startLinear, totalStacks - 1 - Math.floor(prevTailOrder / 2), prevTailOrder % 2 === 0);
 
         for (let step = 0; step < totalStacks; step++) {
           const lin = (startLinear + step) % totalStacks;
@@ -1141,10 +1187,14 @@
           const a = wallSpanStart + k * wallStepW;
           const [wx, wz] = wd.posFn(a);
 
-          const topIdx = step * 2;
-          const botIdx = step * 2 + 1;
-          const aliveTop = topIdx >= headVis && topIdx < (totalVisualTiles - tailVis);
-          const aliveBot = botIdx >= headVis && botIdx < (totalVisualTiles - tailVis);
+          const headTopOrder = step * 2;
+          const headBotOrder = step * 2 + 1;
+          const revStep = totalStacks - 1 - step;
+          const tailTopOrder = revStep * 2;
+          const tailBotOrder = revStep * 2 + 1;
+
+          const aliveTop = (headTopOrder >= headVis) && (tailTopOrder >= tailVis);
+          const aliveBot = (headBotOrder >= headVis) && (tailBotOrder >= tailVis);
           if (!aliveTop && !aliveBot) continue;
 
           if (aliveBot) {
@@ -1166,6 +1216,13 @@
         }
         return;
       }
+
+      // Sandbox fallback wall (also records valid head & tail coordinates)
+      const startLinear = 2 * wallStacksPerSide + 4;
+      nextHeadWallPos = slotPos(startLinear, 0, false);
+      lastHeadWallPos = slotPos(startLinear, 0, true);
+      nextTailWallPos = slotPos(startLinear, totalStacks - 1, true);
+      lastTailWallPos = slotPos(startLinear, totalStacks - 1, true);
 
       const wallDef = [
         { side: 0, rotY: 0,            posFn: (a) => [a, WALL_DIST],   skipStart: 1, skipEnd: 2 },
@@ -1191,7 +1248,7 @@
       }
     }
 
-    function normalizeMeldList(rawMelds, rawFlowers) {
+    function normalizeMeldsOnly(rawMelds) {
       const groups = [];
       for (const m of (rawMelds || [])) {
         if (Array.isArray(m)) {
@@ -1204,10 +1261,15 @@
           })));
         }
       }
-      if (rawFlowers && rawFlowers.length > 0) {
-        groups.push(rawFlowers.map(f => ({ kind: typeof f === 'number' ? f : f.kind, faceDown: false, isFlower: true })));
-      }
       return groups;
+    }
+
+    function normalizeFlowersOnly(rawFlowers) {
+      return (rawFlowers || []).map(f => ({
+        kind: typeof f === 'number' ? f : f.kind,
+        faceDown: false,
+        isFlower: true,
+      }));
     }
 
     // ---- Render Full 3D Table State (Persistent Self-Hand Pool -> ZERO Teleporting!) ----
@@ -1301,19 +1363,20 @@
       // 3. Toggleable 3D Double-Tier Tile Walls
       buildWalls(data);
 
-      // 4. Four-Player Left-Side Exposed Melds & Flowers
+      // 4. Four-Player Left-Side Exposed Melds (Outer/Lower Row) & Independent Flowers Row (Upper/Inner Row ABOVE Melds)
       const meldsRaw = data.melds || [[], [], [], []];
       const flowersRaw = data.flowers || [[], [], [], []];
-      const openGroups = [0, 1, 2, 3].map(s => normalizeMeldList(meldsRaw[s], flowersRaw[s]));
-      const openTileCounts = openGroups.map(gs => gs.reduce((a, g) => a + g.length, 0));
+      const meldGroups = [0, 1, 2, 3].map(s => normalizeMeldsOnly(meldsRaw[s]));
+      const flowerLists = [0, 1, 2, 3].map(s => normalizeFlowersOnly(flowersRaw[s]));
+      const meldTileCounts = meldGroups.map(gs => gs.reduce((a, g) => a + g.length, 0));
 
       // 5. Three Opponent Standing Concealed Hands
       const oppCounts = data.oppHandCounts || [0, 7, 7, 7];
       const oppHasDrawnArr = data.oppHasDrawn || [false, data.activeSeat === 1, data.activeSeat === 2, data.activeSeat === 3];
       const oppSpecs = [
-        { seat: 2, rotY: Math.PI,      posFn: (a) => [-a, -11.3], offsetAlong: (openTileCounts[2] > 0 ? Math.min(4.2, 2.2 + openTileCounts[2] * 0.16) : 0) },
-        { seat: 1, rotY: Math.PI / 2,  posFn: (a) => [12.0, -a],  offsetAlong: (openTileCounts[1] > 0 ? Math.min(4.0, 2.2 + openTileCounts[1] * 0.16) : 0) },
-        { seat: 3, rotY: -Math.PI / 2, posFn: (a) => [-12.0, a],  offsetAlong: (openTileCounts[3] > 0 ? Math.min(3.8, 1.8 + openTileCounts[3] * 0.16) : 0) },
+        { seat: 2, rotY: Math.PI,      posFn: (a) => [-a, -11.3], offsetAlong: (meldTileCounts[2] > 0 ? Math.min(4.2, 2.2 + meldTileCounts[2] * 0.16) : 0) },
+        { seat: 1, rotY: Math.PI / 2,  posFn: (a) => [12.0, -a],  offsetAlong: (meldTileCounts[1] > 0 ? Math.min(4.0, 2.2 + meldTileCounts[1] * 0.16) : 0) },
+        { seat: 3, rotY: -Math.PI / 2, posFn: (a) => [-12.0, a],  offsetAlong: (meldTileCounts[3] > 0 ? Math.min(3.8, 1.8 + meldTileCounts[3] * 0.16) : 0) },
       ];
       for (const os of oppSpecs) {
         const cnt = oppCounts[os.seat] || 0;
@@ -1336,7 +1399,7 @@
         }
       }
 
-      // Place each seat's Left-Side Exposed Melds & Flowers (+ register visible face-up open tiles for cyan lookup!)
+      // Place each seat's Melds (outer/lower row) & Flowers (dedicated upper/inner row ABOVE melds, aligned to left start!)
       const meldGap = 0.22;
       const registerPublicMeldTile = (mt, item) => {
         if (!item.faceDown && item.kind != null && item.kind >= 0) {
@@ -1350,76 +1413,62 @@
         }
       };
 
-      // Seat 0 (Self): Bottom-Left
-      let cursor = -11.4, rowIdx = 0;
-      for (const g of openGroups[0]) {
-        if (cursor + g.length * stepW > -3.0 && rowIdx === 0) { cursor = -11.4; rowIdx = 1; }
-        const zPos = rowIdx === 0 ? 10.8 : 9.35;
-        for (const item of g) {
-          const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
-          mt.rotation.order = 'YXZ';
-          mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
-          mt.rotation.y = 0;
-          mt.position.set(cursor, TILE_D / 2, zPos);
-          dynamicTableGroup.add(mt);
-          registerPublicMeldTile(mt, item);
-          cursor += stepW;
-        }
+      const placeFlatTile = (item, x, z, rotY) => {
+        const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
+        mt.rotation.order = 'YXZ';
+        mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
+        mt.rotation.y = rotY;
+        mt.position.set(x, TILE_D / 2, z);
+        dynamicTableGroup.add(mt);
+        registerPublicMeldTile(mt, item);
+      };
+
+      // Seat 0 (Self, Bottom-Left): Melds on lower row (z = 11.22), Flowers independently ABOVE on upper row (z = 9.60)
+      let cursor = -11.4;
+      for (const g of meldGroups[0]) {
+        for (const item of g) { placeFlatTile(item, cursor, 11.22, 0); cursor += stepW; }
         cursor += meldGap;
       }
-
-      // Seat 1 (Right): Bottom-Right
-      cursor = 7.2; rowIdx = 0;
-      for (const g of openGroups[1]) {
-        if (cursor - g.length * stepW < -1.5 && rowIdx === 0) { cursor = 7.2; rowIdx = 1; }
-        const xPos = rowIdx === 0 ? 11.6 : 10.1;
-        for (const item of g) {
-          const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
-          mt.rotation.order = 'YXZ';
-          mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
-          mt.rotation.y = Math.PI / 2;
-          mt.position.set(xPos, TILE_D / 2, cursor);
-          dynamicTableGroup.add(mt);
-          registerPublicMeldTile(mt, item);
-          cursor -= stepW;
-        }
-        cursor -= meldGap;
+      cursor = -11.4;
+      for (const fl of flowerLists[0]) {
+        placeFlatTile(fl, cursor, 9.60, 0);
+        cursor += stepW;
       }
 
-      // Seat 2 (Top): Top-Right
-      cursor = 8.8; rowIdx = 0;
-      for (const g of openGroups[2]) {
-        if (cursor - g.length * stepW < 0.8 && rowIdx === 0) { cursor = 8.8; rowIdx = 1; }
-        const zPos = rowIdx === 0 ? -11.3 : -9.85;
-        for (const item of g) {
-          const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
-          mt.rotation.order = 'YXZ';
-          mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
-          mt.rotation.y = Math.PI;
-          mt.position.set(cursor, TILE_D / 2, zPos);
-          dynamicTableGroup.add(mt);
-          registerPublicMeldTile(mt, item);
-          cursor -= stepW;
-        }
+      // Seat 1 (Right, Bottom-Right): Melds on outer row (x = 11.55), Flowers independently ABOVE/inward (x = 9.85)
+      cursor = 7.2;
+      for (const g of meldGroups[1]) {
+        for (const item of g) { placeFlatTile(item, 11.55, cursor, Math.PI / 2); cursor -= stepW; }
         cursor -= meldGap;
       }
+      cursor = 7.2;
+      for (const fl of flowerLists[1]) {
+        placeFlatTile(fl, 9.85, cursor, Math.PI / 2);
+        cursor -= stepW;
+      }
 
-      // Seat 3 (Left): Top-Left
-      cursor = -10.5; rowIdx = 0;
-      for (const g of openGroups[3]) {
-        if (cursor + g.length * stepW > -1.2 && rowIdx === 0) { cursor = -10.5; rowIdx = 1; }
-        const xPos = rowIdx === 0 ? -11.6 : -10.1;
-        for (const item of g) {
-          const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
-          mt.rotation.order = 'YXZ';
-          mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
-          mt.rotation.y = -Math.PI / 2;
-          mt.position.set(xPos, TILE_D / 2, cursor);
-          dynamicTableGroup.add(mt);
-          registerPublicMeldTile(mt, item);
-          cursor += stepW;
-        }
+      // Seat 2 (Top, Top-Right): Melds on outer row (z = -11.35), Flowers independently ABOVE/inward (z = -9.70)
+      cursor = 8.8;
+      for (const g of meldGroups[2]) {
+        for (const item of g) { placeFlatTile(item, cursor, -11.35, Math.PI); cursor -= stepW; }
+        cursor -= meldGap;
+      }
+      cursor = 8.8;
+      for (const fl of flowerLists[2]) {
+        placeFlatTile(fl, cursor, -9.70, Math.PI);
+        cursor -= stepW;
+      }
+
+      // Seat 3 (Left, Top-Left): Melds on outer row (x = -11.55), Flowers independently ABOVE/inward (x = -9.85)
+      cursor = -10.5;
+      for (const g of meldGroups[3]) {
+        for (const item of g) { placeFlatTile(item, -11.55, cursor, -Math.PI / 2); cursor += stepW; }
         cursor += meldGap;
+      }
+      cursor = -10.5;
+      for (const fl of flowerLists[3]) {
+        placeFlatTile(fl, -9.85, cursor, -Math.PI / 2);
+        cursor += stepW;
       }
 
       // 6. Persistent tileId-Keyed Foreground 3D Self Hand (ZERO Teleporting!)
@@ -1443,7 +1492,7 @@
         if (handItems[i].gapAfter && i < handItems.length - 1) totalHandW += customGapW;
       }
 
-      const selfOpenVisualW = Math.min(8, openTileCounts[0]);
+      const selfOpenVisualW = Math.min(8, meldTileCounts[0]);
       const shiftX = selfOpenVisualW > 0 ? Math.min(3.8, selfOpenVisualW * 0.38) : 0;
       let curX = shiftX - totalHandW / 2 + TILE_W / 2;
 
@@ -1539,6 +1588,7 @@
         if (selectedTileId != null && item.id === selectedTileId) {
           selectedIdx = idx;
         }
+        ht.visible = (flyingHideHandTileId == null || item.id !== flyingHideHandTileId);
         handTileNodes.push(ht);
 
         curX += stepW + (item.gapAfter && idx < handItems.length - 1 ? customGapW : 0);
@@ -1548,8 +1598,9 @@
 
       positionSelfHandAnchor();
       if (!lastLayoutMetrics) emitLayoutMetrics();
-      // Re-apply active icy-cyan lookup highlight across freshly rebuilt table meshes (strictly selection-only)
+      // Re-apply active icy-cyan lookup highlight across freshly rebuilt table & hand meshes (strictly selection-only)
       currentHighlightedKind = -999;
+      currentHighlightedExcludeIdx = -999;
       syncActiveLookupHighlight();
 
       renderer.shadowMap.needsUpdate = true;
@@ -1560,22 +1611,92 @@
       renderer.shadowMap.needsUpdate = true;
     }
 
-    // ---- 3D Gameplay Animations ----
-    function animateDrawFromWall(onDone) {
-      if (drawFlyAnim && drawFlyAnim.mesh) fx3dGroup.remove(drawFlyAnim.mesh);
-      const mesh = buildTileMesh(-1, { noShadow: true });
+    // ---- 3D Gameplay Animations (Head = Normal Draw, Tail = Flower / Kong Replacement) ----
+    function animateDrawFromWall(optionsOrCb) {
+      const cfg = (typeof optionsOrCb === 'function')
+        ? { source: 'head', targetSeat: 0, onDone: optionsOrCb }
+        : (optionsOrCb || {});
+      const source = cfg.source === 'tail' ? 'tail' : 'head';
+      const targetSeat = cfg.targetSeat != null ? cfg.targetSeat : 0;
+      const dur = cfg.durMs || (source === 'tail' ? 380 : 340);
+
+      // Clean up any previous in-flight draw cleanly
+      if (drawFlyAnim) {
+        if (drawFlyAnim.mesh) fx3dGroup.remove(drawFlyAnim.mesh);
+        if (drawFlyAnim.hideHandTileId != null) {
+          const prevNode = handNodeMap.get(drawFlyAnim.hideHandTileId);
+          if (prevNode) prevNode.visible = true;
+        }
+        if (drawFlyAnim.hideOppNode) drawFlyAnim.hideOppNode.visible = true;
+        flyingHideHandTileId = null;
+        drawFlyAnim = null;
+      }
+
+      const showFaceKind = (targetSeat === 0 && cfg.tileKind != null && cfg.tileKind >= 0) ? cfg.tileKind : -1;
+      const mesh = buildTileMesh(showFaceKind, { noShadow: true });
       fx3dGroup.add(mesh);
 
       camera.updateMatrixWorld();
       selfHandAnchor.updateMatrixWorld();
-      const dstLocal = new THREE.Vector3(
-        handTileNodes.length ? handTileNodes[handTileNodes.length - 1].userData.restX + 1.35 : 4.0,
-        0, 0
-      );
-      const p1 = dstLocal.applyMatrix4(selfHandAnchor.matrixWorld);
-      const p0 = new THREE.Vector3(-4.5, 1.5, 8.2);
 
-      drawFlyAnim = { mesh, start: performance.now(), dur: 220, p0, p1, onDone: onDone || null };
+      // Exact 3D wall origin: 'head' (front draw position) or 'tail' (dead-wall / flower & kong replacement)
+      const p0 = (source === 'tail'
+        ? (cfg.useNextPos ? nextTailWallPos : lastTailWallPos)
+        : (cfg.useNextPos ? nextHeadWallPos : lastHeadWallPos)
+      ).clone();
+
+      let p1;
+      let hideOppNode = null;
+      let hideHandTileId = null;
+      const startQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0, 'YXZ'));
+      let endQuat;
+
+      if (targetSeat === 0) {
+        let targetLocalX = handTileNodes.length ? handTileNodes[handTileNodes.length - 1].userData.restX : 4.0;
+        if (cfg.hideHandTileId != null && handNodeMap.has(cfg.hideHandTileId)) {
+          const targetNode = handNodeMap.get(cfg.hideHandTileId);
+          targetLocalX = targetNode.userData.restX != null ? targetNode.userData.restX : targetLocalX;
+          targetNode.visible = false;
+          hideHandTileId = cfg.hideHandTileId;
+          flyingHideHandTileId = hideHandTileId;
+        } else if (handTileNodes.length && cfg.hideHandTileId == null) {
+          targetLocalX = handTileNodes[handTileNodes.length - 1].userData.restX + 1.35;
+        }
+        p1 = new THREE.Vector3(targetLocalX, 0, 0).applyMatrix4(selfHandAnchor.matrixWorld);
+        endQuat = new THREE.Quaternion();
+        selfHandAnchor.getWorldQuaternion(endQuat);
+      } else {
+        const oppNodes = oppRackNodes[targetSeat];
+        if (oppNodes && oppNodes.length > 0) {
+          hideOppNode = oppNodes[oppNodes.length - 1];
+          p1 = (hideOppNode.userData.basePos || hideOppNode.position).clone();
+          hideOppNode.visible = false;
+        } else {
+          const fallback = { 1: [12.0, -4.0], 2: [-4.0, -11.3], 3: [-12.0, 4.0] }[targetSeat] || [0, -11.3];
+          p1 = new THREE.Vector3(fallback[0], TILE_H / 2, fallback[1]);
+        }
+        const rotY = { 1: Math.PI / 2, 2: Math.PI, 3: -Math.PI / 2 }[targetSeat] || 0;
+        endQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rotY, 0, 'YXZ'));
+      }
+
+      mesh.position.copy(p0);
+      mesh.quaternion.copy(startQuat);
+
+      drawFlyAnim = {
+        mesh,
+        source,
+        targetSeat,
+        start: performance.now(),
+        dur,
+        p0,
+        p1,
+        arcH: source === 'tail' ? 3.2 : 2.3,
+        startQuat,
+        endQuat,
+        hideHandTileId,
+        hideOppNode,
+        onDone: cfg.onDone || null,
+      };
     }
 
     function animateOpponentHesitation(seatIdx, durMs, onDone) {
@@ -1927,16 +2048,30 @@
         }
       }
 
-      // 3. 3D Wall-to-Hand Draw Flight Arc
+      // 3. 3D Wall-to-Hand Draw Flight Arc (Head = Normal Draw, Tail = Flower / Kong Replacement)
       if (drawFlyAnim) {
         const t = Math.min(1, (now - drawFlyAnim.start) / drawFlyAnim.dur);
         const ease = easeOutCubic(t);
         const m = drawFlyAnim.mesh;
         m.position.lerpVectors(drawFlyAnim.p0, drawFlyAnim.p1, ease);
-        m.position.y += Math.sin(t * Math.PI) * 2.6;
-        m.rotation.set(0.28 + (1 - ease) * 1.1, Math.PI, 0);
+        m.position.y += Math.sin(t * Math.PI) * (drawFlyAnim.arcH || 2.4);
+        if (drawFlyAnim.startQuat && drawFlyAnim.endQuat) {
+          m.quaternion.copy(drawFlyAnim.startQuat).slerp(drawFlyAnim.endQuat, ease);
+        }
         if (t >= 1) {
           fx3dGroup.remove(m);
+          if (drawFlyAnim.hideHandTileId != null) {
+            const landNode = handNodeMap.get(drawFlyAnim.hideHandTileId);
+            if (landNode) {
+              landNode.visible = true;
+              landNode.userData.curY = 0.08;
+              landNode.userData.slotInTime = now;
+            }
+            if (flyingHideHandTileId === drawFlyAnim.hideHandTileId) flyingHideHandTileId = null;
+          }
+          if (drawFlyAnim.hideOppNode) {
+            drawFlyAnim.hideOppNode.visible = true;
+          }
           const cb = drawFlyAnim.onDone;
           drawFlyAnim = null;
           if (cb) cb();
@@ -2080,15 +2215,18 @@
         const isHover = (i === hoveredIdx && !isDraggingHand);
         const isKeyPeek = td.isUnrevealed && (node.userData.peekProgress || 0) >= 0.28 && td.peekImportance && td.peekImportance !== 'normal';
 
-        if (node.userData.ivoryMesh) {
-          node.userData.ivoryMesh.material.emissive.setHex(
-            isKeyPeek ? 0x452b04 : (isSelOrDrag ? 0x2c2206 : (isHover ? 0x161204 : 0x000000))
-          );
-        }
-        if (node.userData.faceMesh) {
-          node.userData.faceMesh.material.emissive.setHex(
-            isKeyPeek ? 0x302004 : (isSelOrDrag ? 0x1f1805 : (isHover ? 0x100c03 : 0x000000))
-          );
+        // Do NOT overwrite emissive on hand tiles currently using shared cyan lookup highlight material!
+        if (!node.userData.isLookupMatch) {
+          if (node.userData.ivoryMesh) {
+            node.userData.ivoryMesh.material.emissive.setHex(
+              isKeyPeek ? 0x452b04 : (isSelOrDrag ? 0x2c2206 : (isHover ? 0x161204 : 0x000000))
+            );
+          }
+          if (node.userData.faceMesh) {
+            node.userData.faceMesh.material.emissive.setHex(
+              isKeyPeek ? 0x302004 : (isSelOrDrag ? 0x1f1805 : (isHover ? 0x100c03 : 0x000000))
+            );
+          }
         }
       }
 
@@ -2106,6 +2244,14 @@
       },
       isLookupHighlightEnabled() { return lookupHighlightEnabled; },
       getLayoutMetrics() { return lastLayoutMetrics || emitLayoutMetrics(); },
+      getWallAnchors() {
+        return {
+          head: nextHeadWallPos.clone(),
+          lastHead: lastHeadWallPos.clone(),
+          tail: nextTailWallPos.clone(),
+          lastTail: lastTailWallPos.clone(),
+        };
+      },
       animateDrawFromWall,
       animateOpponentHesitation,
       animateOpponentDiscard,
@@ -2122,6 +2268,13 @@
         syncActiveLookupHighlight();
       },
       getHighlightedKind() { return currentHighlightedKind; },
+      getHighlightedHandIndices() {
+        const res = [];
+        for (let i = 0; i < handTileNodes.length; i++) {
+          if (handTileNodes[i].userData.isLookupMatch) res.push(i);
+        }
+        return res;
+      },
       setActive(active) {
         const next = !!active;
         if (next === isActive) return;

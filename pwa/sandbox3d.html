@@ -192,11 +192,11 @@
     margin-top: 1px;
   }
 
-  /* Reference Image 3: Contextual Slanted Calligraphy Action Banners (Hidden unless legal!) */
+  /* Contextual Slanted Calligraphy Action Banners + Right-Side Countdown Timer */
   .calli-action-wrap {
     position: fixed;
     bottom: 20%;
-    right: 12%;
+    right: 6%;
     z-index: 34;
     display: flex;
     flex-direction: column;
@@ -212,11 +212,45 @@
     transform: translateY(0) scale(1);
     pointer-events: auto;
   }
+  .calli-row {
+    display: flex;
+    align-items: center;
+    gap: calc(14px * var(--tbl-scale, 1));
+  }
   .calli-bar {
     display: flex;
     align-items: center;
     gap: 14px;
   }
+  .calli-bar:empty { display: none; }
+  .turn-timer-box {
+    position: relative;
+    width: clamp(38px, calc(56px * var(--tbl-scale, 1)), 64px);
+    height: clamp(38px, calc(56px * var(--tbl-scale, 1)), 64px);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; pointer-events: none; border-radius: 50%;
+    background: radial-gradient(circle, rgba(12, 22, 34, 0.90) 58%, rgba(8, 16, 26, 0.95) 100%);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.58), inset 0 0 10px rgba(253, 224, 71, 0.18);
+  }
+  .turn-timer-box.hidden { display: none; }
+  .turn-timer-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .turn-timer-track { fill: none; stroke: rgba(255, 255, 255, 0.16); stroke-width: 4; }
+  .turn-timer-ring {
+    fill: none; stroke: #fde047; stroke-width: 4; stroke-linecap: round;
+    transition: stroke-dashoffset 0.14s linear, stroke 0.2s ease;
+    filter: drop-shadow(0 0 5px rgba(253, 224, 71, 0.65));
+  }
+  .turn-timer-num {
+    position: relative; z-index: 2;
+    font-family: "DIN Condensed", "Arial Narrow", ui-monospace, "SF Mono", sans-serif;
+    font-size: clamp(18px, calc(26px * var(--tbl-scale, 1)), 30px);
+    font-weight: 900; line-height: 1; color: #fef9c3;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85), 0 0 10px rgba(253, 224, 71, 0.55);
+  }
+  .turn-timer-box.warn .turn-timer-ring { stroke: #fb923c; }
+  .turn-timer-box.warn .turn-timer-num { color: #fed7aa; }
+  .turn-timer-box.crit .turn-timer-ring { stroke: #ef4444; }
+  .turn-timer-box.crit .turn-timer-num { color: #fecaca; }
   .calli-btn {
     position: relative;
     min-width: 112px;
@@ -406,12 +440,13 @@
       <div id="debug-popover" class="debug-popover">
         <div class="dbg-sec">新功能互動測試</div>
         <button type="button" id="btn-sim-claim" class="sb-btn">模擬鳴牌情境：關</button>
-        <button type="button" id="btn-sim-draw" class="sb-btn action">🀄 模擬自動摸牌</button>
+        <button type="button" id="btn-sim-draw" class="sb-btn action">🀄 模擬前端摸牌（牌牆頭）</button>
+        <button type="button" id="btn-sim-tail-draw" class="sb-btn action" style="background:linear-gradient(135deg,#7c3aed,#5b21b6);border-color:#c4b5fd;">🌸 模擬尾牌補牌（補花／槓）</button>
         <div class="dbg-sec">牌桌畫面切換</div>
         <button type="button" id="btn-toggle-walls" class="sb-btn on">3D 牌牆：開</button>
         <button type="button" id="btn-toggle-rows" class="sb-btn">18 張極限牌河：關</button>
         <button type="button" id="btn-toggle-fullhand" class="sb-btn">14 張滿手牌（無副露）：關</button>
-        <div id="sel-status" class="sb-note">點擊選中底部手牌（凸起）即高亮場上同牌；再點一次或上拖打出</div>
+        <div id="sel-status" class="sb-note">點選底部手牌（凸起）同步高亮場上與手牌內同牌；再點一次或上拖打出</div>
       </div>
     </div>
   </div>
@@ -454,20 +489,29 @@
     <div class="dock-expand-arrow" title="更多快捷開關（預留）"></div>
   </div>
 
-  <!-- Reference Image 3: Contextual Dynamic Slanted Calligraphy Action Bar (Hidden unless claimable!) -->
+  <!-- Contextual Dynamic Slanted Calligraphy Action Bar + Right-Side Countdown Timer -->
   <div id="calli-action-wrap" class="calli-action-wrap">
     <div id="chow-combo-picker" class="chow-combo-picker">
       <span class="chow-combo-lbl">選擇組合：</span>
       <button type="button" class="chow-opt-btn" data-chow="四五六萬">四五・六萬</button>
       <button type="button" class="chow-opt-btn" data-chow="五六七萬">五七・六萬</button>
     </div>
-    <div id="calli-bar" class="calli-bar"></div>
+    <div class="calli-row">
+      <div id="calli-bar" class="calli-bar"></div>
+      <div id="turn-timer-box" class="turn-timer-box" aria-label="思考倒計時">
+        <svg class="turn-timer-svg" viewBox="0 0 52 52">
+          <circle class="turn-timer-track" cx="26" cy="26" r="22"></circle>
+          <circle id="turn-timer-ring" class="turn-timer-ring" cx="26" cy="26" r="22" stroke-dasharray="138.23" stroke-dashoffset="0"></circle>
+        </svg>
+        <span id="turn-timer-num" class="turn-timer-num">30</span>
+      </div>
+    </div>
   </div>
 
   <div id="sb-toast" class="sb-toast"></div>
 
-<script src="assets/three.vendor.js?v=16"></script>
-<script src="assets/table_three.js?v=16"></script>
+<script src="assets/three.vendor.js?v=17"></script>
+<script src="assets/table_three.js?v=17"></script>
 <script>
 let toastTimer = null;
 function showToast(msg) {
@@ -490,12 +534,47 @@ let lookupHighlightEnabled = true;
 let simClaimMode = false;
 let selectedTileId = null;
 let drawnTileId = null;
+let wallMeta = { totalTiles: 144, headConsumed: 108, tailConsumed: 8, openSide: 2, openStack: 4 };
 let wallLeft = 28;
 let selfDiscardsExtra = [];
+let mockFlowers = [
+  [34, 35, 38],
+  [36, 39],
+  [37, 40],
+  [41],
+];
+
+let sbTimerSec = 30;
+let sbTimerRemain = 30;
+let sbTimerHandle = null;
+function startSandboxTimer(sec = 30) {
+  clearInterval(sbTimerHandle);
+  sbTimerSec = sec;
+  sbTimerRemain = sec;
+  syncSandboxTimerUI();
+  sbTimerHandle = setInterval(() => {
+    sbTimerRemain = sbTimerRemain > 1 ? sbTimerRemain - 1 : sbTimerSec;
+    syncSandboxTimerUI();
+  }, 1000);
+}
+function syncSandboxTimerUI() {
+  const box = document.getElementById('turn-timer-box');
+  const num = document.getElementById('turn-timer-num');
+  const ring = document.getElementById('turn-timer-ring');
+  const wrap = document.getElementById('calli-action-wrap');
+  if (!box || !num || !ring) return;
+  num.textContent = String(sbTimerRemain);
+  const ratio = Math.max(0, Math.min(1, sbTimerRemain / Math.max(1, sbTimerSec)));
+  ring.style.strokeDashoffset = String((138.23 * (1 - ratio)).toFixed(2));
+  box.classList.remove('hidden');
+  box.classList.toggle('warn', sbTimerRemain <= 5 && sbTimerRemain > 3);
+  box.classList.toggle('crit', sbTimerRemain <= 3);
+  if (wrap) wrap.classList.add('show');
+}
 
 let selfHand = [];
 function resetSelfHand(is14) {
-  // Intentionally slightly unsorted so clicking '理' (OFF->ON) demonstrates smooth 260ms full-hand sorting!
+  // Intentionally slightly unsorted & contains TWO 21 (四索) tiles so clicking tile 0 highlights tile 6 inside hand too!
   const kinds = is14
     ? [21, 5, 12, 0, 24, 1, 13, 32, 2, 11, 6, 21, 25]
     : [21, 5, 14, 0, 6, 1, 21];
@@ -524,11 +603,12 @@ function renderCalligraphyActions() {
   picker.classList.remove('show');
 
   if (!simClaimMode) {
-    wrap.classList.remove('show');
+    bar.innerHTML = '';
+    syncSandboxTimerUI();
     return;
   }
 
-  // Simulated contextual actions: 上 / 碰 / 糊 + 跳過 (far right)
+  // Simulated contextual actions: 上 / 碰 / 糊 + 跳過 (far right) + Countdown Ring on the right!
   const actions = [
     { key: 'chow', label: '上', cls: 'act-chow' },
     { key: 'pong', label: '碰', cls: 'act-pong' },
@@ -553,6 +633,7 @@ function renderCalligraphyActions() {
     };
   });
   wrap.classList.add('show');
+  syncSandboxTimerUI();
 }
 
 document.querySelectorAll('.chow-opt-btn').forEach(btn => {
@@ -572,6 +653,7 @@ function buildMockState(handAnim = null) {
     dealerSeat: 2,
     roundLabel: '南圈西局',
     wallLeft,
+    wallMeta: { ...wallMeta },
     winds: ['東', '南', '西', '北'],
     showWalls,
     discards: [
@@ -589,6 +671,12 @@ function buildMockState(handAnim = null) {
       [[10, 10, 10], [19, 20, 21]],
       [[21, 21, 21], [12, 13, 14]],
       [[13, 13, 13], [28, 28, 28]],
+    ],
+    flowers: [
+      fullHand14 ? [] : mockFlowers[0].slice(),
+      mockFlowers[1].slice(),
+      mockFlowers[2].slice(),
+      mockFlowers[3].slice(),
     ],
     selfHand: selfHand.map(t => ({
       id: t.id,
@@ -792,11 +880,11 @@ document.addEventListener('pointerdown', function (e) {
 document.getElementById('btn-sim-claim').onclick = function () {
   simClaimMode = !simClaimMode;
   syncDebugButtons();
+  startSandboxTimer(simClaimMode ? 10 : 30);
   redraw();
 };
 
-// Debug Control 2: 模擬自動摸牌 (deals new tile to far right 0.35*W gap!)
-document.getElementById('btn-sim-draw').onclick = function () {
+function runSandboxDraw(source) {
   if (drawnTileId != null) {
     showToast('手上已有新摸的牌，請先點兩下打出任一張手牌！');
     return;
@@ -805,10 +893,27 @@ document.getElementById('btn-sim-draw').onclick = function () {
   const newTile = mk(nextKind);
   selfHand.push(newTile);
   drawnTileId = newTile.id;
+  if (source === 'tail') wallMeta.tailConsumed++;
+  else wallMeta.headConsumed++;
   wallLeft = Math.max(0, wallLeft - 1);
   redraw();
-  showToast('已自動摸進新牌至最右側！點選手牌打出測試插牌動畫');
-};
+  table3d.animateDrawFromWall({
+    source,
+    targetSeat: 0,
+    tileKind: newTile.kind,
+    hideHandTileId: newTile.id,
+    onDone: () => startSandboxTimer(30),
+  });
+  showToast(source === 'tail'
+    ? '已從牌牆尾端（槓尾）飛入補牌！'
+    : '已從牌牆前端飛入新牌至最右側！');
+}
+
+// Debug Control 2: 模擬前端摸牌（牌牆頭）
+document.getElementById('btn-sim-draw').onclick = function () { runSandboxDraw('head'); };
+
+// Debug Control 3: 模擬尾牌補牌（補花／槓尾）
+document.getElementById('btn-sim-tail-draw').onclick = function () { runSandboxDraw('tail'); };
 
 document.getElementById('btn-toggle-walls').onclick = function () {
   showWalls = !showWalls;
@@ -853,14 +958,19 @@ window.__sandbox = {
   toggleLookupHighlight() { document.getElementById('btn-lookup-toggle').click(); },
   isLookupHighlightEnabled() { return table3d.isLookupHighlightEnabled(); },
   getLayoutMetrics() { return table3d.getLayoutMetrics(); },
+  getWallMeta() { return { ...wallMeta }; },
+  getWallAnchors() { return table3d.getWallAnchors(); },
   simDraw() { document.getElementById('btn-sim-draw').click(); },
+  simTailDraw() { document.getElementById('btn-sim-tail-draw').click(); },
   discardIdx(i) { if (selfHand[i]) performSandboxDiscard(selfHand[i]); },
   getHandKinds() { return selfHand.map(t => t.kind); },
   getHighlightedKind() { return table3d.getHighlightedKind(); },
+  getHighlightedHandIndices() { return table3d.getHighlightedHandIndices(); },
 };
 
 syncDebugButtons();
 redraw();
+startSandboxTimer(30);
 </script>
 </body>
 </html>

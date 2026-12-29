@@ -1,7 +1,12 @@
 // True 3D WebGL Hong Kong Mahjong Table Renderer (Three.js) — Mahjong Soul Anime Matte Edition
 // Unified physical tile mold (W=1.0, H=1.38, D=0.72), 90-deg Pinwheel Discard Rivers (9x2 = 18 tiles),
-// Left-side exposed melds for all 4 seats, FOV 30 edge-to-edge framing (no top wood frame / no side void),
-// Bottom-flush 3D foreground self hand, matte anime shaders (zero plastic glare), bold saturated tile art.
+// Left-side exposed melds & flowers for all 4 seats, FOV 30 edge-to-edge framing,
+// Bottom-flush 3D foreground self hand with full live gameplay gestures:
+//   - Squeeze/Peek 3D tile flip reveal (drag-up, long-press slow peek, quick tap)
+//   - 4-Step Physical Drag (Lift -> Scrub Sibling Parting -> Invisible Discard Line -> Downward Slot-In)
+//   - Tap select / 2nd-tap discard + Pending Draw Slot + 3D Wall Draw Arc
+//   - Direct tap / pull-down on latest 3D river discard to intercept (Chi/Pong/Kong/Hu)
+//   - 3D Opponent hesitation & tsumogiri/tedashi animations + Portrait-rotated-stage touch support
 (function (global) {
   'use strict';
 
@@ -129,7 +134,6 @@
     ctx.strokeStyle = col;
     ctx.stroke();
 
-    // Center bamboo joint notch
     ctx.beginPath();
     ctx.moveTo(-hw + 3, 0);
     ctx.lineTo(hw - 3, 0);
@@ -141,7 +145,6 @@
 
   function drawOneSok(ctx) {
     ctx.save();
-    // Stylized jade/red peacock sparrow (一索) with bold anime silhouette
     ctx.fillStyle = C_GREEN;
     ctx.beginPath();
     ctx.ellipse(256, 378, 96, 138, 0, 0, Math.PI * 2);
@@ -162,7 +165,6 @@
     ctx.beginPath();
     ctx.arc(235, 186, 8, 0, Math.PI * 2);
     ctx.fill();
-    // Tail feathers
     ctx.strokeStyle = C_GREEN;
     ctx.lineWidth = 24;
     ctx.lineCap = 'round';
@@ -185,7 +187,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // 0..8 萬子 (Ink Black numeral + Rich Vermilion 萬, +30% bold stroke)
+    // 0..8 萬子
     if (kind >= 0 && kind <= 8) {
       ctx.font = `900 232px ${FONT_SERIF}`;
       drawBoldText(ctx, WAN_CH[kind], 256, 206, C_INK, 10);
@@ -320,7 +322,7 @@
       return;
     }
 
-    // 27..30 風牌 (Deep Ink Black)
+    // 27..30 風牌
     if (kind >= 27 && kind <= 30) {
       const ch = ['東', '南', '西', '北'][kind - 27];
       ctx.font = `900 352px ${FONT_SERIF}`;
@@ -376,7 +378,6 @@
     cv.height = 706;
     const ctx = cv.getContext('2d');
 
-    // Warm matte cream-ivory (#F3F1E8), NO pure #FFFFFF glare
     const grad = ctx.createLinearGradient(0, 0, 0, 706);
     grad.addColorStop(0, '#F5F3EA');
     grad.addColorStop(0.7, '#F3F1E8');
@@ -389,7 +390,6 @@
     ctx.lineWidth = 14;
     ctx.strokeRect(7, 7, 498, 692);
 
-    // Delicate recessed bevel inner line
     ctx.strokeStyle = 'rgba(155, 148, 134, 0.42)';
     ctx.lineWidth = 6;
     ctx.beginPath();
@@ -405,8 +405,7 @@
     return tex;
   }
 
-  // Subtle manga seam texture for ivory sides & emerald backs so adjacent tiles have clean separation lines
-  function createTileSideTexture(THREE, baseHex, edgeHex, maxAniso) {
+  function createTileSideTexture(THREE, baseHex, edgeHex, maxAniso, emblemText) {
     const cv = document.createElement('canvas');
     cv.width = 256;
     cv.height = 256;
@@ -416,6 +415,60 @@
     ctx.strokeStyle = edgeHex;
     ctx.lineWidth = 12;
     ctx.strokeRect(6, 6, 244, 244);
+    if (emblemText) {
+      ctx.font = `900 72px ${FONT_SERIF}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+      ctx.fillText(emblemText, 128, 128);
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso || 4;
+    return tex;
+  }
+
+  function createPendingSlotTexture(THREE, maxAniso) {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 352;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = 'rgba(18, 68, 52, 0.62)';
+    ctx.fillRect(0, 0, 256, 352);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 12;
+    ctx.setLineDash([20, 14]);
+    ctx.strokeRect(14, 14, 228, 324);
+    ctx.setLineDash([]);
+    ctx.font = `900 66px ${FONT_SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('抽牌', 128, 176);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso || 4;
+    return tex;
+  }
+
+  function createPeekCueTexture(THREE, maxAniso) {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 352;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#1f8a46';
+    ctx.fillRect(0, 0, 256, 352);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 12;
+    ctx.strokeRect(10, 10, 236, 332);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 84px ${FONT_SERIF}`;
+    ctx.fillStyle = 'rgba(255, 250, 210, 0.85)';
+    ctx.fillText('雀', 128, 142);
+    ctx.font = '900 32px -apple-system, sans-serif';
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('▲ 搓牌', 128, 254);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAniso || 4;
@@ -428,7 +481,6 @@
     cv.height = 1024;
     const ctx = cv.getContext('2d');
 
-    // Clean matte anime Mahjong Soul emerald-teal felt with baked soft outer vignette (NO spotlight glare)
     const rg = ctx.createRadialGradient(512, 500, 120, 512, 512, 720);
     rg.addColorStop(0, '#1f7b65');
     rg.addColorStop(0.58, '#176452');
@@ -437,7 +489,6 @@
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, 1024, 1024);
 
-    // Subtle matte cloth weave
     ctx.fillStyle = 'rgba(255,255,255,0.014)';
     for (let i = 0; i < 5200; i++) {
       const x = (i * 73) % 1024;
@@ -451,7 +502,6 @@
       ctx.fillRect(x, y, 2, 2);
     }
 
-    // Subtle inner court seam & corner diagonals (framing the 12.2x12.2 pinwheel zone cleanly)
     ctx.strokeStyle = 'rgba(6, 36, 29, 0.42)';
     ctx.lineWidth = 4;
     ctx.strokeRect(156, 156, 712, 712);
@@ -466,7 +516,6 @@
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     }
 
-    // Faint embossed watermark above compass
     ctx.save();
     ctx.font = `900 50px ${FONT_SERIF}`;
     ctx.textAlign = 'center';
@@ -510,7 +559,6 @@
     cv.height = 512;
     const ctx = cv.getContext('2d');
 
-    // Clean matte dark slate compass plate
     ctx.fillStyle = '#1b2228';
     ctx.fillRect(0, 0, 512, 512);
     const rg = ctx.createRadialGradient(256, 256, 40, 256, 256, 268);
@@ -520,19 +568,17 @@
     ctx.fillStyle = rg;
     ctx.fillRect(14, 14, 484, 484);
 
-    // Warm satin-gold inner frame
     ctx.strokeStyle = 'rgba(222, 186, 98, 0.78)';
     ctx.lineWidth = 8;
     ctx.strokeRect(20, 20, 472, 472);
 
-    // Active turn & dealer LED bars
     const activeSeat = info.activeSeat != null ? info.activeSeat : 0;
     const dealerSeat = info.dealerSeat != null ? info.dealerSeat : 2;
     const barDefs = [
-      { seat: 0, x: 136, y: 468, w: 240, h: 12 }, // Bottom
-      { seat: 1, x: 468, y: 136, w: 12, h: 240 }, // Right
-      { seat: 2, x: 136, y: 32,  w: 240, h: 12 }, // Top
-      { seat: 3, x: 32,  y: 136, w: 12, h: 240 }, // Left
+      { seat: 0, x: 136, y: 468, w: 240, h: 12 },
+      { seat: 1, x: 468, y: 136, w: 12, h: 240 },
+      { seat: 2, x: 136, y: 32,  w: 240, h: 12 },
+      { seat: 3, x: 32,  y: 136, w: 12, h: 240 },
     ];
     for (const b of barDefs) {
       if (b.seat === activeSeat) {
@@ -551,7 +597,6 @@
     }
     ctx.shadowBlur = 0;
 
-    // 4 Directional Wind Labels
     const winds = info.winds || ['東', '南', '西', '北'];
     const wSpecs = [
       { ch: winds[0], x: 256, y: 422, rot: 0, seat: 0 },
@@ -571,7 +616,6 @@
       ctx.restore();
     }
 
-    // Center LCD readout
     ctx.beginPath();
     ctx.arc(256, 256, 114, 0, Math.PI * 2);
     ctx.fillStyle = '#092229';
@@ -581,11 +625,11 @@
     ctx.stroke();
 
     ctx.fillStyle = '#fde68a';
-    ctx.font = `900 38px ${FONT_SERIF}`;
-    ctx.fillText(info.roundLabel || '南圈西局', 256, 224);
+    ctx.font = `900 34px ${FONT_SERIF}`;
+    ctx.fillText(info.roundLabel || '東一局', 256, 224);
 
     ctx.fillStyle = '#7dd3fc';
-    ctx.font = '900 52px ui-monospace, "SF Mono", monospace';
+    ctx.font = '900 50px ui-monospace, "SF Mono", monospace';
     ctx.fillText(`餘 ${info.wallLeft != null ? info.wallLeft : 28}`, 256, 290);
 
     const tex = new THREE.CanvasTexture(cv);
@@ -600,21 +644,18 @@
     if (!THREE) throw new Error('THREE vendor bundle not loaded');
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x2d1409); // Warm dark mahogany fallback (never harsh black)
+    scene.background = new THREE.Color(0x2d1409);
 
     const w0 = containerEl.clientWidth || 1280;
     const h0 = containerEl.clientHeight || 720;
 
-    // FOV ~30 edge-to-edge Mahjong Soul framing (crops top wood rail, fills 85~90% width with felt)
     const camera = new THREE.PerspectiveCamera(30, w0 / h0, 0.5, 140);
 
     function applyAdaptiveCamera(aspect) {
-      // Base 16:9 framing: FOV = 30, pos = [0, 26.8, 24.4], lookAt = [0, 0, 2.05]
-      // Top edge slices cleanly inside green felt (wood rail at z=-14.0 cropped out),
-      // while leaving a clean ~8% green felt band between bottom 3D wall and bottom-flush self hand.
-      const baseFov = aspect > 1.9 ? Math.max(28.5, 30 - (aspect - 1.9) * 3.5) : 30;
+      const safeAspect = Math.max(1.1, aspect || 1.78);
+      const baseFov = safeAspect > 1.9 ? Math.max(28.5, 30 - (safeAspect - 1.9) * 3.5) : 30;
       camera.fov = baseFov;
-      camera.aspect = aspect;
+      camera.aspect = safeAspect;
       const distScale = baseFov < 30 ? (30 / baseFov) * 0.985 : 1.0;
       camera.position.set(0, 26.8 * distScale, 24.4 * distScale);
       camera.lookAt(0, 0, 2.05);
@@ -629,17 +670,19 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
-    // Crisp, clean anime illustration output: NoToneMapping (0) + SRGBColorSpace (no gray wash or glare)
     renderer.toneMapping = THREE.NoToneMapping != null ? THREE.NoToneMapping : 0;
     renderer.toneMappingExposure = 1.0;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.domElement.style.touchAction = 'none';
     containerEl.innerHTML = '';
     containerEl.appendChild(renderer.domElement);
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 8;
 
-    // ---- Soft Even Anime Daylight (Zero harsh specular spots, gentle ~22% soft contact shadows) ----
-    // Calibrated so #F3F1E8 tile faces read bright warm cream-ivory without clipping to #FFFFFF.
+    // ---- Soft Even Anime Daylight ----
     const hemi = new THREE.HemisphereLight(0xffffff, 0xc8d8d0, 1.08);
     scene.add(hemi);
 
@@ -658,59 +701,46 @@
     dirKey.shadow.radius = 3.4;
     scene.add(dirKey);
 
-    // ---- 100% Matte Felt (MeshLambertMaterial, zero specular) + Soft Contact Shadow Overlay ----
+    // ---- 100% Matte Felt + Dedicated 22% Soft Contact Shadow Plane ----
     const FELT_HALF_X = 14.3;
     const FELT_HALF_Z = 14.0;
-    const feltMat = new THREE.MeshLambertMaterial({
-      map: createFeltTexture(THREE, maxAniso),
-    });
+    const feltMat = new THREE.MeshLambertMaterial({ map: createFeltTexture(THREE, maxAniso) });
     const feltMesh = new THREE.Mesh(new THREE.PlaneGeometry(FELT_HALF_X * 2, FELT_HALF_Z * 2), feltMat);
     feltMesh.rotation.x = -Math.PI / 2;
     feltMesh.position.y = 0;
-    feltMesh.receiveShadow = false; // Handled by dedicated 22%-opacity soft shadow plane right above!
+    feltMesh.receiveShadow = false;
     scene.add(feltMesh);
 
-    const shadowOverlayMat = new THREE.ShadowMaterial({
-      color: 0x041d17,
-      opacity: 0.22,
-    });
-    const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(FELT_HALF_X * 2, FELT_HALF_Z * 2), shadowOverlayMat);
+    const shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(FELT_HALF_X * 2, FELT_HALF_Z * 2),
+      new THREE.ShadowMaterial({ color: 0x041d17, opacity: 0.22 })
+    );
     shadowPlane.rotation.x = -Math.PI / 2;
     shadowPlane.position.y = 0.004;
     shadowPlane.receiveShadow = true;
     scene.add(shadowPlane);
 
-    // ---- 100% Matte Mahogany Wood Rails (Zero oil sheen; wide outer bevel eliminates left/right black void) ----
-    const woodMat = new THREE.MeshLambertMaterial({
-      map: createWoodTexture(THREE, maxAniso),
-    });
-    const outerDeckMat = new THREE.MeshLambertMaterial({
-      color: 0x3a190a,
-    });
-    // Top & Bottom rails (top rail is cleanly cropped above viewport)
+    // ---- 100% Matte Mahogany Wood Rails + Wide Side Aprons ----
+    const woodMat = new THREE.MeshLambertMaterial({ map: createWoodTexture(THREE, maxAniso) });
+    const outerDeckMat = new THREE.MeshLambertMaterial({ color: 0x3a190a });
     const railHGeo = new THREE.RoundedBoxGeometry((FELT_HALF_X + 2.0) * 2, 0.58, 2.0, 3, 0.08);
     for (const z of [-(FELT_HALF_Z + 1.0), FELT_HALF_Z + 1.0]) {
       const m = new THREE.Mesh(railHGeo, woodMat);
       m.position.set(0, 0.29, z);
-      m.receiveShadow = false;
       scene.add(m);
     }
-    // Left & Right rails slicing diagonally off screen corners
     const railVGeo = new THREE.RoundedBoxGeometry(2.0, 0.58, FELT_HALF_Z * 2 + 0.4, 3, 0.08);
     for (const x of [-(FELT_HALF_X + 1.0), FELT_HALF_X + 1.0]) {
       const m = new THREE.Mesh(railVGeo, woodMat);
       m.position.set(x, 0.29, 0);
-      m.receiveShadow = false;
       scene.add(m);
     }
-    // Wide matte mahogany side table apron extending to ±28 so zero black void appears on ultra-wide screens
     const apronVGeo = new THREE.BoxGeometry(12.0, 0.42, 34.0);
     for (const x of [-(FELT_HALF_X + 7.9), FELT_HALF_X + 7.9]) {
       const a = new THREE.Mesh(apronVGeo, outerDeckMat);
       a.position.set(x, 0.21, 0);
       scene.add(a);
     }
-    // Matte gold inner border lip
     const goldMat = new THREE.MeshLambertMaterial({ color: 0xc29642 });
     const lipHGeo = new THREE.BoxGeometry(FELT_HALF_X * 2 + 0.2, 0.06, 0.1);
     const lipVGeo = new THREE.BoxGeometry(0.1, 0.06, FELT_HALF_Z * 2 + 0.2);
@@ -721,10 +751,11 @@
       const l = new THREE.Mesh(lipVGeo, goldMat); l.position.set(x, 0.03, 0); scene.add(l);
     }
 
-    // ---- Center Wind Compass Dial at (0, 0.05, 0), size 6.0 x 6.0 (±3.0) ----
-    const compassBaseGeo = new THREE.RoundedBoxGeometry(6.0, 0.14, 6.0, 3, 0.08);
-    const compassBaseMat = new THREE.MeshLambertMaterial({ color: 0x1e262e });
-    const compassBase = new THREE.Mesh(compassBaseGeo, compassBaseMat);
+    // ---- Center Wind Compass Dial at (0, 0.05, 0), size 6.0 x 6.0 ----
+    const compassBase = new THREE.Mesh(
+      new THREE.RoundedBoxGeometry(6.0, 0.14, 6.0, 3, 0.08),
+      new THREE.MeshLambertMaterial({ color: 0x1e262e })
+    );
     compassBase.position.set(0, 0.05, 0);
     compassBase.castShadow = true;
     scene.add(compassBase);
@@ -735,17 +766,24 @@
     compassFace.position.set(0, 0.125, 0);
     scene.add(compassFace);
 
-    // ---- Unified Single Physical Mahjong Tile Mold (W=1.0, H=1.38, D=0.72) — Anime Matte ----
+    // ---- Unified Single Physical Mahjong Tile Mold (W=1.0, H=1.38, D=0.72) ----
     const ivoryGeo = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_IVORY + 0.025, 3, 0.065);
     const backGeo  = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_BACK + 0.025, 3, 0.065);
     const faceGeo  = new THREE.PlaneGeometry(TILE_W * 0.91, TILE_H * 0.91);
 
-    // Matte Lambert materials with fine manga seam edge textures so neighboring tiles have crisp outlines
     const ivoryMat = new THREE.MeshLambertMaterial({
       map: createTileSideTexture(THREE, '#F3F1E8', '#B8B0A0', maxAniso),
     });
     const backMat = new THREE.MeshLambertMaterial({
       map: createTileSideTexture(THREE, '#23944C', '#145C2E', maxAniso),
+    });
+    const peekBackFaceMat = new THREE.MeshLambertMaterial({
+      map: createPeekCueTexture(THREE, maxAniso),
+    });
+    const pendingSlotMat = new THREE.MeshBasicMaterial({
+      map: createPendingSlotTexture(THREE, maxAniso),
+      transparent: true,
+      opacity: 0.92,
     });
     const faceMatCache = new Map();
 
@@ -763,13 +801,13 @@
       grp.rotation.order = 'YXZ';
 
       const ivory = new THREE.Mesh(ivoryGeo, options.cloneBody ? ivoryMat.clone() : ivoryMat);
-      ivory.position.z = (TILE_D - D_IVORY) / 2; // +0.1368
+      ivory.position.z = (TILE_D - D_IVORY) / 2;
       ivory.castShadow = !options.noShadow;
       ivory.receiveShadow = false;
       grp.add(ivory);
 
-      const back = new THREE.Mesh(backGeo, backMat);
-      back.position.z = -(TILE_D - D_BACK) / 2; // -0.2232
+      const back = new THREE.Mesh(backGeo, options.cloneBody ? backMat.clone() : backMat);
+      back.position.z = -(TILE_D - D_BACK) / 2;
       back.castShadow = !options.noShadow;
       back.receiveShadow = false;
       grp.add(back);
@@ -780,7 +818,16 @@
         grp.add(face);
         grp.userData.faceMesh = face;
       }
+      if (options.isUnrevealed) {
+        // Cue sticker on the emerald back face (-Z) when drawn tile is waiting to be squeezed/peeked
+        const backCue = new THREE.Mesh(faceGeo, peekBackFaceMat.clone());
+        backCue.rotation.y = Math.PI;
+        backCue.position.z = -(TILE_D / 2 + 0.016);
+        grp.add(backCue);
+        grp.userData.backCueMesh = backCue;
+      }
       grp.userData.ivoryMesh = ivory;
+      grp.userData.backMesh = back;
       return grp;
     }
 
@@ -791,7 +838,10 @@
     const wallGroup = new THREE.Group();
     scene.add(wallGroup);
 
-    // Lightweight 3D floating marker above latest discard (clean anime golden arrow + halo)
+    const fx3dGroup = new THREE.Group();
+    scene.add(fx3dGroup);
+
+    // Lightweight 3D floating marker above latest discard
     const latestMarkerGroup = new THREE.Group();
     const arrowMat = new THREE.MeshLambertMaterial({
       color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.45,
@@ -809,33 +859,79 @@
     latestMarkerGroup.visible = false;
     scene.add(latestMarkerGroup);
 
-    // Foreground 3D Self Hand Group (attached to camera space, exact 1.0 physical scale, FLUSH TO BOTTOM!)
+    // Foreground 3D Self Hand Anchor (attached to camera space, exact 1.0 scale, FLUSH TO BOTTOM)
     const selfHandAnchor = new THREE.Group();
     scene.add(camera);
     camera.add(selfHandAnchor);
 
-    // Interactive hover/select state for 3D foreground self hand
+    // ---- Interactive & Animation State ----
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2(-9, -9);
+    const tmpVec3 = new THREE.Vector3();
+
     let handTileNodes = [];
+    let pendingSlotNode = null;
+    let latestDiscardMesh = null;
+    let latestBasePos = new THREE.Vector3();
+    let oppRackNodes = { 1: [], 2: [], 3: [] };
+    let oppAnim = null;   // { seat, type: 'hesitate'|'tsumogiri'|'tedashi', start, dur, idx, onDone }
+    let drawFlyAnim = null; // { mesh, start, dur, p0, p1, onDone }
+
     let hoveredIdx = -1;
     let selectedIdx = -1;
-    let latestBasePos = new THREE.Vector3();
+    let selectedTileId = null;
+    let currentCanDiscard = false;
+    let currentCanClaimLatest = false;
+    let lastCompassSig = '';
+    let handAnchorEffD = 20.6;
+    let handAnchorTilt = 0.28;
+    let isActive = true;
+
+    // Active drag / peek gesture state on foreground 3D hand
+    let gesture = null;
+    let holdTimer = null;
+
+    function isPortraitRotated() {
+      return !!(opts.supportPortraitRotation && window.innerHeight > window.innerWidth);
+    }
+
+    function clientToNDC(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return { x: -9, y: -9 };
+      if (isPortraitRotated()) {
+        // #app-stage rotated +90deg CW: screen +Y => stage +X, screen +X => stage -Y (up = +NDC Y)
+        const u = (clientY - rect.top) / rect.height;
+        const v = (clientX - rect.left) / rect.width;
+        return { x: u * 2 - 1, y: v * 2 - 1 };
+      }
+      return {
+        x: ((clientX - rect.left) / rect.width) * 2 - 1,
+        y: -((clientY - rect.top) / rect.height) * 2 + 1,
+      };
+    }
+
+    function stageDelta(rawDx, rawDy) {
+      if (isPortraitRotated()) return { dx: rawDy, dy: -rawDx };
+      return { dx: rawDx, dy: rawDy };
+    }
+
+    function stageSizePx() {
+      return {
+        w: containerEl.clientWidth || 960,
+        h: containerEl.clientHeight || 540,
+      };
+    }
 
     function positionSelfHandAnchor() {
-      // Exact scale = 1.0 (unified tile mold, ZERO rescaling!)
-      // Distance d = 20.6 gives chunky tactile tiles + generous green felt band below bottom 3D wall.
       const baseD = 20.6;
       const tanHalfV = Math.tan((camera.fov * Math.PI) / 360);
       const halfH = baseD * tanHalfV;
       const halfW = halfH * camera.aspect;
       const reqHalfW = 8.4;
       const effD = halfW < reqHalfW ? baseD * (reqHalfW / Math.max(4, halfW)) : baseD;
+      handAnchorEffD = effD;
 
-      // Backward tilt ~16 deg (0.28 rad) so player sees crystal-clear tile face AND top white/green thickness
-      const tilt = 0.28;
-      // Solve exact camera-local Y so the FRONT-BOTTOM ivory edge (y = -H/2, z = +D/2) sits FLUSH at NDC Y = -1.002
-      // -> ZERO green felt gap below hand tiles, 100% of tile face & top bevel completely visible!
+      const tilt = handAnchorTilt;
       const yFB = -(TILE_H / 2) * Math.cos(tilt) - (TILE_D / 2) * Math.sin(tilt);
       const zFB = -(TILE_H / 2) * Math.sin(tilt) + (TILE_D / 2) * Math.cos(tilt);
       const depthFB = effD - zFB;
@@ -852,74 +948,70 @@
       }
     }
 
-    // ---- Render Full 3D Table State ----
-    function renderState(data) {
-      clearGroup(dynamicTableGroup);
-      clearGroup(wallGroup);
-      clearGroup(selfHandAnchor);
-      handTileNodes = [];
-      hoveredIdx = -1;
-
-      // 1. Center Compass Texture
-      if (compassFaceMat.map) compassFaceMat.map.dispose();
-      compassFaceMat.map = createCompassTexture(THREE, {
-        activeSeat: data.activeSeat,
-        dealerSeat: data.dealerSeat,
-        roundLabel: data.roundLabel,
-        wallLeft: data.wallLeft,
-        winds: data.winds,
-      }, maxAniso);
-      compassFaceMat.needsUpdate = true;
-
-      const stepW = TILE_W + 0.015; // Tight crisp manga seam spacing (1.015)
-
-      // 2. Pinwheel Discard Rivers (9 tiles/row, 2 rows = 18 tiles interlocking into 12.14x12.14 square!)
-      // Local seat coordinates (facing center -Z):
-      //   localX: left edge -6.05 -> right edge +3.00 (9 tiles, center -5.55 + col * 1.006)
-      //   localZ: row 0 inner edge +3.25 (center +3.94), row 1 inner edge +4.69 (center +5.38), row 2 (+6.82)
-      const pinStepX = 1.006;
-      const pinStartCenterX = -6.05 + TILE_W / 2; // -5.55 (rightmost col 8 right edge = +2.998 ≈ +3.00!)
-      const pinRowZ = [3.25 + TILE_H / 2, 4.69 + TILE_H / 2, 6.13 + TILE_H / 2]; // 3.94, 5.38, 6.82
-      const seatRotY = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
-
-      latestMarkerGroup.visible = false;
-      for (let s = 0; s < 4; s++) {
-        const arr = (data.discards && data.discards[s]) || [];
-        const theta = seatRotY[s];
-        const cosT = Math.cos(theta);
-        const sinT = Math.sin(theta);
-
-        arr.slice(0, 27).forEach((kind, idx) => {
-          const row = Math.floor(idx / 9);
-          const col = idx % 9;
-          const lx = pinStartCenterX + col * pinStepX;
-          const lz = pinRowZ[Math.min(row, 2)] + (row > 2 ? (row - 2) * 1.44 : 0);
-
-          // Rotate (lx, lz) around Y by theta: wx = lx*cos + lz*sin, wz = -lx*sin + lz*cos
-          const wx = lx * cosT + lz * sinT;
-          const wz = -lx * sinT + lz * cosT;
-
-          const t = buildTileMesh(kind);
-          t.rotation.order = 'YXZ';
-          t.rotation.x = -Math.PI / 2;
-          t.rotation.y = theta;
-          t.position.set(wx, TILE_D / 2, wz);
-          dynamicTableGroup.add(t);
-
-          if (data.latestDiscard && data.latestDiscard.seat === s && idx === arr.length - 1) {
-            latestBasePos.set(wx, TILE_D + 0.50, wz);
-            latestMarkerGroup.position.copy(latestBasePos);
-            latestMarkerGroup.visible = true;
-          }
-        });
-      }
-
-      // 3. Toggleable 3D Double-Tier Tile Walls Pulled Inward to Distance 8.2 (clean gap outside 6.07 pinwheel!)
+    // ---- Build Realistic 4-Sided Double-Tier Tile Walls Driven by wallMeta or wallLeft ----
+    function buildWalls(data) {
       wallGroup.visible = data.showWalls !== false;
       const WALL_DIST = 8.2;
-      const wallStacksPerSide = 15; // 15 * 1.01 = 15.15 (half-span 7.575, zero corner collision!)
+      const wallStacksPerSide = 14; // 14 * 1.01 = 14.14 (half-span 7.07 < 7.51 inner edge -> clean 4-corner gap!)
       const wallStepW = 1.01;
       const wallSpanStart = -((wallStacksPerSide - 1) * wallStepW) / 2;
+      const sideDefs = [
+        { side: 0, rotY: 0,            posFn: (a) => [a, WALL_DIST] },
+        { side: 1, rotY: Math.PI / 2,  posFn: (a) => [WALL_DIST, -a] },
+        { side: 2, rotY: Math.PI,      posFn: (a) => [-a, -WALL_DIST] },
+        { side: 3, rotY: -Math.PI / 2, posFn: (a) => [-WALL_DIST, a] },
+      ];
+
+      // If live game provides wallLeft / wallMeta, compute physical stack consumption clockwise!
+      const totalVisualTiles = wallStacksPerSide * 4 * 2; // 120
+      const hasLiveWall = data.wallMeta != null || (data.useLiveWallCount && data.wallLeft != null);
+      if (hasLiveWall) {
+        const wm = data.wallMeta || { totalTiles: 144, headConsumed: Math.max(0, 144 - (data.wallLeft || 0)), tailConsumed: 0, openSide: 2, openStack: 5 };
+        const scale = totalVisualTiles / Math.max(1, wm.totalTiles || 144);
+        const headVis = Math.min(totalVisualTiles, Math.round((wm.headConsumed || 0) * scale));
+        const tailVis = Math.min(totalVisualTiles - headVis, Math.round((wm.tailConsumed || 0) * scale));
+        // Build linear clockwise sequence of stacks starting from openSide/openStack
+        const openSide = (wm.openSide != null ? wm.openSide : 2) % 4;
+        const openStack = Math.min(wallStacksPerSide - 1, Math.max(0, wm.openStack != null ? wm.openStack : 5));
+        const totalStacks = wallStacksPerSide * 4;
+        const startLinear = openSide * wallStacksPerSide + openStack;
+
+        for (let step = 0; step < totalStacks; step++) {
+          const lin = (startLinear + step) % totalStacks;
+          const side = Math.floor(lin / wallStacksPerSide);
+          const k = lin % wallStacksPerSide;
+          const wd = sideDefs[side];
+          const a = wallSpanStart + k * wallStepW;
+          const [wx, wz] = wd.posFn(a);
+
+          // Linear tile indices: top tile = step*2, bottom tile = step*2 + 1
+          const topIdx = step * 2;
+          const botIdx = step * 2 + 1;
+          const aliveTop = topIdx >= headVis && topIdx < (totalVisualTiles - tailVis);
+          const aliveBot = botIdx >= headVis && botIdx < (totalVisualTiles - tailVis);
+          if (!aliveTop && !aliveBot) continue;
+
+          if (aliveBot) {
+            const wb = buildTileMesh(-1);
+            wb.rotation.order = 'YXZ';
+            wb.rotation.x = Math.PI / 2;
+            wb.rotation.y = wd.rotY;
+            wb.position.set(wx, TILE_D / 2, wz);
+            wallGroup.add(wb);
+          }
+          if (aliveTop) {
+            const wt = buildTileMesh(-1);
+            wt.rotation.order = 'YXZ';
+            wt.rotation.x = Math.PI / 2;
+            wt.rotation.y = wd.rotY;
+            wt.position.set(wx, aliveBot ? TILE_D * 1.5 : TILE_D / 2, wz);
+            wallGroup.add(wt);
+          }
+        }
+        return;
+      }
+
+      // Sandbox deterministic mid-game walls
       const wallDef = [
         { side: 0, rotY: 0,            posFn: (a) => [a, WALL_DIST],   skipStart: 1, skipEnd: 2 },
         { side: 1, rotY: Math.PI / 2,  posFn: (a) => [WALL_DIST, -a],  skipStart: 0, skipEnd: 6 },
@@ -942,21 +1034,128 @@
           }
         }
       }
+    }
 
-      // 4. Three Opponent Standing Concealed Hands (shifted slightly toward each opponent's RIGHT so their LEFT holds melds!)
+    function normalizeMeldList(rawMelds, rawFlowers) {
+      // Converts sandbox [[k,k,k], ...] OR live [{tiles:[{kind}], concealed?}, ...] + flowers [k,...] into uniform tiles
+      const groups = [];
+      for (const m of (rawMelds || [])) {
+        if (Array.isArray(m)) {
+          groups.push(m.map(k => ({ kind: k, faceDown: false })));
+        } else if (m && Array.isArray(m.tiles)) {
+          const isConcealedKong = !!m.concealed && m.tiles.length === 4;
+          groups.push(m.tiles.map((t, idx) => ({
+            kind: typeof t === 'number' ? t : t.kind,
+            faceDown: isConcealedKong && (idx === 1 || idx === 2),
+          })));
+        }
+      }
+      if (rawFlowers && rawFlowers.length > 0) {
+        groups.push(rawFlowers.map(f => ({ kind: typeof f === 'number' ? f : f.kind, faceDown: false, isFlower: true })));
+      }
+      return groups;
+    }
+
+    // ---- Render Full 3D Table State ----
+    function renderState(data) {
+      // Cancel any stale gesture cleanly on state re-render
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      gesture = null;
+      if (opts.onDiscardLineChange) opts.onDiscardLineChange(false);
+
+      clearGroup(dynamicTableGroup);
+      clearGroup(wallGroup);
+      clearGroup(selfHandAnchor);
+      handTileNodes = [];
+      pendingSlotNode = null;
+      latestDiscardMesh = null;
+      oppRackNodes = { 1: [], 2: [], 3: [] };
+      hoveredIdx = -1;
+
+      currentCanDiscard = data.canDiscardNow != null ? !!data.canDiscardNow : true;
+      currentCanClaimLatest = !!data.canClaimLatest;
+      if (data.selectedTileId !== undefined) selectedTileId = data.selectedTileId;
+
+      // 1. Center Compass Texture (only regenerate when compass readout actually changes!)
+      const cSig = `${data.activeSeat}|${data.dealerSeat}|${data.roundLabel}|${data.wallLeft}|${(data.winds || []).join(',')}`;
+      if (cSig !== lastCompassSig) {
+        lastCompassSig = cSig;
+        if (compassFaceMat.map) compassFaceMat.map.dispose();
+        compassFaceMat.map = createCompassTexture(THREE, {
+          activeSeat: data.activeSeat,
+          dealerSeat: data.dealerSeat,
+          roundLabel: data.roundLabel,
+          wallLeft: data.wallLeft,
+          winds: data.winds,
+        }, maxAniso);
+        compassFaceMat.needsUpdate = true;
+      }
+
+      const stepW = TILE_W + 0.015;
+
+      // 2. Pinwheel Discard Rivers (9 tiles/row, 2 rows = 18 interlocking into 12.14x12.14 square)
+      const pinStepX = 1.006;
+      const pinStartCenterX = -6.05 + TILE_W / 2;
+      const pinRowZ = [3.25 + TILE_H / 2, 4.69 + TILE_H / 2, 6.13 + TILE_H / 2];
+      const seatRotY = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
+
+      latestMarkerGroup.visible = false;
+      for (let s = 0; s < 4; s++) {
+        const arr = (data.discards && data.discards[s]) || [];
+        const theta = seatRotY[s];
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+
+        arr.slice(0, 27).forEach((entry, idx) => {
+          const kind = typeof entry === 'number' ? entry : entry.kind;
+          const row = Math.floor(idx / 9);
+          const col = idx % 9;
+          const lx = pinStartCenterX + col * pinStepX;
+          const lz = pinRowZ[Math.min(row, 2)] + (row > 2 ? (row - 2) * 1.44 : 0);
+          const wx = lx * cosT + lz * sinT;
+          const wz = -lx * sinT + lz * cosT;
+
+          const t = buildTileMesh(kind);
+          t.rotation.order = 'YXZ';
+          t.rotation.x = -Math.PI / 2;
+          t.rotation.y = theta;
+          t.position.set(wx, TILE_D / 2, wz);
+          dynamicTableGroup.add(t);
+
+          const isLatest = data.latestDiscard && (
+            (data.latestDiscard.tileId != null && typeof entry === 'object' && entry.id === data.latestDiscard.tileId) ||
+            (data.latestDiscard.tileId == null && data.latestDiscard.seat === s && idx === arr.length - 1)
+          );
+          if (isLatest) {
+            latestBasePos.set(wx, TILE_D + 0.50, wz);
+            latestMarkerGroup.position.copy(latestBasePos);
+            latestMarkerGroup.visible = true;
+            latestDiscardMesh = t;
+            t.userData.isLatestDiscard = true;
+          }
+        });
+      }
+
+      // 3. Toggleable 3D Double-Tier Tile Walls
+      buildWalls(data);
+
+      // 4. Four-Player Left-Side Exposed Melds & Flowers
+      const meldsRaw = data.melds || [[], [], [], []];
+      const flowersRaw = data.flowers || [[], [], [], []];
+      const openGroups = [0, 1, 2, 3].map(s => normalizeMeldList(meldsRaw[s], flowersRaw[s]));
+      const openTileCounts = openGroups.map(gs => gs.reduce((a, g) => a + g.length, 0));
+
+      // 5. Three Opponent Standing Concealed Hands
       const oppCounts = data.oppHandCounts || [0, 7, 7, 7];
-      const meldsBySeat = data.melds || [[], [], [], []];
+      const oppHasDrawnArr = data.oppHasDrawn || [false, data.activeSeat === 1, data.activeSeat === 2, data.activeSeat === 3];
       const oppSpecs = [
-        // Top (Seat 2, -Z): melds are on Top-Right (+X), so standing rack shifts slightly toward -X (offsetAlong = +3.2 since -a)
-        { seat: 2, rotY: Math.PI,      posFn: (a) => [-a, -11.3], offsetAlong: (meldsBySeat[2].length > 0 ? 3.2 : 0) },
-        // Right (Seat 1, +X): melds are on Bottom-Right (+Z), so standing rack shifts slightly toward -Z (offsetAlong = +3.2 since -a)
-        { seat: 1, rotY: Math.PI / 2,  posFn: (a) => [12.0, -a],  offsetAlong: (meldsBySeat[1].length > 0 ? 3.2 : 0) },
-        // Left (Seat 3, -X): melds are on Top-Left (-Z), so standing rack shifts slightly toward +Z (offsetAlong = +2.4 since +a)
-        { seat: 3, rotY: -Math.PI / 2, posFn: (a) => [-12.0, a],  offsetAlong: (meldsBySeat[3].length > 0 ? 2.4 : 0) },
+        { seat: 2, rotY: Math.PI,      posFn: (a) => [-a, -11.3], offsetAlong: (openTileCounts[2] > 0 ? Math.min(4.2, 2.2 + openTileCounts[2] * 0.16) : 0) },
+        { seat: 1, rotY: Math.PI / 2,  posFn: (a) => [12.0, -a],  offsetAlong: (openTileCounts[1] > 0 ? Math.min(4.0, 2.2 + openTileCounts[1] * 0.16) : 0) },
+        { seat: 3, rotY: -Math.PI / 2, posFn: (a) => [-12.0, a],  offsetAlong: (openTileCounts[3] > 0 ? Math.min(3.8, 1.8 + openTileCounts[3] * 0.16) : 0) },
       ];
       for (const os of oppSpecs) {
-        const cnt = oppCounts[os.seat] || 7;
-        const hasDrawn = data.activeSeat === os.seat;
+        const cnt = oppCounts[os.seat] || 0;
+        const hasDrawn = !!oppHasDrawnArr[os.seat] && cnt >= 2;
         const mainCnt = hasDrawn ? Math.max(0, cnt - 1) : cnt;
         const totalSpan = mainCnt * stepW + (hasDrawn ? stepW + 0.42 : 0);
         const startA = os.offsetAlong - totalSpan / 2 + TILE_W / 2;
@@ -969,94 +1168,150 @@
           st.rotation.x = 0;
           st.rotation.y = os.rotY;
           st.position.set(ox, TILE_H / 2, oz);
+          st.userData.basePos = st.position.clone();
           dynamicTableGroup.add(st);
+          oppRackNodes[os.seat].push(st);
         }
       }
 
-      // 5. Four-Player Exposed Melds — UNIFIED ON EACH PLAYER'S OWN LEFT-HAND SIDE (Strictly inside felt & clear of walls & HUD!)
-      const meldGap = 0.24;
+      // Place each seat's Left-Side Exposed Melds & Flowers (auto-wrap second inner row if >9 open tiles so nothing ever overflows!)
+      const meldGap = 0.22;
 
-      // Seat 0 (Self, Bottom): Left-hand side = Screen Bottom-Left (z = +10.8, x starts at -11.4 moving +X)
-      // Aligned harmoniously with bottom-flush Self Hand and well clear of bottom wall (z = 8.2, outer 8.89)!
-      let cursor = -11.4;
-      for (const m of meldsBySeat[0]) {
-        for (const k of m) {
-          const mt = buildTileMesh(k);
+      // Seat 0 (Self): Bottom-Left (z = +10.8, row 2 at z = +9.35 if >8 tiles, x from -11.4 moving +X)
+      let cursor = -11.4, rowIdx = 0;
+      for (const g of openGroups[0]) {
+        if (cursor + g.length * stepW > -3.0 && rowIdx === 0) { cursor = -11.4; rowIdx = 1; }
+        const zPos = rowIdx === 0 ? 10.8 : 9.35;
+        for (const item of g) {
+          const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
           mt.rotation.order = 'YXZ';
-          mt.rotation.x = -Math.PI / 2;
+          mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
           mt.rotation.y = 0;
-          mt.position.set(cursor, TILE_D / 2, 10.8);
+          mt.position.set(cursor, TILE_D / 2, zPos);
           dynamicTableGroup.add(mt);
           cursor += stepW;
         }
         cursor += meldGap;
       }
 
-      // Seat 1 (Right, +X): Left-hand side = Table Bottom-Right (x = +11.6, z starts at +7.2 moving -Z, clear of bottom-right action dock!)
-      cursor = 7.2;
-      for (const m of meldsBySeat[1]) {
-        for (const k of m) {
-          const mt = buildTileMesh(k);
+      // Seat 1 (Right): Bottom-Right (x = +11.6, row 2 at x = +10.1 if >7 tiles, z from +7.2 moving -Z)
+      cursor = 7.2; rowIdx = 0;
+      for (const g of openGroups[1]) {
+        if (cursor - g.length * stepW < -1.5 && rowIdx === 0) { cursor = 7.2; rowIdx = 1; }
+        const xPos = rowIdx === 0 ? 11.6 : 10.1;
+        for (const item of g) {
+          const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
           mt.rotation.order = 'YXZ';
-          mt.rotation.x = -Math.PI / 2;
+          mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
           mt.rotation.y = Math.PI / 2;
-          mt.position.set(11.6, TILE_D / 2, cursor);
+          mt.position.set(xPos, TILE_D / 2, cursor);
           dynamicTableGroup.add(mt);
           cursor -= stepW;
         }
         cursor -= meldGap;
       }
 
-      // Seat 2 (Top, -Z): Left-hand side = Table Top-Right (z = -11.3, x starts at +9.6 moving -X, leaving open green pocket for Top HUD card!)
-      cursor = 9.6;
-      for (const m of meldsBySeat[2]) {
-        for (const k of m) {
-          const mt = buildTileMesh(k);
+      // Seat 2 (Top): Top-Right (z = -11.3, row 2 at z = -9.85 if >7 tiles, x from +8.8 moving -X)
+      cursor = 8.8; rowIdx = 0;
+      for (const g of openGroups[2]) {
+        if (cursor - g.length * stepW < 0.8 && rowIdx === 0) { cursor = 8.8; rowIdx = 1; }
+        const zPos = rowIdx === 0 ? -11.3 : -9.85;
+        for (const item of g) {
+          const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
           mt.rotation.order = 'YXZ';
-          mt.rotation.x = -Math.PI / 2;
+          mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
           mt.rotation.y = Math.PI;
-          mt.position.set(cursor, TILE_D / 2, -11.3);
+          mt.position.set(cursor, TILE_D / 2, zPos);
           dynamicTableGroup.add(mt);
           cursor -= stepW;
         }
         cursor -= meldGap;
       }
 
-      // Seat 3 (Left, -X): Left-hand side = Table Top-Left (x = -11.6, z starts at -10.5 moving +Z)
-      cursor = -10.5;
-      for (const m of meldsBySeat[3]) {
-        for (const k of m) {
-          const mt = buildTileMesh(k);
+      // Seat 3 (Left): Top-Left (x = -11.6, row 2 at x = -10.1 if >7 tiles, z from -10.5 moving +Z)
+      cursor = -10.5; rowIdx = 0;
+      for (const g of openGroups[3]) {
+        if (cursor + g.length * stepW > -1.2 && rowIdx === 0) { cursor = -10.5; rowIdx = 1; }
+        const xPos = rowIdx === 0 ? -11.6 : -10.1;
+        for (const item of g) {
+          const mt = buildTileMesh(item.faceDown ? -1 : item.kind);
           mt.rotation.order = 'YXZ';
-          mt.rotation.x = -Math.PI / 2;
+          mt.rotation.x = item.faceDown ? Math.PI / 2 : -Math.PI / 2;
           mt.rotation.y = -Math.PI / 2;
-          mt.position.set(-11.6, TILE_D / 2, cursor);
+          mt.position.set(xPos, TILE_D / 2, cursor);
           dynamicTableGroup.add(mt);
           cursor += stepW;
         }
         cursor += meldGap;
       }
 
-      // 6. Foreground 3D Self Hand (SAME 1.0 x 1.38 x 0.72 physical mold, FLUSH to bottom edge!)
-      // Shifted cleanly to center-right proportional to Self's bottom-left melds so melds & hand coordinate harmoniously.
-      const hand = data.selfHand || [];
-      const hasDrawnSelf = data.selfHasDrawn && hand.length >= 2;
-      const totalHandW = hand.length * stepW + (hasDrawnSelf ? 0.40 : 0);
-      const selfMeldCount = meldsBySeat[0] ? meldsBySeat[0].length : 0;
-      const shiftX = selfMeldCount > 0 ? Math.min(4.2, selfMeldCount * 1.15) : 0;
-      const hStartX = shiftX - totalHandW / 2 + TILE_W / 2;
+      // 6. Foreground 3D Self Hand (Unified 1.0x1.38x0.72 mold, FLUSH to screen bottom!)
+      const rawHand = data.selfHand || [];
+      const handItems = rawHand.map((item, i) => {
+        if (typeof item === 'number') {
+          return {
+            id: i, kind: item,
+            isDrawn: !!(data.selfHasDrawn && i === rawHand.length - 1 && rawHand.length >= 2),
+            isUnrevealed: false, gapAfter: false, isSlotIn: false, peekImportance: 'normal',
+          };
+        }
+        return item;
+      });
 
-      hand.forEach((kind, idx) => {
-        const isDrawn = hasDrawnSelf && idx === hand.length - 1;
-        const hx = hStartX + idx * stepW + (isDrawn ? 0.40 : 0);
-        const ht = buildTileMesh(kind, { cloneBody: true, noShadow: true });
-        ht.position.set(hx, 0, 0);
+      const showPendingSlot = !!data.pendingDrawSlot;
+      const customGapW = 0.34;
+      const drawnGapW = 0.40;
+      const slotCount = handItems.length + (showPendingSlot ? 1 : 0);
+      let totalHandW = slotCount * stepW;
+      for (let i = 0; i < handItems.length; i++) {
+        if (handItems[i].isDrawn) totalHandW += drawnGapW;
+        if (handItems[i].gapAfter && i < handItems.length - 1) totalHandW += customGapW;
+      }
+      if (showPendingSlot) totalHandW += drawnGapW;
+
+      const selfOpenVisualW = Math.min(8, openTileCounts[0]);
+      const shiftX = selfOpenVisualW > 0 ? Math.min(3.8, selfOpenVisualW * 0.38) : 0;
+      let curX = shiftX - totalHandW / 2 + TILE_W / 2;
+
+      selectedIdx = -1;
+      handItems.forEach((item, idx) => {
+        if (item.isDrawn) curX += drawnGapW;
+        const ht = buildTileMesh(item.kind, { cloneBody: true, noShadow: true, isUnrevealed: !!item.isUnrevealed });
+        ht.position.set(curX, item.isSlotIn ? 0.55 : 0, 0);
+        if (item.isUnrevealed) {
+          ht.rotation.y = Math.PI; // Emerald back faces player until squeezed/flipped!
+        }
         ht.userData.handIdx = idx;
-        ht.userData.baseY = 0;
-        ht.userData.curY = 0;
+        ht.userData.tileData = item;
+        ht.userData.restX = curX;
+        ht.userData.curX = curX;
+        ht.userData.curY = item.isSlotIn ? 0.55 : 0;
+        ht.userData.curZ = 0;
+        ht.userData.curRotX = 0;
+        ht.userData.curRotY = item.isUnrevealed ? Math.PI : 0;
+        ht.userData.slotInTime = item.isSlotIn ? performance.now() : 0;
+        ht.userData.peekProgress = item.isUnrevealed ? 0 : 1;
+
+        if (selectedTileId != null && item.id === selectedTileId) {
+          selectedIdx = idx;
+        }
         selfHandAnchor.add(ht);
         handTileNodes.push(ht);
+
+        curX += stepW + (item.gapAfter && idx < handItems.length - 1 ? customGapW : 0);
       });
+
+      if (showPendingSlot) {
+        curX += drawnGapW;
+        const slotMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(TILE_W * 0.96, TILE_H * 0.96),
+          pendingSlotMat
+        );
+        slotMesh.position.set(curX, 0.04, 0.25);
+        slotMesh.userData.isPendingDrawSlot = true;
+        selfHandAnchor.add(slotMesh);
+        pendingSlotNode = slotMesh;
+      }
 
       positionSelfHandAnchor();
       renderer.shadowMap.needsUpdate = true;
@@ -1067,40 +1322,339 @@
       renderer.shadowMap.needsUpdate = true;
     }
 
-    // ---- Raycaster Hover & Click Selection on 3D Foreground Hand ----
-    function updatePointerFromEvent(ev) {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointerNDC.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNDC.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointerNDC, camera);
-      const hits = raycaster.intersectObjects(selfHandAnchor.children, true);
-      if (hits.length > 0) {
-        let obj = hits[0].object;
-        while (obj && obj.userData.handIdx == null) obj = obj.parent;
-        hoveredIdx = obj ? obj.userData.handIdx : -1;
-      } else {
-        hoveredIdx = -1;
+    // ---- 3D Gameplay Animations (Draw Arc + Opponent Hesitation & Discard Motion) ----
+    function animateDrawFromWall(onDone) {
+      if (drawFlyAnim && drawFlyAnim.mesh) {
+        fx3dGroup.remove(drawFlyAnim.mesh);
       }
-      renderer.domElement.style.cursor = hoveredIdx >= 0 ? 'pointer' : 'default';
+      const mesh = buildTileMesh(-1, { noShadow: true });
+      fx3dGroup.add(mesh);
+
+      // Compute start (bottom-left wall area) & destination (rightmost hand slot in world space)
+      camera.updateMatrixWorld();
+      selfHandAnchor.updateMatrixWorld();
+      const dstLocal = pendingSlotNode
+        ? pendingSlotNode.position.clone()
+        : new THREE.Vector3(handTileNodes.length ? handTileNodes[handTileNodes.length - 1].userData.restX + 1.4 : 4.0, 0, 0);
+      const p1 = dstLocal.applyMatrix4(selfHandAnchor.matrixWorld);
+      const p0 = new THREE.Vector3(-4.5, 1.5, 8.2);
+
+      drawFlyAnim = {
+        mesh,
+        start: performance.now(),
+        dur: 245,
+        p0,
+        p1,
+        onDone: onDone || null,
+      };
     }
 
-    renderer.domElement.addEventListener('pointermove', updatePointerFromEvent);
-    renderer.domElement.addEventListener('pointerleave', () => { hoveredIdx = -1; });
-    renderer.domElement.addEventListener('click', (ev) => {
-      updatePointerFromEvent(ev);
-      if (hoveredIdx >= 0) {
-        selectedIdx = (selectedIdx === hoveredIdx) ? -1 : hoveredIdx;
-        if (opts.onSelectTile) opts.onSelectTile(selectedIdx);
-      } else {
+    function animateOpponentHesitation(seatIdx, durMs, onDone) {
+      const nodes = oppRackNodes[seatIdx];
+      if (!nodes || !nodes.length) { if (onDone) onDone(); return; }
+      const idx = Math.floor(Math.random() * Math.max(1, nodes.length - 1));
+      oppAnim = { seat: seatIdx, type: 'hesitate', start: performance.now(), dur: durMs || 460, idx, onDone };
+    }
+
+    function animateOpponentDiscard(seatIdx, isTsumogiri, onDone) {
+      const nodes = oppRackNodes[seatIdx];
+      if (!nodes || !nodes.length) { if (onDone) onDone(); return; }
+      const idx = isTsumogiri
+        ? nodes.length - 1
+        : Math.max(0, Math.min(nodes.length - 2, Math.floor(nodes.length * 0.45)));
+      oppAnim = {
+        seat: seatIdx,
+        type: isTsumogiri ? 'tsumogiri' : 'tedashi',
+        start: performance.now(),
+        dur: isTsumogiri ? 165 : 210,
+        idx,
+        onDone,
+      };
+    }
+
+    // ---- Raycasting Helpers ----
+    function hitTestSelfHand(clientX, clientY) {
+      const ndc = clientToNDC(clientX, clientY);
+      pointerNDC.set(ndc.x, ndc.y);
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(selfHandAnchor.children, true);
+      if (!hits.length) return null;
+      let obj = hits[0].object;
+      while (obj && obj.userData.handIdx == null && !obj.userData.isPendingDrawSlot) obj = obj.parent;
+      return obj || null;
+    }
+
+    function hitTestLatestDiscard(clientX, clientY) {
+      if (!latestDiscardMesh || !currentCanClaimLatest) return false;
+      const ndc = clientToNDC(clientX, clientY);
+      pointerNDC.set(ndc.x, ndc.y);
+      raycaster.setFromCamera(pointerNDC, camera);
+      return raycaster.intersectObject(latestDiscardMesh, true).length > 0;
+    }
+
+    function clearHoldTimer() {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    }
+
+    // ---- Pointer Event Pipeline (Hover + Tap + Squeeze/Peek + 4-Step Drag + River Claim) ----
+    renderer.domElement.addEventListener('pointerdown', (ev) => {
+      if (gesture) return;
+      const hit = hitTestSelfHand(ev.clientX, ev.clientY);
+
+      // Case A: Pending Draw Slot tapped
+      if (hit && hit.userData.isPendingDrawSlot) {
+        if (opts.onPendingDrawClick) opts.onPendingDrawClick();
+        return;
+      }
+
+      // Case B: Foreground 3D Hand Tile
+      if (hit && hit.userData.handIdx != null) {
+        const idx = hit.userData.handIdx;
+        const node = handTileNodes[idx];
+        if (!node) return;
+        const td = node.userData.tileData;
+        const isPeek = !!td.isUnrevealed;
+
+        try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (_) {}
+
+        const { w: stW, h: stH } = stageSizePx();
+        const tanHalfV = Math.tan((camera.fov * Math.PI) / 360);
+        const worldVisH = 2 * handAnchorEffD * tanHalfV;
+        const pxPerWorldUnit = stH / worldVisH;
+
+        gesture = {
+          mode: isPeek ? 'peek' : 'hand',
+          pointerId: ev.pointerId,
+          startX: ev.clientX,
+          startY: ev.clientY,
+          startT: performance.now(),
+          origIdx: idx,
+          node,
+          tileData: td,
+          lifted: false,
+          overDiscard: false,
+          insertIdx: idx,
+          lastDx: 0,
+          lastDy: 0,
+          dragLocalX: node.userData.restX,
+          dragLocalY: 0,
+          pxPerUnit: pxPerWorldUnit,
+          discardLinePx: Math.max(76, TILE_H * pxPerWorldUnit * 1.32),
+          samples: [{ t: performance.now(), dy: 0 }],
+          peekProgress: 0,
+          lastPeekStep: 0,
+          keyPulsed: false,
+          moved: false,
+          holdStart: 0,
+        };
+
+        // Long-press slow-peek for unrevealed drawn tile!
+        if (isPeek) {
+          clearHoldTimer();
+          holdTimer = setTimeout(() => {
+            if (!gesture || gesture.mode !== 'peek' || gesture.moved) return;
+            gesture.holdStart = performance.now();
+          }, 210);
+        }
+        return;
+      }
+
+      // Case C: Latest opponent discard in center pinwheel river (tap or pull-down to intercept!)
+      if (hitTestLatestDiscard(ev.clientX, ev.clientY)) {
+        try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (_) {}
+        gesture = {
+          mode: 'riverClaim',
+          pointerId: ev.pointerId,
+          startX: ev.clientX,
+          startY: ev.clientY,
+          pulledDown: false,
+        };
+        return;
+      }
+
+      // Tapped empty felt -> deselect any selected hand tile
+      if (selectedIdx >= 0 || selectedTileId != null) {
         selectedIdx = -1;
-        if (opts.onSelectTile) opts.onSelectTile(-1);
+        selectedTileId = null;
+        if (opts.onSelectTile) opts.onSelectTile(-1, null);
       }
     });
+
+    renderer.domElement.addEventListener('pointermove', (ev) => {
+      if (!gesture) {
+        // Hover feedback on desktop pointer
+        const hit = hitTestSelfHand(ev.clientX, ev.clientY);
+        if (hit && hit.userData.handIdx != null) {
+          hoveredIdx = hit.userData.handIdx;
+          renderer.domElement.style.cursor = 'pointer';
+        } else if (hit && hit.userData.isPendingDrawSlot) {
+          hoveredIdx = -1;
+          renderer.domElement.style.cursor = 'pointer';
+        } else {
+          hoveredIdx = -1;
+          renderer.domElement.style.cursor = hitTestLatestDiscard(ev.clientX, ev.clientY) ? 'pointer' : 'default';
+        }
+        return;
+      }
+      if (gesture.pointerId !== ev.pointerId) return;
+
+      const d = stageDelta(ev.clientX - gesture.startX, ev.clientY - gesture.startY);
+
+      if (gesture.mode === 'riverClaim') {
+        if (d.dy >= 14) gesture.pulledDown = true;
+        return;
+      }
+
+      if (gesture.mode === 'peek') {
+        if (Math.hypot(d.dx, d.dy) > 7) {
+          gesture.moved = true;
+          clearHoldTimer();
+          gesture.holdStart = 0;
+        }
+        const now = performance.now();
+        gesture.samples.push({ t: now, dy: d.dy });
+        if (gesture.samples.length > 5) gesture.samples.shift();
+        if (d.dy < 0) {
+          const p = Math.max(0, Math.min(1, -d.dy / 72));
+          gesture.peekProgress = p;
+          gesture.node.userData.peekProgress = p;
+          const step = Math.floor(p * 5);
+          if (step > gesture.lastPeekStep && step <= 4) {
+            gesture.lastPeekStep = step;
+            if (opts.onPeekProgress) opts.onPeekProgress(gesture.tileData, p, false);
+          }
+          if (!gesture.keyPulsed && p >= 0.28 && gesture.tileData.peekImportance && gesture.tileData.peekImportance !== 'normal') {
+            gesture.keyPulsed = true;
+            if (opts.onPeekProgress) opts.onPeekProgress(gesture.tileData, p, true);
+          }
+        }
+        return;
+      }
+
+      // Mode: 'hand' (4-Step Physical Lift -> Scrub -> Discard Line -> Slot-In)
+      gesture.lastDx = d.dx;
+      gesture.lastDy = d.dy;
+      const now = performance.now();
+      gesture.samples.push({ t: now, dy: d.dy });
+      if (gesture.samples.length > 5) gesture.samples.shift();
+
+      if (!gesture.lifted) {
+        if (Math.hypot(d.dx, d.dy) < 8) return;
+        gesture.lifted = true;
+        if (opts.onLiftStart) opts.onLiftStart(gesture.tileData);
+      }
+
+      const enterLine = gesture.discardLinePx;
+      const exitLine = enterLine * 0.86;
+      const prevOver = gesture.overDiscard;
+      if (currentCanDiscard) {
+        if (!gesture.overDiscard && -d.dy >= enterLine) gesture.overDiscard = true;
+        else if (gesture.overDiscard && -d.dy < exitLine) gesture.overDiscard = false;
+      } else {
+        gesture.overDiscard = false;
+      }
+      if (gesture.overDiscard !== prevOver && opts.onDiscardLineChange) {
+        opts.onDiscardLineChange(gesture.overDiscard);
+      }
+
+      const dxWorld = d.dx / gesture.pxPerUnit;
+      const dyWorld = -d.dy / gesture.pxPerUnit;
+      gesture.dragLocalX = gesture.node.userData.restX + dxWorld;
+      gesture.dragLocalY = gesture.overDiscard
+        ? Math.min(4.6, dyWorld)
+        : Math.max(-0.35, Math.min(2.1, dyWorld));
+
+      if (!gesture.overDiscard) {
+        // Compute live insertion index across sibling restX centers
+        let nextIdx = 0;
+        for (let j = 0; j < handTileNodes.length; j++) {
+          if (j === gesture.origIdx) continue;
+          if (handTileNodes[j].userData.restX < gesture.dragLocalX) nextIdx++;
+        }
+        if (nextIdx !== gesture.insertIdx) {
+          gesture.insertIdx = nextIdx;
+          if (opts.onScrubCross) opts.onScrubCross();
+        }
+      }
+    });
+
+    function finishPointer(ev) {
+      if (!gesture || gesture.pointerId !== ev.pointerId) return;
+      const g = gesture;
+      gesture = null;
+      clearHoldTimer();
+      try { renderer.domElement.releasePointerCapture(ev.pointerId); } catch (_) {}
+      if (opts.onDiscardLineChange) opts.onDiscardLineChange(false);
+
+      if (g.mode === 'riverClaim') {
+        const d = stageDelta(ev.clientX - g.startX, ev.clientY - g.startY);
+        if (g.pulledDown || Math.hypot(d.dx, d.dy) < 14) {
+          if (opts.onClaimLatestDiscard) opts.onClaimLatestDiscard();
+        }
+        return;
+      }
+
+      if (g.mode === 'peek') {
+        const dt = performance.now() - g.startT;
+        let vy = 0;
+        if (g.samples.length >= 2) {
+          const a = g.samples[0], b = g.samples[g.samples.length - 1];
+          vy = (b.dy - a.dy) / Math.max(1, b.t - a.t);
+        }
+        const shouldReveal = (!g.moved && dt < 240 && g.peekProgress < 0.15) || g.peekProgress >= 0.48 || vy <= -0.52;
+        if (shouldReveal) {
+          g.node.userData.peekProgress = 1;
+          if (opts.onRevealTile) opts.onRevealTile(g.tileData);
+        } else {
+          g.node.userData.peekProgress = 0;
+        }
+        return;
+      }
+
+      // Mode: 'hand'
+      if (g.lifted) {
+        let vy = 0;
+        if (g.samples.length >= 2) {
+          const a = g.samples[0], b = g.samples[g.samples.length - 1];
+          vy = (b.dy - a.dy) / Math.max(1, b.t - a.t);
+        }
+        const upwardSpeed = Math.abs(Math.min(0, vy));
+        const shouldDiscard = currentCanDiscard && (g.overDiscard || (-g.lastDy >= g.discardLinePx * 0.78 && upwardSpeed >= 0.85));
+
+        if (shouldDiscard) {
+          if (opts.onDiscardTile) opts.onDiscardTile(g.tileData);
+          return;
+        }
+
+        if (g.insertIdx !== g.origIdx && opts.onReorderHand) {
+          opts.onReorderHand(g.origIdx, g.insertIdx, g.tileData);
+          return;
+        }
+        // Dropped back in original slot: gentle slot-in settle
+        g.node.userData.slotInTime = performance.now();
+        if (opts.onSlotSettle) opts.onSlotSettle();
+        return;
+      }
+
+      // Clean Tap (<8px movement): Select or 2nd-Tap Discard
+      if (opts.onTapTile) {
+        opts.onTapTile(g.tileData, g.origIdx);
+      } else {
+        selectedIdx = (selectedIdx === g.origIdx) ? -1 : g.origIdx;
+        selectedTileId = selectedIdx >= 0 ? g.tileData.id : null;
+        if (opts.onSelectTile) opts.onSelectTile(selectedIdx, g.tileData);
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerup', finishPointer);
+    renderer.domElement.addEventListener('pointercancel', finishPointer);
+    renderer.domElement.addEventListener('pointerleave', () => { hoveredIdx = -1; });
 
     // ---- Responsive Resize ----
     function resize() {
       const w = containerEl.clientWidth || 1280;
       const h = containerEl.clientHeight || 720;
+      if (w < 10 || h < 10) return;
       applyAdaptiveCamera(w / h);
       renderer.setSize(w, h);
       positionSelfHandAnchor();
@@ -1108,13 +1662,15 @@
     const ro = new ResizeObserver(resize);
     ro.observe(containerEl);
 
-    // ---- Smooth 60fps Animation Loop ----
+    // ---- Smooth 60fps Animation Loop (Pauses automatically when game screen hidden!) ----
     let rafId = 0;
     let t0 = performance.now();
     function animate(now) {
+      if (!isActive) { rafId = 0; return; }
       rafId = requestAnimationFrame(animate);
       const sec = (now - t0) * 0.001;
 
+      // 1. Bob latest-discard golden marker
       if (latestMarkerGroup.visible) {
         latestMarkerGroup.position.y = latestBasePos.y + Math.sin(sec * 5.0) * 0.13;
         arrowCone.rotation.y = sec * 2.2;
@@ -1122,18 +1678,142 @@
         haloRing.scale.set(sc, sc, 1);
       }
 
-      // Smooth Y-axis lift ONLY on hovered/selected 3D foreground hand tile
+      // 2. Pulse pending draw target slot if visible
+      if (pendingSlotNode) {
+        pendingSlotNode.material.opacity = 0.72 + Math.sin(sec * 4.5) * 0.22;
+        pendingSlotNode.position.y = 0.04 + Math.sin(sec * 4.5) * 0.06;
+      }
+
+      // 3. Long-press slow-peek progress tick
+      if (gesture && gesture.mode === 'peek' && gesture.holdStart > 0) {
+        const p = Math.min(1, (now - gesture.holdStart) / 860);
+        gesture.peekProgress = p;
+        gesture.node.userData.peekProgress = p;
+        const step = Math.floor(p * 5);
+        if (step > gesture.lastPeekStep && step <= 4) {
+          gesture.lastPeekStep = step;
+          if (opts.onPeekProgress) opts.onPeekProgress(gesture.tileData, p, false);
+        }
+        if (!gesture.keyPulsed && p >= 0.28 && gesture.tileData.peekImportance && gesture.tileData.peekImportance !== 'normal') {
+          gesture.keyPulsed = true;
+          if (opts.onPeekProgress) opts.onPeekProgress(gesture.tileData, p, true);
+        }
+        if (p >= 1) {
+          const td = gesture.tileData;
+          gesture = null;
+          if (opts.onRevealTile) opts.onRevealTile(td);
+        }
+      }
+
+      // 4. 3D Wall-to-Hand Draw Flight Arc
+      if (drawFlyAnim) {
+        const t = Math.min(1, (now - drawFlyAnim.start) / drawFlyAnim.dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const m = drawFlyAnim.mesh;
+        m.position.lerpVectors(drawFlyAnim.p0, drawFlyAnim.p1, ease);
+        m.position.y += Math.sin(t * Math.PI) * 2.8;
+        m.rotation.set(0.28 + (1 - ease) * 1.1, Math.PI, 0);
+        if (t >= 1) {
+          fx3dGroup.remove(m);
+          const cb = drawFlyAnim.onDone;
+          drawFlyAnim = null;
+          if (cb) cb();
+        }
+      }
+
+      // 5. Opponent 3D Rack Hesitation / Tsumogiri / Tedashi Motion
+      if (oppAnim) {
+        const nodes = oppRackNodes[oppAnim.seat];
+        const t = Math.min(1, (now - oppAnim.start) / oppAnim.dur);
+        const targetNode = nodes && nodes[oppAnim.idx];
+        if (targetNode && targetNode.userData.basePos) {
+          const bp = targetNode.userData.basePos;
+          if (oppAnim.type === 'hesitate') {
+            targetNode.position.set(bp.x, bp.y + Math.sin(t * Math.PI) * 0.34, bp.z);
+          } else {
+            const inwardX = oppAnim.seat === 1 ? -1.4 : (oppAnim.seat === 3 ? 1.4 : 0);
+            const inwardZ = oppAnim.seat === 2 ? 1.4 : 0;
+            const ease = t * t;
+            targetNode.position.set(
+              bp.x + inwardX * ease,
+              bp.y + Math.sin(t * Math.PI) * 0.45,
+              bp.z + inwardZ * ease
+            );
+          }
+        }
+        if (t >= 1) {
+          if (targetNode && targetNode.userData.basePos) {
+            targetNode.position.copy(targetNode.userData.basePos);
+          }
+          const cb = oppAnim.onDone;
+          oppAnim = null;
+          if (cb) cb();
+        }
+      }
+
+      // 6. Foreground 3D Self Hand Smooth Spring Physics (Hover / Select / Peek Flip / Drag / Sibling Parting / Slot-In)
+      const isDraggingHand = gesture && gesture.mode === 'hand' && gesture.lifted;
+      const slotStep = TILE_W + 0.015;
+
       for (let i = 0; i < handTileNodes.length; i++) {
         const node = handTileNodes[i];
-        const targetY = (i === selectedIdx) ? 0.50 : (i === hoveredIdx ? 0.24 : 0);
-        node.userData.curY += (targetY - node.userData.curY) * 0.24;
-        node.position.y = node.userData.curY;
-        const active = (i === selectedIdx || i === hoveredIdx);
+        const td = node.userData.tileData;
+        let targetX = node.userData.restX;
+        let targetY = (i === selectedIdx) ? 0.50 : (i === hoveredIdx && !isDraggingHand ? 0.24 : 0);
+        let targetZ = 0;
+        let targetRotX = 0;
+        let targetRotY = td.isUnrevealed ? Math.PI * (1 - (node.userData.peekProgress || 0)) : 0;
+        let targetScale = 1.0;
+
+        if (isDraggingHand) {
+          if (i === gesture.origIdx) {
+            targetX = gesture.dragLocalX;
+            targetY = Math.max(0.28, gesture.dragLocalY);
+            targetZ = gesture.overDiscard ? 0.95 : 0.52;
+            targetRotX = gesture.overDiscard ? -0.24 : -0.05;
+            targetScale = gesture.overDiscard ? 1.07 : 1.05;
+          } else if (!gesture.overDiscard) {
+            if (gesture.origIdx < gesture.insertIdx && i > gesture.origIdx && i <= gesture.insertIdx) {
+              targetX -= slotStep;
+            } else if (gesture.origIdx > gesture.insertIdx && i >= gesture.insertIdx && i < gesture.origIdx) {
+              targetX += slotStep;
+            }
+          }
+        } else if (node.userData.slotInTime > 0) {
+          const st = (now - node.userData.slotInTime) / 160;
+          if (st >= 1) {
+            node.userData.slotInTime = 0;
+          } else {
+            // Crisp downward overshoot-rebound settle
+            targetY = st < 0.7 ? (0.48 * (1 - st / 0.7) - 0.06 * (st / 0.7)) : (-0.06 * (1 - (st - 0.7) / 0.3));
+          }
+        }
+
+        const lerpRate = (isDraggingHand && i === gesture.origIdx) ? 0.52 : 0.26;
+        node.userData.curX += (targetX - node.userData.curX) * lerpRate;
+        node.userData.curY += (targetY - node.userData.curY) * lerpRate;
+        node.userData.curZ += (targetZ - node.userData.curZ) * lerpRate;
+        node.userData.curRotX += (targetRotX - node.userData.curRotX) * 0.28;
+        node.userData.curRotY += (targetRotY - node.userData.curRotY) * 0.30;
+
+        node.position.set(node.userData.curX, node.userData.curY, node.userData.curZ);
+        node.rotation.set(node.userData.curRotX, node.userData.curRotY, 0);
+        const curSc = node.scale.x + (targetScale - node.scale.x) * 0.30;
+        node.scale.setScalar(curSc);
+
+        const isSelOrDrag = (i === selectedIdx) || (isDraggingHand && i === gesture.origIdx);
+        const isHover = (i === hoveredIdx && !isDraggingHand);
+        const isKeyPeek = td.isUnrevealed && (node.userData.peekProgress || 0) >= 0.28 && td.peekImportance && td.peekImportance !== 'normal';
+
         if (node.userData.ivoryMesh) {
-          node.userData.ivoryMesh.material.emissive.setHex(i === selectedIdx ? 0x2c2206 : (active ? 0x161204 : 0x000000));
+          node.userData.ivoryMesh.material.emissive.setHex(
+            isKeyPeek ? 0x452b04 : (isSelOrDrag ? 0x2c2206 : (isHover ? 0x161204 : 0x000000))
+          );
         }
         if (node.userData.faceMesh) {
-          node.userData.faceMesh.material.emissive.setHex(i === selectedIdx ? 0x1f1805 : (active ? 0x100c03 : 0x000000));
+          node.userData.faceMesh.material.emissive.setHex(
+            isKeyPeek ? 0x302004 : (isSelOrDrag ? 0x1f1805 : (isHover ? 0x100c03 : 0x000000))
+          );
         }
       }
 
@@ -1144,12 +1824,32 @@
     return {
       renderState,
       setWallsVisible,
+      animateDrawFromWall,
+      animateOpponentHesitation,
+      animateOpponentDiscard,
       resize,
       selectTile(idx) { selectedIdx = idx; },
+      setSelectedTileId(tid) {
+        selectedTileId = tid;
+        selectedIdx = handTileNodes.findIndex(n => n.userData.tileData && n.userData.tileData.id === tid);
+      },
+      setActive(active) {
+        const next = !!active;
+        if (next === isActive) return;
+        isActive = next;
+        if (isActive) {
+          resize();
+          if (!rafId) rafId = requestAnimationFrame(animate);
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
       getCamera() { return camera; },
       getScene() { return scene; },
       destroy() {
-        cancelAnimationFrame(rafId);
+        isActive = false;
+        if (rafId) cancelAnimationFrame(rafId);
         ro.disconnect();
         renderer.dispose();
       },

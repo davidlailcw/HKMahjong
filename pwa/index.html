@@ -593,18 +593,153 @@
       50% { transform: scale(1.018); }
     }
 
-    /* ========== SCREEN 3: LANDSCAPE MAHJONG TABLE WITH 4-SIDED RING DISCARD PIT (圍圈) ========== */
+    /* ========== SCREEN 3: TRUE 3D WEBGL MAHJONG TABLE + ANIME PERIPHERAL HUD ========== */
     #screen-game {
-      display: grid;
-      grid-template-rows: minmax(0, 1fr) auto auto;
+      position: relative;
+      display: block;
       padding: 0;
-      background: radial-gradient(ellipse at 50% 42%, #246216 0%, #19470e 56%, #0d2907 100%);
+      background: #2d1409;
+      overflow: hidden;
     }
-    .dragon-watermark {
-      position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
-      width: min(calc(var(--sh) * 0.44), 240px);
-      height: min(calc(var(--sh) * 0.44), 240px);
-      pointer-events: none; opacity: 0.15; z-index: 0;
+    #webgl-table-root {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+    .hud-tl {
+      position: absolute; left: 10px; top: 8px; z-index: 20;
+      background: rgba(14, 22, 24, 0.74);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(253, 224, 71, 0.36);
+      border-radius: 10px;
+      padding: 5px 10px;
+      display: flex; flex-direction: column; gap: 2px;
+      pointer-events: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+      max-width: 240px;
+    }
+    .hud-tl .r1 { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-tl .r2 { display: flex; align-items: center; gap: 6px; }
+    .hud-round { font-size: 13.5px; font-weight: 900; color: #fde68a; white-space: nowrap; }
+    .hud-rem {
+      padding: 1px 6px; border-radius: 5px;
+      background: linear-gradient(145deg, #25944c, #166534);
+      border: 1px solid #86efac;
+      font-family: ui-monospace, "SF Mono", monospace; font-size: 11.5px; font-weight: 900; color: #fef08a;
+      white-space: nowrap;
+    }
+    .hud-rem.rem-low { border-color: #fde047; color: #fde047; }
+    .hud-rem.rem-crit { border-color: #fca5a5; background: linear-gradient(145deg, #dc2626, #991b1b); color: #fef2f2; }
+    .hud-turn-line { font-size: 10.5px; font-weight: 800; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .hud-tr-tools {
+      position: absolute; top: 8px; right: 10px; z-index: 30;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .tr-pill {
+      height: 29px; padding: 0 9px; border-radius: 8px;
+      background: rgba(14, 22, 24, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #f8fafc; font-size: 11.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+      white-space: nowrap;
+    }
+    .tr-pill:active { transform: scale(0.94); }
+    .tr-pill.icon-only { width: 30px; padding: 0; font-size: 14px; }
+    .tr-pill.wall-on { border-color: #86efac; color: #bbf7d0; }
+
+    .p-card {
+      position: absolute; z-index: 20;
+      background: rgba(14, 22, 24, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 4px 8px 4px 5px;
+      display: flex; align-items: center; gap: 7px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.46);
+      pointer-events: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .p-card.active {
+      border-color: #fde047;
+      box-shadow: 0 0 13px rgba(250, 204, 21, 0.62), 0 4px 12px rgba(0, 0, 0, 0.46);
+    }
+    .p-ava {
+      width: 32px; height: 32px; border-radius: 7px; flex-shrink: 0;
+      background: linear-gradient(145deg, #21574e, #102e2a);
+      border: 1px solid rgba(255,255,255,0.22);
+      display: flex; align-items: center; justify-content: center;
+      font-family: "Songti TC","STSong","Noto Serif TC",serif;
+      font-size: 16px; font-weight: 900; color: #fde68a; position: relative;
+    }
+    .p-z {
+      position: absolute; top: -5px; left: -5px;
+      background: #c62828; color: #fff; font-size: 9px; font-weight: 900;
+      font-family: -apple-system, sans-serif;
+      padding: 0 4px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.35);
+    }
+    .p-b {
+      position: absolute; bottom: -5px; right: -5px;
+      background: #b45309; color: #fef08a; font-size: 8.5px; font-weight: 900;
+      font-family: -apple-system, sans-serif;
+      padding: 0 3px; border-radius: 3px; border: 1px solid #fde047;
+    }
+    .p-info { display: flex; flex-direction: column; gap: 1px; min-width: 44px; }
+    .p-name { font-size: 11px; font-weight: 800; color: #f1f5f9; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .p-sc { font-family: ui-monospace, "SF Mono", monospace; font-size: 12px; font-weight: 900; color: #fde047; }
+
+    .p-left  { top: 26%; left: 1.8%; }
+    .p-top   { top: 2.8%; right: 17.5%; }
+    .p-right { top: 26%; right: 1.8%; }
+    .p-self  { bottom: 16.5%; left: 14%; }
+
+    .cmd-dock {
+      position: absolute; bottom: 16.5%; right: 8%; z-index: 26;
+      display: flex; align-items: center; gap: 5px;
+    }
+    #screen-game .cmd-btn {
+      height: 33px; min-width: 44px; padding: 0 9px; border-radius: 9px;
+      border: 1.5px solid rgba(255,255,255,0.26);
+      background: rgba(14, 24, 22, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: rgba(240,248,244,0.92);
+      font-size: 15px;
+    }
+    #screen-game .cmd-btn.draw-btn { min-width: 52px; font-size: 12.5px; }
+    #screen-game .cmd-btn.self-sort-btn { height: 33px; min-width: 46px; font-size: 12px; border-radius: 9px; }
+    #screen-game .cmd-btn.gap-btn { height: 33px; min-width: 44px; font-size: 11px; }
+    #screen-game .classic-picker {
+      position: absolute; right: 8%; left: auto; transform: none;
+      bottom: calc(16.5% + 42px); z-index: 32;
+    }
+    #screen-game .discard-line-cue {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      bottom: 24%; width: min(56vw, 440px); z-index: 25;
+    }
+    @media (max-height: 460px) {
+      .hud-tl { padding: 3px 7px; border-radius: 8px; max-width: 195px; }
+      .hud-tl .r1 { font-size: 9.5px; }
+      .hud-round { font-size: 11.5px; }
+      .hud-rem { font-size: 10px; padding: 0 5px; }
+      .hud-turn-line { font-size: 9.5px; }
+      .tr-pill { height: 24px; font-size: 10px; padding: 0 6px; }
+      .tr-pill.icon-only { width: 25px; font-size: 12.5px; }
+      .p-card { padding: 3px 6px 3px 4px; gap: 5px; border-radius: 8px; }
+      .p-ava { width: 24px; height: 24px; font-size: 12.5px; border-radius: 5px; }
+      .p-name { font-size: 9.5px; max-width: 58px; }
+      .p-sc { font-size: 10.5px; }
+      .p-top { right: 23%; }
+      #screen-game .cmd-btn { height: 26px; min-width: 34px; padding: 0 6px; font-size: 12.5px; border-radius: 7px; }
+      #screen-game .cmd-btn.draw-btn { min-width: 42px; font-size: 10.5px; }
+      #screen-game .cmd-btn.self-sort-btn, #screen-game .cmd-btn.gap-btn { height: 26px; min-width: 36px; font-size: 10px; }
     }
     .felt-arena {
       position: relative; z-index: 1; min-height: 0;
@@ -1386,121 +1521,51 @@
   </div>
 </section>
 
-<!-- ==================== SCREEN 3: LANDSCAPE MAHJONG TABLE ==================== -->
+<!-- ==================== SCREEN 3: TRUE 3D WEBGL MAHJONG TABLE ==================== -->
 <section id="screen-game" class="screen hidden">
-  <svg class="dragon-watermark" viewBox="0 0 240 240" aria-hidden="true">
-    <defs>
-      <radialGradient id="drgG" cx="50%" cy="50%" r="50%">
-        <stop offset="0%" stop-color="#86efac"/><stop offset="100%" stop-color="#4ade80"/>
-      </radialGradient>
-    </defs>
-    <circle cx="120" cy="120" r="108" fill="none" stroke="url(#drgG)" stroke-width="5" stroke-dasharray="14 6"/>
-    <circle cx="120" cy="120" r="95" fill="none" stroke="url(#drgG)" stroke-width="2.5"/>
-    <path d="M120 34 C168 34 202 68 202 118 C202 166 164 202 118 202 C74 202 40 168 42 122 C44 82 74 58 112 58 C146 58 168 80 166 112 C164 142 142 162 114 160 C90 158 76 140 80 116 C84 96 102 86 122 92"
-          fill="none" stroke="url(#drgG)" stroke-width="11" stroke-linecap="round"/>
-    <circle cx="122" cy="92" r="10" fill="url(#drgG)"/>
-    <circle cx="120" cy="120" r="46" fill="none" stroke="url(#drgG)" stroke-width="2" stroke-dasharray="6 6"/>
-  </svg>
+  <div id="webgl-table-root"></div>
 
-  <div class="felt-arena">
-    <!-- Left Edge (上家 Seat 3): Outer strip [Enlarged Melds/Flowers (top) + Standing Rack (bottom)] + Inner Name/Score -->
-    <div class="opp-wing left">
-      <div class="edge-strip left">
-        <div id="melds-3" class="side-melds left hidden"></div>
-        <div id="stand-3" class="stand-rack left"></div>
-      </div>
-      <div id="seat-box-3" class="opp-side left"></div>
+  <!-- Top-Left Compact Rule / Round / Remaining / Turn Status Card -->
+  <div class="hud-tl">
+    <div class="r1">
+      <span id="wood-group-tag">單機練習</span>
+      <span id="wood-net-tag" class="hidden" style="color:#86efac;">🌐 ------</span>
     </div>
-
-    <!-- Top Edge (對家 Seat 2): Top row [Standing Rack (left) + Enlarged 180deg Melds/Flowers (right)], Below = Name/Score -->
-    <div class="opp-top-wrap">
-      <div class="opp-top-tiles-row">
-        <div id="stand-2" class="stand-rack top"></div>
-        <div id="melds-2" class="opp-top-melds hidden"></div>
-      </div>
-      <div id="seat-box-2" class="opp-top"></div>
+    <div class="r2">
+      <span id="wood-round" class="hud-round">東圈 東一局</span>
+      <span id="wall-rem-badge" class="hud-rem">餘 <span id="wall-rem-num">70</span></span>
     </div>
-
-    <!-- Center Spacious Enlarged 4-Sided Ring Discard Pit (NO Walls, 4-Way Player-Facing Rotation!) -->
-    <div class="center-stage">
-      <div class="ring-pit">
-        <div id="rv-2" class="rv-ring-top"></div>
-        <div id="rv-3" class="rv-ring-left"></div>
-        <div id="table-compass" class="felt-compass">
-          <span id="cmp-2" class="fc-w top">西</span>
-          <span id="cmp-3" class="fc-w left">北</span>
-          <span class="fc-mid">↺</span>
-          <span id="cmp-1" class="fc-w right">南</span>
-          <span id="cmp-0" class="fc-w bottom">東</span>
-        </div>
-        <div id="rv-1" class="rv-ring-right"></div>
-        <div id="rv-0" class="rv-ring-bottom"></div>
-      </div>
-    </div>
-
-    <!-- Right Edge (下家 Seat 1): Inner Name/Score + Outer strip [Standing Rack (top) + Enlarged Melds/Flowers (bottom)] -->
-    <div class="opp-wing right">
-      <div id="seat-box-1" class="opp-side right"></div>
-      <div class="edge-strip right">
-        <div id="stand-1" class="stand-rack right"></div>
-        <div id="melds-1" class="side-melds right hidden"></div>
-      </div>
-    </div>
+    <div id="wood-turn" class="hud-turn-line">輪到你出牌</div>
   </div>
 
-  <!-- Self Area (Bottom, Seat 0): Top Bar = [Self Name Left | Cmd Bar + Wall Back Count + Draw Btn Right], Bottom Row = [Enlarged Melds/Flowers Left | Hand | Sort Btn Right] -->
-  <div id="self-dock" class="self-zone">
-    <div id="discard-line-cue" class="discard-line-cue"><span>▲ 放手出牌</span></div>
-    <div id="classic-picker" class="classic-picker hidden"></div>
-
-    <div class="self-top-bar">
-      <div class="self-info-cluster">
-        <span id="self-name-pill" class="opp-label">自家(東) 玩家 0</span>
-        <span id="self-badges"></span>
-      </div>
-      <div class="self-right-controls">
-        <div id="cmd-bar" class="cmd-bar">
-          <button type="button" id="btn-cmd-chow" class="cmd-btn" data-cmd="chow">上</button>
-          <button type="button" id="btn-cmd-pong" class="cmd-btn" data-cmd="pong">碰</button>
-          <button type="button" id="btn-cmd-kong" class="cmd-btn" data-cmd="kong">槓</button>
-          <button type="button" id="btn-cmd-win"  class="cmd-btn" data-cmd="win">糊</button>
-        </div>
-        <div id="wall-rem-badge" class="wall-rem-tile" title="牌山剩餘張數">
-          <span class="wall-rem-inner">
-            <span id="wall-rem-num" class="wall-rem-num">70</span>
-          </span>
-        </div>
-        <button type="button" id="btn-cmd-draw" class="cmd-btn draw-btn">抽牌</button>
-      </div>
-    </div>
-
-    <div class="self-bottom-row">
-      <div id="self-melds-dock" class="self-melds-dock hidden">
-        <div id="self-melds-inline" class="fl-row"></div>
-        <div id="self-flowers-inline" class="fl-row"></div>
-      </div>
-      <div id="self-hand" class="hand-grid"></div>
-      <div class="self-sort-col">
-        <button type="button" id="btn-clear-gaps" class="cmd-btn sort-btn gap-btn hidden" title="合併手牌留縫">合縫</button>
-        <button type="button" id="btn-cmd-sort" class="cmd-btn sort-btn self-sort-btn">理牌</button>
-      </div>
-    </div>
+  <!-- Top-Right Compact Utility Toolbar -->
+  <div class="hud-tr-tools">
+    <button type="button" id="btn-game-walls" class="tr-pill wall-on" title="顯示或隱藏 3D 牌牆">牆</button>
+    <button type="button" id="btn-game-save" class="tr-pill">保存</button>
+    <button type="button" id="btn-game-rules" class="tr-pill">番表</button>
+    <button type="button" id="btn-game-sound" class="tr-pill icon-only" aria-label="音效">🔊</button>
+    <button type="button" id="btn-game-settings" class="tr-pill icon-only" aria-label="設定">⚙</button>
   </div>
 
-  <!-- Bottom Wooden Rail (No remaining-tile counter — read physical wall length!) -->
-  <div class="wood-rail">
-    <div class="wood-info">
-      <span id="wood-group-tag" class="wood-grp-tag">週五雀友會</span>
-      <span id="wood-net-tag" class="wood-grp-tag hidden" style="border-color:rgba(134,239,172,0.55);color:#86efac;">🌐 ------</span>
-      <span id="wood-round">東圈 東一局</span>
-      <span id="wood-turn" class="wood-turn"></span>
-    </div>
-    <div class="wood-actions">
-      <button type="button" id="btn-game-save" class="wood-pill-btn">💾 保存</button>
-      <button type="button" id="btn-game-rules" class="wood-pill-btn">番數表</button>
-      <button type="button" id="btn-game-sound" class="wood-pill-btn">🔊</button>
-      <button type="button" id="btn-game-settings" class="wood-set-btn" aria-label="設定">設</button>
-    </div>
+  <!-- 4 Compact Semi-Transparent Anime Player Cards -->
+  <div id="seat-box-2" class="p-card p-top"></div>
+  <div id="seat-box-3" class="p-card p-left"></div>
+  <div id="seat-box-1" class="p-card p-right"></div>
+  <div id="seat-box-0" class="p-card p-self"></div>
+
+  <!-- Discard Line Cue & Multi-Choice Chow/Kong/Flower Picker -->
+  <div id="discard-line-cue" class="discard-line-cue"><span>▲ 放手出牌</span></div>
+  <div id="classic-picker" class="classic-picker hidden"></div>
+
+  <!-- Action Command Dock (Floating cleanly above bottom-flush 3D Self Hand) -->
+  <div id="cmd-bar" class="cmd-dock">
+    <button type="button" id="btn-cmd-chow" class="cmd-btn" data-cmd="chow">上</button>
+    <button type="button" id="btn-cmd-pong" class="cmd-btn" data-cmd="pong">碰</button>
+    <button type="button" id="btn-cmd-kong" class="cmd-btn" data-cmd="kong">槓</button>
+    <button type="button" id="btn-cmd-win"  class="cmd-btn" data-cmd="win">糊</button>
+    <button type="button" id="btn-cmd-draw" class="cmd-btn draw-btn">抽牌</button>
+    <button type="button" id="btn-clear-gaps" class="cmd-btn sort-btn gap-btn hidden" title="合併手牌留縫">合縫</button>
+    <button type="button" id="btn-cmd-sort" class="cmd-btn sort-btn self-sort-btn">理牌</button>
   </div>
 </section>
 
@@ -1749,6 +1814,10 @@
           <span>音效開關</span>
           <input id="set-sound" type="checkbox" checked />
         </label>
+        <label class="lobby-opt">
+          <span>顯示 3D 牌牆</span>
+          <input id="set-show-walls" type="checkbox" checked />
+        </label>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
@@ -1769,12 +1838,14 @@
 
 </div><!-- /#app-stage -->
 
-<script src="assets/tiles.js?v=13"></script>
-<script src="assets/fantable.js?v=13"></script>
-<script src="assets/groups.js?v=13"></script>
-<script src="assets/tactile.js?v=13"></script>
-<script src="assets/table3d.js?v=13"></script>
-<script src="assets/net.js?v=13"></script>
+<script src="assets/tiles.js?v=14"></script>
+<script src="assets/fantable.js?v=14"></script>
+<script src="assets/groups.js?v=14"></script>
+<script src="assets/tactile.js?v=14"></script>
+<script src="assets/table3d.js?v=14"></script>
+<script src="assets/three.vendor.js?v=14"></script>
+<script src="assets/table_three.js?v=14"></script>
+<script src="assets/net.js?v=14"></script>
 <script>
 // Strictly lock zoom & request landscape orientation where supported
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
@@ -1939,13 +2010,7 @@ function animateDiscardPopAndFly(seatIdx, tileKind) {
   if (typeof mp !== 'undefined' && mp.mode === 'host' && mp.channel && !mp.fxSuppressed) {
     mp.channel.broadcast({ type: 'fx', kind: 'discard', seat: seatIdx, tileKind });
   }
-  const wind = WINDS[seatWind(seatIdx)];
-  const rel = REL_LABELS[seatIdx];
-  launchCenterToTargetFX({
-    targetElId: `rv-${seatIdx}`,
-    contentHTML: `<div style="position:relative;display:inline-flex;">${tileDiv(tileKind, 'xl')}</div><span class="fx-label">${rel}・${wind} 打出 ${kindName(tileKind)}</span>`,
-    isAction: false,
-  });
+  // True 3D table marks the newest discard with a lightweight floating 3D golden chevron & halo — no blocking 2D popup!
 }
 
 function animateActionPopAndFly(seatIdx, badgeText, badgeClass, tileKinds = []) {
@@ -1954,7 +2019,7 @@ function animateActionPopAndFly(seatIdx, badgeText, badgeClass, tileKinds = []) 
   }
   const wind = WINDS[seatWind(seatIdx)];
   const rel = REL_LABELS[seatIdx];
-  const targetId = seatIdx === 0 ? 'self-dock' : `seat-box-${seatIdx}`;
+  const targetId = `seat-box-${seatIdx}`;
   const tilesHTML = tileKinds.length ? `<div class="fx-tiles-row">${tileKinds.map(k => tileDiv(k, 'lg')).join('')}</div>` : '';
   launchCenterToTargetFX({
     targetElId: targetId,
@@ -2855,7 +2920,7 @@ function expireClaimWindow3s() {
 }
 
 function recordPendingPasses(pd) {
-  if (!pd) return;
+  if (!pd || !Array.isArray(pd.eligible)) return;
   for (const e of pd.eligible) {
     if (!pd.responses[e] || pd.responses[e].type === 'pass') {
       const cl = getClaimLegal(e, pd.seat, pd.tile);
@@ -3277,22 +3342,21 @@ function decideAIClaim(seatIdx) {
 function executeAIDiscardWithMotion(seatIdx, chosenTile, shouldHesitate) {
   const s = state.seats[seatIdx];
   const isTsumogiri = (chosenTile.id === s.lastDrawnId && !state.justCalledMeld);
-  const rackEl = typeof document !== 'undefined' ? document.getElementById(`stand-${seatIdx}`) : null;
-  if (!window.HKTable3D || !rackEl || !rackEl.querySelector) {
+  if (!table3dInstance || app.screen !== 'game') {
     performDiscard(seatIdx, chosenTile.id);
     return;
   }
   const doDiscardAnim = () => {
     if (state.phase !== 'playerTurn' || state.activeSeat !== seatIdx) return;
-    window.HKTable3D.animateOpponentDiscardMotion(seatIdx, isTsumogiri, () => {
+    table3dInstance.animateOpponentDiscard(seatIdx, isTsumogiri, () => {
       if (state.phase === 'playerTurn' && state.activeSeat === seatIdx) {
         performDiscard(seatIdx, chosenTile.id);
       }
     });
   };
   if (shouldHesitate) {
-    const dur = 420 + Math.floor(Math.random() * 170); // 0.42s ~ 0.59s subtle hesitation lift
-    window.HKTable3D.animateOpponentHesitation(seatIdx, dur, doDiscardAnim);
+    const dur = 420 + Math.floor(Math.random() * 170);
+    table3dInstance.animateOpponentHesitation(seatIdx, dur, doDiscardAnim);
   } else {
     doDiscardAnim();
   }
@@ -3356,7 +3420,7 @@ function runAITurn(seatIdx) {
 }
 
 // ============================================================
-// 10. UI RENDERING (HOME -> GROUP HUB -> LANDSCAPE TABLE -> SETTLEMENT)
+// 10. UI RENDERING (HOME -> GROUP HUB -> TRUE 3D TABLE -> SETTLEMENT)
 // ============================================================
 function switchScreen(name) {
   app.screen = name;
@@ -3365,13 +3429,20 @@ function switchScreen(name) {
   const roomEl = document.getElementById('screen-room');
   if (roomEl) roomEl.classList.toggle('hidden', name !== 'room');
   document.getElementById('screen-game').classList.toggle('hidden', name !== 'game');
+  if (table3dInstance) table3dInstance.setActive(name === 'game');
   if (name === 'home') {
     if (typeof disconnectGroupBus === 'function') disconnectGroupBus();
     renderHome();
   }
   if (name === 'group') renderGroupHub();
   if (name === 'room' && typeof renderRoomLobby === 'function') renderRoomLobby();
-  if (name === 'game') renderGame();
+  if (name === 'game') {
+    renderGame();
+    if (table3dInstance) {
+      table3dInstance.setActive(true);
+      table3dInstance.resize();
+    }
+  }
 }
 
 function openGroup(groupId) {
@@ -3548,12 +3619,33 @@ function openRulesModal() {
   document.getElementById('modal-rules').classList.remove('hidden');
 }
 
+const SHOW_WALLS_3D_KEY = 'hkmahjong.showWalls3D';
+let showWalls3D = (() => {
+  try { return localStorage.getItem(SHOW_WALLS_3D_KEY) !== '0'; } catch (_) { return true; }
+})();
+let table3dInstance = null;
+
+function setShowWalls3D(val) {
+  showWalls3D = !!val;
+  try { localStorage.setItem(SHOW_WALLS_3D_KEY, showWalls3D ? '1' : '0'); } catch (_) {}
+  const btn = document.getElementById('btn-game-walls');
+  if (btn) {
+    btn.classList.toggle('wall-on', showWalls3D);
+    btn.textContent = showWalls3D ? '牆✓' : '牆✕';
+  }
+  const cb = document.getElementById('set-show-walls');
+  if (cb) cb.checked = showWalls3D;
+  if (table3dInstance) table3dInstance.setWallsVisible(showWalls3D);
+}
+
 function openSettingsModal() {
   document.getElementById('set-min-fan').value = String(state.config.minFan);
   document.getElementById('set-max-fan').value = String(state.config.maxFan);
   document.getElementById('set-popup-speed').value = state.config.popupSpeed || 'medium';
   document.getElementById('set-squeeze-mode').value = state.config.squeezeMode || 'always';
   document.getElementById('set-sound').checked = soundEnabled;
+  const swEl = document.getElementById('set-show-walls');
+  if (swEl) swEl.checked = showWalls3D;
   document.getElementById('early-settle-confirm').classList.add('hidden');
   document.getElementById('modal-settings').classList.remove('hidden');
 }
@@ -3604,12 +3696,155 @@ function renderMeldTiles(m, size, maskConcealedCenter = false, rotDeg = 0) {
   return m.tiles.map(t => renderRotatedTileHTML(t.kind, size, rotDeg, '', false)).join('');
 }
 
+function getOrderedVisualSelfHand() {
+  const me = state.seats && state.seats[0];
+  if (!me) return [];
+  const normal = me.hand.filter(t => t.id !== me.lastDrawnId);
+  const drawn = me.hand.find(t => t.id === me.lastDrawnId);
+  return drawn ? normal.concat([drawn]) : normal;
+}
+
+function ensureTable3D() {
+  if (table3dInstance) return table3dInstance;
+  const root = document.getElementById('webgl-table-root');
+  if (!root || !window.HKTableThree || !window.THREE) return null;
+
+  table3dInstance = window.HKTableThree.createMahjongTable3D(root, {
+    supportPortraitRotation: true,
+
+    onSelectTile(idx, td) {
+      state.selectedTileId = (idx >= 0 && td) ? td.id : null;
+    },
+
+    onTapTile(td) {
+      requestWakeLock(); tryLockLandscape();
+      if (window.HKTactile) window.HKTactile.initHaptics();
+      if (!td) return;
+      const isMyTurn = state.phase === 'playerTurn' && state.activeSeat === 0;
+      const canDiscardNow = isMyTurn && state.unrevealedTileId == null;
+      const myLegal = isMyTurn ? getPlayerTurnLegal(0) : null;
+      const isForb = isMyTurn && myLegal && myLegal.forbidden.has(td.kind);
+
+      if (window.HKTactile) window.HKTactile.hapticTick();
+      playClick(600, 0.03, 'triangle', 0.07);
+
+      if (state.selectedTileId === td.id && canDiscardNow) {
+        if (isForb) {
+          if (window.HKTactile) { window.HKTactile.hapticInvalid(); window.HKTactile.playInvalidTap(); }
+          showToast('食換限制：本巡不可打出此牌');
+          return;
+        }
+        performDiscard(0, td.id);
+      } else {
+        state.selectedTileId = (state.selectedTileId === td.id) ? null : td.id;
+        if (table3dInstance) table3dInstance.setSelectedTileId(state.selectedTileId);
+      }
+    },
+
+    onDiscardTile(td) {
+      requestWakeLock(); tryLockLandscape();
+      if (!td) return;
+      const isMyTurn = state.phase === 'playerTurn' && state.activeSeat === 0;
+      const canDiscardNow = isMyTurn && state.unrevealedTileId == null;
+      if (!canDiscardNow) return;
+      const myLegal = getPlayerTurnLegal(0);
+      if (myLegal && myLegal.forbidden.has(td.kind)) {
+        if (window.HKTactile) { window.HKTactile.hapticInvalid(); window.HKTactile.playInvalidTap(); }
+        showToast('食換限制：本巡不可打出此牌');
+        return;
+      }
+      performDiscard(0, td.id);
+    },
+
+    onReorderHand(origIdx, insertIdx) {
+      const me = state.seats[0];
+      if (!me) return;
+      const visual = getOrderedVisualSelfHand();
+      if (origIdx < 0 || insertIdx < 0 || origIdx >= visual.length || insertIdx >= visual.length || origIdx === insertIdx) return;
+      const reordered = visual.slice();
+      const [movedTile] = reordered.splice(origIdx, 1);
+      reordered.splice(insertIdx, 0, movedTile);
+      me.hand = reordered;
+      if (me.lastDrawnId === movedTile.id || (me.lastDrawnId != null && insertIdx === reordered.length - 1)) {
+        me.lastDrawnId = null;
+      }
+      state.selectedTileId = null;
+      state.slotInTileId = movedTile.id;
+      if (window.HKTactile) {
+        window.HKTactile.playSlotIn();
+        window.HKTactile.hapticGap();
+      }
+      saveTableToGroupStore();
+      renderGame();
+    },
+
+    onLiftStart() {
+      requestWakeLock(); tryLockLandscape();
+      if (window.HKTactile) { window.HKTactile.initHaptics(); window.HKTactile.hapticTick(); }
+    },
+
+    onScrubCross() {
+      if (window.HKTactile) {
+        window.HKTactile.playScrubTick();
+        window.HKTactile.hapticTick();
+      }
+    },
+
+    onSlotSettle() {
+      if (window.HKTactile) window.HKTactile.playSlotIn();
+    },
+
+    onDiscardLineChange(over) {
+      const cue = document.getElementById('discard-line-cue');
+      if (cue) cue.classList.toggle('on', !!over);
+    },
+
+    onPeekProgress(td, progress, isKeyPulse) {
+      if (!window.HKTactile) return;
+      if (isKeyPulse) {
+        const isWin = td && td.peekImportance === 'win';
+        window.HKTactile.hapticKeyReveal(isWin);
+        window.HKTactile.playKeyPulse(isWin);
+      } else {
+        window.HKTactile.hapticTick();
+        window.HKTactile.playSqueezeRub(progress);
+      }
+    },
+
+    onRevealTile(td) {
+      if (!td) return;
+      const me = state.seats[0];
+      const liveTile = me && me.hand.find(t => t.id === td.id);
+      if (liveTile) revealDrawnTile(liveTile);
+    },
+
+    onPendingDrawClick() {
+      handleDrawButtonClick(document.getElementById('btn-cmd-draw'));
+    },
+
+    onClaimLatestDiscard() {
+      if (!isClaimPhaseActive()) return;
+      const pd = state.pendingDiscard;
+      if (!pd || pd.seat === 0 || (pd.responses[0] && pd.responses[0].type !== 'pass')) return;
+      const cl = getClaimLegal(0, pd.seat, pd.tile);
+      if (cl.canWin) { sendGuestOrLocalClaim({ type: 'win' }); return; }
+      if (cl.canKong) { sendGuestOrLocalClaim({ type: 'kong' }); return; }
+      if (cl.canPong) { sendGuestOrLocalClaim({ type: 'pong' }); return; }
+      if (cl.chows.length === 1) {
+        sendGuestOrLocalClaim({ type: 'chow', handTileIds: cl.chows[0].handTiles.map(t => t.id) });
+        return;
+      }
+      if (cl.chows.length > 1) { openChowPicker(cl.chows); return; }
+      triggerInvalidCmd(document.getElementById('btn-cmd-pong'));
+    },
+  });
+  return table3dInstance;
+}
+
 let drawAnimInFlight = false;
 function animateDrawTileFromStack(onDone) {
-  const stage = document.getElementById('fx-stage');
-  const srcEl = document.getElementById('wall-rem-badge');
-  const dstEl = document.getElementById('pending-draw-slot') || document.getElementById('self-hand');
-  if (!stage || !srcEl || !dstEl || typeof srcEl.getBoundingClientRect !== 'function') {
+  const t3d = ensureTable3D();
+  if (!t3d) {
     if (onDone) onDone();
     return;
   }
@@ -3618,51 +3853,10 @@ function animateDrawTileFromStack(onDone) {
     window.HKTactile.hapticTick();
     window.HKTactile.playFlipReveal(false);
   }
-
-  const stRect = stage.getBoundingClientRect();
-  const sr = srcEl.getBoundingClientRect();
-  const dr = dstEl.getBoundingClientRect();
-  const isRotated = window.innerHeight > window.innerWidth;
-
-  const toStagePt = (cx, cy) => {
-    const rx = cx - stRect.left;
-    const ry = cy - stRect.top;
-    if (isRotated) {
-      return { x: ry, y: stRect.width - rx };
-    }
-    return { x: rx, y: ry };
-  };
-
-  const sPt = toStagePt(sr.left + sr.width * 0.5, sr.top + sr.height * 0.5);
-  const dPt = toStagePt(
-    dstEl.id === 'pending-draw-slot' ? (dr.left + dr.width * 0.5) : (dr.right - 26),
-    dr.top + dr.height * 0.5
-  );
-
-  const actor = document.createElement('div');
-  actor.className = 'fx-draw-tile';
-  actor.innerHTML = '<span class="fx-draw-emblem">雀</span>';
-  actor.style.left = `${sPt.x.toFixed(1)}px`;
-  actor.style.top = `${sPt.y.toFixed(1)}px`;
-  actor.style.transform = 'translate(-50%, -50%) scale(0.55) rotate(-8deg)';
-  actor.style.opacity = '0.96';
-  stage.appendChild(actor);
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      const dx = dPt.x - sPt.x;
-      const dy = dPt.y - sPt.y;
-      actor.style.transition = 'transform 245ms cubic-bezier(0.22, 1, 0.36, 1), opacity 245ms ease-out';
-      actor.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(1.0) rotate(0deg)`;
-      actor.style.opacity = '1';
-    });
-  });
-
-  setTimeout(() => {
-    if (actor.parentNode) actor.parentNode.removeChild(actor);
+  t3d.animateDrawFromWall(() => {
     drawAnimInFlight = false;
     if (onDone) onDone();
-  }, 255);
+  });
 }
 
 function handleDrawButtonClick(btnEl) {
@@ -3695,7 +3889,8 @@ function handleDrawButtonClick(btnEl) {
 function renderGame() {
   if (!state.seats || state.seats.length < 4) return;
   const g = state.groupId ? window.HKGroups.getGroup(state.groupId) : null;
-  document.getElementById('wood-group-tag').textContent = g ? g.name : (mp.lobbyGroup ? mp.lobbyGroup.name : '單機練習');
+  const grpTag = document.getElementById('wood-group-tag');
+  if (grpTag) grpTag.textContent = `${getMinFan(state.config)}番起糊・${g ? g.name : (mp.lobbyGroup ? mp.lobbyGroup.name : '單機練習')}`;
   const netTag = document.getElementById('wood-net-tag');
   if (netTag) {
     if (mp.mode !== 'offline' && mp.roomCode) {
@@ -3705,38 +3900,38 @@ function renderGame() {
   }
   const saveBtn = document.getElementById('btn-game-save');
   if (saveBtn) {
-    saveBtn.textContent = mp.mode === 'guest' ? '← 離桌' : (state.groupId ? '💾 保存' : '← 主頁');
+    saveBtn.textContent = mp.mode === 'guest' ? '離桌' : (state.groupId ? '保存' : '主頁');
   }
-  document.getElementById('wood-round').textContent = currentRoundLabel();
+  const wallBtn = document.getElementById('btn-game-walls');
+  if (wallBtn) {
+    wallBtn.classList.toggle('wall-on', showWalls3D);
+    wallBtn.textContent = showWalls3D ? '牆✓' : '牆✕';
+  }
+  const roundEl = document.getElementById('wood-round');
+  if (roundEl) roundEl.textContent = currentRoundLabel();
 
   const turnEl = document.getElementById('wood-turn');
-  if (state.phase === 'playerTurn') {
-    turnEl.textContent = state.activeSeat === 0 ? '輪到你出牌' : `輪到 ${state.seats[state.activeSeat].name}`;
-  } else if (state.phase === 'awaitingClaims' && state.pendingDiscard) {
-    turnEl.textContent = `${state.seats[state.pendingDiscard.seat].name} 打出 ${kindName(state.pendingDiscard.tile.kind)}（思考中）`;
-  } else if (state.phase === 'awaitingNextReveal' && state.pendingDiscard) {
-    if (state.activeSeat === 0) {
-      turnEl.textContent = `可思考上／碰／槓／糊，或按「抽牌」摸牌`;
+  if (turnEl) {
+    if (state.phase === 'playerTurn') {
+      turnEl.textContent = state.activeSeat === 0
+        ? (state.unrevealedTileId != null ? '向上滑動搓牌／點擊翻牌' : '輪到你出牌')
+        : `輪到 ${state.seats[state.activeSeat].name}`;
+    } else if (state.phase === 'awaitingClaims' && state.pendingDiscard) {
+      turnEl.textContent = `${state.seats[state.pendingDiscard.seat].name} 打出 ${kindName(state.pendingDiscard.tile.kind)}（思考中）`;
+    } else if (state.phase === 'awaitingNextReveal' && state.pendingDiscard) {
+      turnEl.textContent = state.activeSeat === 0
+        ? '可思考上／碰／槓／糊，或按「抽牌」'
+        : `等 ${state.seats[state.activeSeat].name} 摸牌前仍可碰／槓／糊`;
+    } else if (state.phase === 'awaitingRobKong') {
+      turnEl.textContent = '加槓判定中…';
+    } else if (state.phase === 'flowerDecision') {
+      turnEl.textContent = '補花中…';
     } else {
-      turnEl.textContent = `等 ${state.seats[state.activeSeat].name} 摸牌前仍可碰／槓／糊`;
+      turnEl.textContent = '本局完結';
     }
-  } else if (state.phase === 'awaitingRobKong') {
-    turnEl.textContent = '加槓判定中…';
-  } else if (state.phase === 'flowerDecision') {
-    turnEl.textContent = '補花中…';
-  } else {
-    turnEl.textContent = '本局完結';
   }
 
-  for (let s = 0; s < 4; s++) {
-    const el = document.getElementById(`cmp-${s}`);
-    const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === s;
-    const isD = (s === state.dealerSeat);
-    el.textContent = WINDS[seatWind(s)];
-    el.className = `fc-w ${['bottom', 'right', 'top', 'left'][s]}${isD ? ' dealer' : ''}${isAct ? ' active' : ''}`;
-  }
-
-  // Remaining Wall Counter (3D Mahjong Tile-Back Badge beside Draw button!)
+  // Remaining Wall Counter Badge
   const wallLeftCount = state.wall ? state.wall.length : 0;
   const remBadge = document.getElementById('wall-rem-badge');
   const remNum = document.getElementById('wall-rem-num');
@@ -3746,152 +3941,45 @@ function renderGame() {
     remBadge.classList.toggle('rem-crit', wallLeftCount <= 8);
   }
 
-  // Top Edge (對家 Seat 2): Top row = [Standing Rack (left) + Enlarged 180deg Melds/Flowers (right)], Below = Name & Score!
-  const s2 = state.seats[2];
-  const act2 = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === 2;
-  const melds2El = document.getElementById('melds-2');
-  const s2TotalOpen = s2.melds.reduce((a, m) => a + m.tiles.length, 0) + s2.flowers.length;
-  if (melds2El) {
-    melds2El.classList.toggle('opp-top-compact', s2TotalOpen >= 10);
-    const melds2HTML = s2.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'opp-m', false, 180)}</div>`).join('');
-    const fl2HTML = s2.flowers.length
-      ? `<div class="meld-g opp-fl-g">${s2.flowers.map(f => renderRotatedTileHTML(f.kind, 'opp-f', 180)).join('')}</div>`
-      : '';
-    melds2El.innerHTML = melds2HTML + fl2HTML;
-    melds2El.classList.toggle('hidden', s2TotalOpen === 0);
-  }
-  document.getElementById('seat-box-2').innerHTML = `
-    <div class="opp-label${act2 ? ' active' : ''}">
-      <span>對家(${WINDS[seatWind(2)]}) ${s2.name}</span>
-      <span class="opp-score">${s2.score}</span>
-      ${state.dealerSeat === 2 ? '<span class="tag-z">莊</span>' : ''}
-      ${s2.baoPaiSeat != null ? '<span class="tag-b">包</span>' : ''}
-    </div>
-  `;
-
-  // Left Edge (上家 Seat 3, 90deg facing left) & Right Edge (下家 Seat 1, -90deg facing right)
-  for (const sIdx of [3, 1]) {
+  // 4 Compact Mahjong Soul Anime Player Cards (Seats 0..3)
+  for (let sIdx = 0; sIdx < 4; sIdx++) {
     const s = state.seats[sIdx];
-    const rotDeg = sIdx === 3 ? 90 : -90;
+    const cardEl = document.getElementById(`seat-box-${sIdx}`);
+    if (!cardEl) continue;
     const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === sIdx;
-    document.getElementById(`seat-box-${sIdx}`).innerHTML = `
-      <div class="opp-side-lbl${isAct ? ' active' : ''}">
-        <span>${REL_LABELS[sIdx]}(${WINDS[seatWind(sIdx)]})</span>
-        <span class="opp-side-name">${s.name}</span>
-        <span class="opp-score">${s.score}</span>
-        <div>${state.dealerSeat === sIdx ? '<span class="tag-z">莊</span>' : ''}${s.baoPaiSeat != null ? '<span class="tag-b">包</span>' : ''}</div>
+    cardEl.classList.toggle('active', isAct);
+    const windCh = WINDS[seatWind(sIdx)];
+    const scVal = s.score || 0;
+    const scStr = scVal > 0 ? `+${scVal}` : String(scVal);
+    const nameStr = sIdx === 0 ? `自家(${windCh})` : s.name;
+    cardEl.innerHTML = `
+      <div class="p-ava">
+        ${state.dealerSeat === sIdx ? '<span class="p-z">莊</span>' : ''}
+        ${windCh}
+        ${s.baoPaiSeat != null ? '<span class="p-b">包</span>' : ''}
+      </div>
+      <div class="p-info">
+        <div class="p-name">${nameStr}</div>
+        <div class="p-sc">${scStr}</div>
       </div>
     `;
-    const mEl = document.getElementById(`melds-${sIdx}`);
-    if (mEl) {
-      const totalOpen = s.melds.reduce((a, m) => a + m.tiles.length, 0) + s.flowers.length;
-      mEl.classList.toggle('hidden', totalOpen === 0);
-      mEl.classList.toggle('side-melds-2col', totalOpen >= 7);
-      const mHTML = s.melds.map(m => `<div class="side-meld-g">${renderMeldTiles(m, 'opp-ms', false, rotDeg)}</div>`).join('');
-      const fHTML = s.flowers.length
-        ? `<div class="side-meld-g side-fl-g">${s.flowers.map(f => renderRotatedTileHTML(f.kind, 'opp-ms', rotDeg)).join('')}</div>`
-        : '';
-      mEl.innerHTML = mHTML + fHTML;
-    }
   }
 
-  // Opponent Standing Concealed Racks (Seats 1, 2, 3)
-  if (window.HKTable3D) {
-    for (const sIdx of [1, 2, 3]) {
-      const s = state.seats[sIdx];
-      const rackEl = document.getElementById(`stand-${sIdx}`);
-      if (!rackEl) continue;
-      const hasDrawn = (state.phase === 'playerTurn' || state.phase === 'flowerDecision') &&
-        state.activeSeat === sIdx && !state.justCalledMeld && s.lastDrawnId != null;
-      rackEl.innerHTML = window.HKTable3D.renderStandingRackHTML(sIdx, s.hand.length, hasDrawn);
-    }
-  }
-
-  // Center Enlarged 4-Sided Ring Discard Rivers (4-Way Player-Facing Rotation, Zero Clipping!)
-  for (let i = 0; i < 4; i++) {
-    const vis = state.seats[i].discards.filter(d => !d.claimed);
-    const rvEl = document.getElementById(`rv-${i}`);
-    const isUltra = vis.length >= 21;
-    const isDense = !isUltra && vis.length >= 15;
-    rvEl.classList.toggle('rv-dense', isDense);
-    rvEl.classList.toggle('rv-ultra', isUltra);
-
-    if (i === 0 || i === 2) {
-      const rotDeg = i === 0 ? 0 : 180;
-      const perRow = isUltra ? 12 : (isDense ? 11 : 10);
-      const rowCount = Math.max(1, Math.ceil(vis.length / perRow));
-      rvEl.style.setProperty('--h-cols', String(perRow));
-      rvEl.style.setProperty('--h-rows', String(rowCount));
-      rvEl.innerHTML = vis.map((d, idx) => {
-        const isLast = state.lastDiscardTile && d.tile.id === state.lastDiscardTile.id;
-        const c = (i === 0) ? ((idx % perRow) + 1) : (perRow - (idx % perRow));
-        const r = (i === 0) ? (Math.floor(idx / perRow) + 1) : (rowCount - Math.floor(idx / perRow));
-        return `<div class="tile rv${isLast ? ' latest-discard' : ''}" style="grid-column:${c};grid-row:${r};--t-rot:${rotDeg}deg;">${tileFaceHTML(d.tile.kind)}</div>`;
-      }).join('');
-    } else {
-      const rotDeg = i === 3 ? 90 : -90;
-      const perCol = isUltra ? 9 : (isDense ? 8 : 7);
-      const colCount = Math.max(1, Math.ceil(vis.length / perCol));
-      rvEl.style.setProperty('--v-cols', String(colCount));
-      rvEl.style.setProperty('--v-rows', String(perCol));
-      rvEl.innerHTML = vis.map((d, idx) => {
-        const isLast = state.lastDiscardTile && d.tile.id === state.lastDiscardTile.id;
-        const c = (i === 1) ? (Math.floor(idx / perCol) + 1) : (colCount - Math.floor(idx / perCol));
-        const r = (i === 1) ? (perCol - (idx % perCol)) : ((idx % perCol) + 1);
-        return `<span class="t-side-slot rv" style="grid-column:${c};grid-row:${r};"><div class="tile rv${isLast ? ' latest-discard' : ''}" style="--t-rot:${rotDeg}deg;">${tileFaceHTML(d.tile.kind)}</div></span>`;
-      }).join('');
-    }
-  }
-
-  // Self Bottom Area (Seat 0)
+  // Self Hand Preparation (Normal + Newly Drawn + Custom Gaps + Unrevealed Peek + Pending Draw Slot)
   const me = state.seats[0];
   const isMyTurn = state.phase === 'playerTurn' && state.activeSeat === 0;
   const isMyPendingDraw = state.phase === 'awaitingNextReveal' && state.activeSeat === 0;
-  const selfNamePill = document.getElementById('self-name-pill');
-  selfNamePill.className = `opp-label${(isMyTurn || isMyPendingDraw) ? ' active' : ''}`;
-  selfNamePill.innerHTML = `<span>自家(${WINDS[seatWind(0)]}) ${me.name}</span> <span class="opp-score">${me.score}</span>`;
-
-  document.getElementById('self-badges').innerHTML =
-    (state.dealerSeat === 0 ? '<span class="tag-z">莊</span>' : '') +
-    (me.baoPaiSeat != null ? `<span class="tag-b" style="margin-left:2px;">${me.baoPaiReason}</span>` : '');
-
-  // Enlarged Self Melds & Flowers on the LEFT of Self Hand
-  const selfMeldsDock = document.getElementById('self-melds-dock');
-  const selfMeldsEl = document.getElementById('self-melds-inline');
-  const selfFlEl = document.getElementById('self-flowers-inline');
-  const hasSelfOpen = me.melds.length > 0 || me.flowers.length > 0;
-  if (selfMeldsDock) selfMeldsDock.classList.toggle('hidden', !hasSelfOpen);
-  selfMeldsEl.classList.toggle('self-melds-compact', me.melds.length >= 3);
-  selfMeldsEl.innerHTML = me.melds.map(m => `<div class="meld-g">${renderMeldTiles(m, 'self-m', false, 0)}</div>`).join('');
-  selfFlEl.classList.toggle('self-fl-2row', me.flowers.length >= 4);
-  selfFlEl.innerHTML = me.flowers.map(f => tileDiv(f.kind, 'self-f')).join('');
-
   const myLegal = isMyTurn ? getPlayerTurnLegal(0) : null;
-  const handEl = document.getElementById('self-hand');
   const normalTiles = me.hand.filter(t => t.id !== me.lastDrawnId);
   const drawnTile = me.hand.find(t => t.id === me.lastDrawnId);
 
-  // Prune stale gap IDs & dynamically reserve exact space for enlarged left melds + right sort button!
   const validNormalIds = new Set(normalTiles.slice(0, -1).map(t => t.id));
   for (const gid of Array.from(state.handGapAfterIds)) {
     if (!validNormalIds.has(gid)) state.handGapAfterIds.delete(gid);
   }
-  const activeGapCount = state.handGapAfterIds.size;
-  if (handEl && handEl.style) {
-    const handSlots = Math.max(2, normalTiles.length + ((drawnTile || isMyPendingDraw) ? 1 : 0));
-    const meldTileW = me.melds.length >= 3 ? 20.5 : 24.5;
-    const meldTilesCount = me.melds.reduce((acc, m) => acc + m.tiles.length, 0);
-    const meldsEstPx = meldTilesCount ? (meldTilesCount * (meldTileW + 1.5) + me.melds.length * 5) : 0;
-    const flCols = me.flowers.length ? (me.flowers.length >= 4 ? Math.ceil(me.flowers.length / 2) : me.flowers.length) : 0;
-    const flEstPx = flCols ? (flCols * 20.5 + 6) : 0;
-    const reservePx = 94 + meldsEstPx + flEstPx + (activeGapCount * 11);
-    handEl.style.setProperty('--hand-reserve', `${Math.round(reservePx)}px`);
-    handEl.style.setProperty('--hand-slots', String(handSlots + 0.45));
-  }
   const clearGapsBtn = document.getElementById('btn-clear-gaps');
-  if (clearGapsBtn) clearGapsBtn.classList.toggle('hidden', activeGapCount === 0);
+  if (clearGapsBtn) clearGapsBtn.classList.toggle('hidden', state.handGapAfterIds.size === 0);
 
-  // Ensure unrevealedTileId still exists in hand
   if (state.unrevealedTileId != null && (!drawnTile || drawnTile.id !== state.unrevealedTileId)) {
     state.unrevealedTileId = null;
   }
@@ -3899,56 +3987,65 @@ function renderGame() {
   const slotId = state.slotInTileId;
   state.slotInTileId = null;
 
-  const renderMyTile = (t, isDrawn) => {
-    const isSel = state.selectedTileId === t.id;
-    const isGap = !isDrawn && state.handGapAfterIds.has(t.id);
-    const isPeeking = isDrawn && state.unrevealedTileId === t.id;
-    const isSlotIn = slotId === t.id;
-    if (isPeeking) {
-      return `<button type="button" data-tid="${t.id}" data-peeking="1" class="tile hand drawn peeking">
-        <span class="peek-hint">▲ 搓牌／長按瞇</span>
-        <span class="peek-inner">
-          ${tileFaceHTML(t.kind)}
-          <span class="peek-key-glow"></span>
-          <span class="peek-cover"><span class="peek-emblem">雀</span><span class="peek-lip"></span></span>
-        </span>
-      </button>`;
-    }
-    return `<button type="button" data-tid="${t.id}" class="tile hand${isSel ? ' selected' : ''}${isDrawn ? ' drawn' : ''}${isGap ? ' gap-after' : ''}${isSlotIn ? ' slot-in-anim' : ''}">${tileFaceHTML(t.kind)}</button>`;
-  };
-
-  // When awaitingNextReveal for Seat 0: show a clean landing target slot on the right of hand!
-  // Pressing [抽牌] (or tapping this slot) flies a tile-back from #wall-rem-badge straight into this slot!
-  const pendingDrawHTML = isMyPendingDraw
-    ? `<button type="button" id="pending-draw-slot" data-pending-draw="1" class="tile hand drawn pending-draw-slot" title="按「抽牌」或點擊摸牌">
-        <span class="pds-lbl">抽牌</span>
-      </button>`
-    : '';
-
-  handEl.innerHTML = normalTiles.map(t => renderMyTile(t, false)).join('') + (drawnTile ? renderMyTile(drawnTile, true) : '') + pendingDrawHTML;
-
-  // Allow tapping the landing slot directly to trigger the exact same animated draw from stack!
-  const pendingBtn = handEl.querySelector('button[data-pending-draw="1"]');
-  if (pendingBtn) {
-    pendingBtn.onclick = () => handleDrawButtonClick(document.getElementById('btn-cmd-draw') || pendingBtn);
-  }
-
-  // Bind tactile gestures (Squeeze/Peek, 4-Step Lift->Scrub->SlotIn Reorder, Two-Zone Invisible Discard Line)
-  const visualTiles = normalTiles.concat(drawnTile ? [drawnTile] : []);
-  handEl.querySelectorAll('button[data-tid]').forEach(btn => {
-    const tid = Number(btn.dataset.tid);
-    const tile = me.hand.find(t => t.id === tid);
-    if (!tile) return;
-
-    if (btn.dataset.peeking === '1') {
-      attachPeekGesture(btn, tile);
-      return;
-    }
-    attachHandTileGesture(btn, tile, isMyTurn, myLegal, visualTiles);
+  const visualHand = normalTiles.concat(drawnTile ? [drawnTile] : []);
+  const selfHand3D = visualHand.map(t => {
+    const isDrawn = !!(drawnTile && t.id === drawnTile.id);
+    const isUnrev = isDrawn && state.unrevealedTileId === t.id;
+    return {
+      id: t.id,
+      kind: t.kind,
+      isDrawn,
+      isUnrevealed: isUnrev,
+      gapAfter: !isDrawn && state.handGapAfterIds.has(t.id),
+      isSlotIn: slotId === t.id,
+      peekImportance: isUnrev ? inspectDrawnTileImportance(t) : 'normal',
+    };
   });
 
-  // Bind interactive tap/pull-toward-self on the newest opponent discard in center river!
-  attachRiverDiscardClaimGesture();
+  // Push Full Live State to True 3D Three.js Table Renderer!
+  const t3d = ensureTable3D();
+  if (t3d) {
+    const discards3D = [0, 1, 2, 3].map(i =>
+      state.seats[i].discards.filter(d => !d.claimed).map(d => ({ id: d.tile.id, kind: d.tile.kind }))
+    );
+    const melds3D = [0, 1, 2, 3].map(i =>
+      state.seats[i].melds.map(m => ({
+        tiles: m.tiles.map(t => t.kind),
+        concealed: m.kind === 'concealedKong',
+      }))
+    );
+    const flowers3D = [0, 1, 2, 3].map(i => state.seats[i].flowers.map(f => f.kind));
+    const oppHandCounts = [0, 1, 2, 3].map(i => state.seats[i].hand.length);
+    const oppHasDrawn = [0, 1, 2, 3].map(i =>
+      i > 0 && (state.phase === 'playerTurn' || state.phase === 'flowerDecision') &&
+      state.activeSeat === i && !state.justCalledMeld && state.seats[i].lastDrawnId != null
+    );
+    const canClaimLatest = isClaimPhaseActive() && state.pendingDiscard && state.pendingDiscard.seat !== 0 &&
+      (!state.pendingDiscard.responses[0] || state.pendingDiscard.responses[0].type === 'pass');
+
+    t3d.renderState({
+      activeSeat: state.activeSeat,
+      dealerSeat: state.dealerSeat,
+      roundLabel: currentRoundLabel().replace(/\s+/g, ''),
+      wallLeft: wallLeftCount,
+      wallMeta: state.wallMeta || null,
+      useLiveWallCount: true,
+      winds: [0, 1, 2, 3].map(i => WINDS[seatWind(i)]),
+      showWalls: showWalls3D,
+      discards: discards3D,
+      latestDiscard: state.lastDiscardTile ? { tileId: state.lastDiscardTile.id } : null,
+      oppHandCounts,
+      oppHasDrawn,
+      melds: melds3D,
+      flowers: flowers3D,
+      selfHand: selfHand3D,
+      pendingDrawSlot: isMyPendingDraw,
+      canDiscardNow: isMyTurn && state.unrevealedTileId == null,
+      canClaimLatest,
+      selectedTileId: state.selectedTileId,
+    });
+  }
+
   renderActionBar(isMyTurn, myLegal);
   if (mp.mode === 'host' && typeof mpBroadcastGameState === 'function') {
     mpBroadcastGameState();
@@ -4939,6 +5036,10 @@ document.getElementById('set-squeeze-mode').onchange = e => updateSqueezeMode(e.
 document.getElementById('opt-rounds').onchange = e => { state.config.totalWindRounds = Number(e.target.value); };
 document.getElementById('opt-flowers').onchange = e => { state.config.useFlowers = e.target.checked; };
 document.getElementById('opt-streak').onchange = e => { state.config.allowDealerStreak = e.target.checked; };
+const _btnWalls = document.getElementById('btn-game-walls');
+if (_btnWalls) _btnWalls.onclick = () => setShowWalls3D(!showWalls3D);
+const _cbWalls = document.getElementById('set-show-walls');
+if (_cbWalls) _cbWalls.onchange = e => setShowWalls3D(e.target.checked);
 
 // In-Game Save, Settings, Early Settle
 function saveAndReturnToGroup() {

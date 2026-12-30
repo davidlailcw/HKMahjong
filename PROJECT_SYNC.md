@@ -1,13 +1,13 @@
 # HKMahjong（港式麻雀）專案狀態同步檔
 
-> 最後更新：2026-12-30（基於 `main` 分支 `a442141` / PWA v18）
+> 最後更新：2026-12-30（基於 `main` 分支 `fb712f3` / PWA v19）
 > 規則依據：香港麻雀協會《香港麻雀總例》（三番起糊、十番／十三番封頂、100/底半辣上）
 
 ---
 
 ## 1. 技術棧與架構
 
-本倉庫為 **多端港式麻雀 Monorepo**，目前開發重心在 **3D 離線 PWA（v18）**，同時保留原生 iOS 與獨立 WebSocket 房間伺服器：
+本倉庫為 **多端港式麻雀 Monorepo**，目前開發重心在 **3D 離線 PWA（v19）**，同時保留原生 iOS 與獨立 WebSocket 房間伺服器：
 
 - **Web / iPhone 離線 PWA（`pwa/`，主力迭代）**
   - **框架與渲染**：零建置原生 HTML/CSS/ES6 JS + 內嵌 `Three.js`（`three.vendor.js`）WebGL 真 3D 牌桌渲染（`table_three.js`）+ Service Worker 離線快取（`sw.js`）。
@@ -36,17 +36,17 @@
 - `.github/workflows/build-ios-ipa.yml`：在 macOS runner 執行引擎測試並打包未簽章 iOS `.ipa`。
 
 ### PWA 前端（`pwa/`，目前主開發區）
-- `pwa/index.html`：PWA 主程式，包含所有頁面 DOM/CSS、港式麻雀規則引擎、AI、連線協調與 3D 牌桌整合（~7,137 行）。
-- `pwa/sw.js`：Service Worker（`hkmahjong-pwa-v18`），對 HTML/JS 採 Network-first 並快取所有靜態資源以支援離線。
+- `pwa/index.html`：PWA 主程式，包含所有頁面 DOM/CSS、港式麻雀規則引擎、AI、連線協調與 3D 牌桌整合（~7,358 行）。
+- `pwa/sw.js`：Service Worker（`hkmahjong-pwa-v19`），對 HTML/JS 採 Network-first 並快取所有靜態資源以支援離線。
 - `pwa/manifest.webmanifest`：PWA 橫向全螢幕安裝清單與圖示設定。
 - `pwa/sandbox3d.html`：Three.js 3D 牌桌獨立測試沙盒，用於快速驗證鏡頭、材質、牌牆與碰撞排版。
-- `pwa/assets/table_three.js`：Three.js 真 3D 牌桌渲染器，負責牌面貼圖、4 家牌牆/風車棄牌河/副露與花牌分排、手牌平滑插牌動畫、3D 鳴牌光暈與同牌高亮。
+- `pwa/assets/table_three.js`：Three.js 真 3D 牌桌渲染器，負責牌面／深翡翠描邊牌背貼圖、4 家牌牆與分層暗縫、風車棄牌河、副露與花牌分排、手牌平滑弧線插牌與 3D 鳴牌／同牌高亮。
 - `pwa/assets/three.vendor.js`：離線內嵌版 Three.js 核心函式庫（免外部 CDN）。
 - `pwa/assets/table3d.js`：牌山開門位置、順時針頭牌／逆時針尾牌消耗與實體牌牆中繼資料計算。
 - `pwa/assets/tiles.js`：42 種標準港式麻雀牌的向量 SVG 繪製模組（供結算與番表等 2D UI 使用）。
 - `pwa/assets/fantable.js`：《香港麻雀總例》完整番種範例資料與番數說明表。
 - `pwa/assets/groups.js`：純真人麻雀群組、累積排行榜、歷史對局與多裝置同步的 `localStorage` 資料層。
-- `pwa/assets/net.js`：零依賴 MQTT over WSS 與 `BroadcastChannel` 即時房間/群組同步傳輸層。
+- `pwa/assets/net.js`：零依賴 MQTT over WSS（含發送失敗重佇列重連容錯）與 `BroadcastChannel` 即時房間/群組同步傳輸層。
 - `pwa/assets/tactile.js`：WebAudio 動態麻雀落牌音效、iOS 觸覺回饋與橫向手勢座標計算。
 - `pwa/assets/tiles_sprite.webp`：麻雀牌精靈圖資源。
 - `pwa/icons/icon-{180,192,512}.png`：PWA 與 iOS 主畫面圖示。
@@ -78,10 +78,10 @@
 - **`app`**：`{ screen: 'home'|'group'|'room'|'game', currentGroupId, hubTab: 'leaderboard'|'members'|'history', selectedSeatMemberIds[4] }`
 - **`state`（對局狀態機）**：
   - `config`：`{ useFlowers, allowDealerStreak, totalWindRounds, showHints, minFan, maxFan, popupSpeed, turnTimeSec }`
-  - 牌局進度：`roundNumber`, `completedWindHands`, `dealerSeat`, `dice[3]`, `wall[]`, `wallMeta`, `seats[4]`, `phase`, `activeSeat`
+  - 牌局進度：`roundNumber`, `completedWindHands`, `dealerSeat`, `dice[3]`, `wall[]`, `wallMeta`, `seats[4]`, `phase`, `activeSeat`, `lastDrawSource`
   - 鳴牌與特例：`pendingDiscard`, `pendingRob`, `pendingFlowerDecision`, `justCalledMeld`, `consecutiveKongDraws`, `activeKongSeat`, `lastDiscardSeat/Tile`
-  - 互動與計時：`selectedTileId`, `unrevealedTileId`, `slotInTileId`, `handGapAfterIds`, `turnDeadlineMs`, `turnTimerTotalMs`, `turnTimerKind ('discard'|'claim'|'rob')`, `roundResult`
-- **`grpNet` & `mp`（連線狀態）**：群組同步頻道（`syncCode`, `liveRooms: Map`）與房間對戰狀態（`mode: 'offline'|'host'|'guest'`, `roomCode`, `mySeat`, `roomSeats[4]`, `seq`, `lastSyncSeq`）。
+  - 互動與計時：`selectedTileId`, `unrevealedTileId`, `slotInTileId`, `handGapAfterIds`, `turnDeadlineMs`, `turnTimerTotalMs`, `turnTimerKind ('discard'|'claim'|'rob')`, `claimTimer`, `guestTurnTimer`, `resultModalTimer`, `roundResult`
+- **`grpNet` & `mp`（連線狀態）**：群組同步頻道（`syncCode`, `liveRooms: Map`）與房間對戰狀態（`mode: 'offline'|'host'|'guest'`, `roomCode`, `mySeat`, `roomSeats[4]`, `seq`, `lastSyncSeq`, `pendingActionLock`, `syncRetryTimer`）。
 - **`localStorage` Schema（`hkmahjong.groups.v5`）**：群組物件含純真人成員陣列（AI 凳腳不入榜）、累積籌碼（起始 0、零和結算）、對局紀錄與同步碼。
 
 ### Swift 引擎與 WebSocket 伺服器型別
@@ -94,8 +94,8 @@
 
 ### 已完成功能
 - **完整港式麻雀規則**：144 張有花／136 張無花、起糊/封頂設定、自摸/出銃/搶槓/槓上自摸/花糊/包牌/過水、自動摸牌與 3D 牌牆頭尾飛牌動畫。
-- **3D 牌桌互動（v18）**：防碰撞副露與手牌動態排版、四家花牌獨立置於副露上方、手牌平滑自動理牌與弧線插牌、選牌同牌青色高亮（含手牌內與牌河/副露）、鳴牌金光與書法橫幅、右側思考倒數圓環與超時自動操作。
-- **多人與群組系統**：首頁單機 AI 快開、真人麻雀群組與累積排行榜、6 碼房號連線開檯、人數不足自動 AI 補位與開局倒數。
+- **3D 牌桌互動（v19）**：深翡翠描邊立體牌背與上下層牌牆分縫、防碰撞副露與手牌動態排版、四家花牌獨立置於副露上方、單機／房主／客端一致的自動理牌與弧線插牌、選牌同牌青色高亮、鳴牌金光與書法橫幅、右側思考倒數與 Host 端防死鎖逾時保護。
+- **多人與群組系統**：首頁單機 AI 快開、真人麻雀群組與累積排行榜、6 碼房號連線開檯、人數不足自動 AI 補位與開局倒數、跨局輪莊與重連 `syncReq` 狀態補發。
 - **離線與跨端**：PWA 離線安裝即玩；iOS 原生版支援藍牙/區域網、Game Center 與自建 WS 伺服器。
 
 ### PWA 畫面區塊結構（`pwa/index.html`）
@@ -115,14 +115,14 @@
 ## 5. 最近改動與待辦／已知問題
 
 ### 最近 5 次重要變更
-1. **`a442141`（v18）**：動態防碰撞副露與手牌排版、棄牌河第 3 排與牌牆間距修正、更明亮的象牙白牌面與自然 3D 緞面斜角。
-2. **`0bc08ea`（v17）**：新增手牌內同牌高亮、自動摸牌與 3D 牌牆頭尾飛牌動畫、右側思考倒數與超時自動執行、四家花牌分離列於副露上方。
-3. **`5662477`（v16）**：改為僅選牌時觸發同牌高亮並新增「亮」開關、左上角改為收合式選單、依 3D 比例縮放玩家卡且避免上家卡片重疊。
-4. **`3069f48`（v15）**：加入 3D 鳴牌金光與書法橫幅、左側自動理牌開關與弧線插牌動畫、青色查牌高亮。
-5. **`3efb7cb`（v14）**：將 Three.js 真 3D 雀魂風格牌桌正式整合進即時對局引擎與離線 PWA。
+1. **`fb712f3`（v19）**：3D 牌背深翡翠描邊貼圖＋立牌/牌牆微間隙與雙層分縫；修復 Guest 自動理牌與手切弧線插牌；補齊 Host `pass` 指令、Guest `eligible`/倒數同步、跨局狀態清理、Host 端防死鎖逾時保護與 `net.js` 發送失敗重試（`sw.js` 升版 `v19`）。
+2. **`a442141`（v18）**：動態防碰撞副露與手牌排版、棄牌河第 3 排與牌牆間距修正、更明亮的象牙白牌面與自然 3D 緞面斜角。
+3. **`0bc08ea`（v17）**：新增手牌內同牌高亮、自動摸牌與 3D 牌牆頭尾飛牌動畫、右側思考倒數與超時自動執行、四家花牌分離列於副露上方。
+4. **`5662477`（v16）**：改為僅選牌時觸發同牌高亮並新增「亮」開關、左上角改為收合式選單、依 3D 比例縮放玩家卡且避免上家卡片重疊。
+5. **`3069f48`（v15）**：加入 3D 鳴牌金光與書法橫幅、左側自動理牌開關與弧線插牌動畫、青色查牌高亮。
 
 ### 待辦與已知注意事項
-- **單檔體積**：`pwa/index.html` 目前已達 ~7,137 行（集結 HTML/CSS/引擎/連線），後續可評估拆出獨立 CSS 與引擎 JS 模組以利維護。
+- **單檔體積**：`pwa/index.html` 目前已達 ~7,358 行（集結 HTML/CSS/引擎/連線），後續可評估拆出獨立 CSS 與引擎 JS 模組以利維護。
 - **左側工具列預留項**：`.left-tool-dock` 內的 `.dock-expand-arrow` 目前標記為「更多快捷開關（預留）」，尚未綁定額外快捷功能。
-- **PWA 與原生 iOS 進度差異**：近期 v14–v18 3D 牌桌與群組同步迭代皆集中於 `pwa/`，iOS 原生 SwiftUI 介面與引擎仍維持前期架構，尚未同步 PWA 新增的群組/3D 視覺特性。
+- **PWA 與原生 iOS 進度差異**：近期 v14–v19 3D 牌桌與群組同步迭代皆集中於 `pwa/`，iOS 原生 SwiftUI 介面與引擎仍維持前期架構，尚未同步 PWA 新增的群組/3D 視覺特性。
 - **連線依賴**：PWA 線上對戰預設使用公開 MQTT Broker（EMQX/HiveMQ/Mosquitto），極端網路環境可能受限；若有穩定自託管需求可整合 `Server/`。

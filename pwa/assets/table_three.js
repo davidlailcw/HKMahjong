@@ -414,6 +414,52 @@
     return tex;
   }
 
+  function createTileBackTexture(THREE, maxAniso) {
+    const cv = document.createElement('canvas');
+    cv.width = 256;
+    cv.height = 352;
+    const ctx = cv.getContext('2d');
+
+    // Deep emerald outer edge shadow so adjacent tiles never blend into one solid green bar
+    ctx.fillStyle = '#07361a';
+    ctx.fillRect(0, 0, 256, 352);
+
+    // Outer chamfer bevel rim
+    ctx.fillStyle = '#0e582c';
+    ctx.beginPath();
+    ctx.roundRect(10, 10, 236, 332, 26);
+    ctx.fill();
+
+    // Rich glossy-matte jade back surface with vertical depth gradient
+    const grad = ctx.createLinearGradient(0, 18, 0, 334);
+    grad.addColorStop(0, '#28a656');
+    grad.addColorStop(0.45, '#1d8a45');
+    grad.addColorStop(1, '#126430');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(18, 18, 220, 316, 20);
+    ctx.fill();
+
+    // Subtle crisp top-inner bevel highlight + dark bottom-inner rim for 3D pillowed tile silhouette
+    ctx.strokeStyle = 'rgba(187, 247, 208, 0.34)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(23, 23, 210, 306, 17);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(4, 38, 18, 0.55)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(8, 8, 240, 336, 28);
+    ctx.stroke();
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso || 8;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   function createPeekCueTexture(THREE, maxAniso) {
     const cv = document.createElement('canvas');
     cv.width = 256;
@@ -805,6 +851,8 @@
     const ivoryGeo = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_IVORY + 0.025, 4, 0.068);
     const backGeo  = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_BACK + 0.025, 4, 0.068);
     const faceGeo  = new THREE.PlaneGeometry(TILE_W * 0.86, TILE_H * 0.90);
+    const backFaceGeo = new THREE.PlaneGeometry(TILE_W * 0.95, TILE_H * 0.96);
+    const wallTierSeamGeo = new THREE.BoxGeometry(TILE_W * 0.94, 0.026, TILE_H * 0.94);
 
     const ivoryMat = new THREE.MeshStandardMaterial({
       color: 0xfcfbf8,
@@ -819,9 +867,17 @@
       emissiveIntensity: 0.28,
     });
     const backMat = new THREE.MeshStandardMaterial({
-      color: 0x1d8a45,
-      roughness: 0.42,
+      color: 0x157238,
+      roughness: 0.44,
       metalness: 0.0,
+    });
+    const backFaceMat = new THREE.MeshStandardMaterial({
+      map: createTileBackTexture(THREE, maxAniso),
+      roughness: 0.40,
+      metalness: 0.0,
+    });
+    const wallTierSeamMat = new THREE.MeshBasicMaterial({
+      color: 0x062415,
     });
     const peekBackFaceMat = new THREE.MeshLambertMaterial({
       map: createPeekCueTexture(THREE, maxAniso),
@@ -871,6 +927,13 @@
       back.castShadow = !options.noShadow;
       back.receiveShadow = false;
       grp.add(back);
+
+      if (!options.isUnrevealed) {
+        const backFace = new THREE.Mesh(backFaceGeo, backFaceMat);
+        backFace.rotation.y = Math.PI;
+        backFace.position.z = -(TILE_D / 2 + 0.0135);
+        grp.add(backFace);
+      }
 
       if (kind != null && kind >= 0) {
         const face = new THREE.Mesh(faceGeo, getFaceMat(kind, !!options.cloneBody));
@@ -1136,7 +1199,10 @@
       wallGroup.visible = data.showWalls !== false;
       const WALL_DIST = 8.00;
       const wallStacksPerSide = 14;
-      const wallStepW = 1.01;
+      const wallStepW = 1.032; // Micro-gap 0.032: crisp single-tile separation while keeping 14-stack span (7.21) clear of 7.31 corners
+      const WALL_BOT_Y = TILE_D / 2 + 0.012;
+      const WALL_TOP_Y = TILE_D * 1.5 + 0.044;
+      const WALL_SEAM_Y = (WALL_BOT_Y + WALL_TOP_Y) / 2;
       const wallSpanStart = -((wallStacksPerSide - 1) * wallStepW) / 2;
       const sideDefs = [
         { side: 0, rotY: 0,            posFn: (a) => [a, WALL_DIST] },
@@ -1155,13 +1221,20 @@
         const wd = sideDefs[side];
         const a = wallSpanStart + k * wallStepW;
         const [wx, wz] = wd.posFn(a);
-        return new THREE.Vector3(wx, isTop ? TILE_D * 1.5 : TILE_D / 2, wz);
+        return new THREE.Vector3(wx, isTop ? WALL_TOP_Y : WALL_BOT_Y, wz);
+      };
+
+      const addWallTierSeam = (wx, wz, rotY) => {
+        const seam = new THREE.Mesh(wallTierSeamGeo, wallTierSeamMat);
+        seam.rotation.y = rotY;
+        seam.position.set(wx, WALL_SEAM_Y, wz);
+        wallGroup.add(seam);
       };
 
       const hasLiveWall = data.wallMeta != null || (data.useLiveWallCount && data.wallLeft != null);
       if (hasLiveWall) {
         const wm = data.wallMeta || { totalTiles: 144, headConsumed: Math.max(0, 144 - (data.wallLeft || 0)), tailConsumed: 0, openSide: 2, openStack: 5 };
-        const scale = totalVisualTiles / Math.max(1, wm.totalTiles || 144);
+        const scale = totalVisualTiles / Math.max(1, wm.totalTiles || wm.total || 144);
         const headVis = Math.min(totalVisualTiles, Math.round((wm.headConsumed || 0) * scale));
         const tailVis = Math.min(totalVisualTiles - headVis, Math.round((wm.tailConsumed || 0) * scale));
         const openSide = (wm.openSide != null ? wm.openSide : 2) % 4;
@@ -1202,15 +1275,18 @@
             wb.rotation.order = 'YXZ';
             wb.rotation.x = Math.PI / 2;
             wb.rotation.y = wd.rotY;
-            wb.position.set(wx, TILE_D / 2, wz);
+            wb.position.set(wx, WALL_BOT_Y, wz);
             wallGroup.add(wb);
+          }
+          if (aliveTop && aliveBot) {
+            addWallTierSeam(wx, wz, wd.rotY);
           }
           if (aliveTop) {
             const wt = buildTileMesh(-1);
             wt.rotation.order = 'YXZ';
             wt.rotation.x = Math.PI / 2;
             wt.rotation.y = wd.rotY;
-            wt.position.set(wx, aliveBot ? TILE_D * 1.5 : TILE_D / 2, wz);
+            wt.position.set(wx, aliveBot ? WALL_TOP_Y : WALL_BOT_Y, wz);
             wallGroup.add(wt);
           }
         }
@@ -1235,15 +1311,17 @@
           if (k < wd.skipStart || k >= wallStacksPerSide - wd.skipEnd) continue;
           const a = wallSpanStart + k * wallStepW;
           const [wx, wz] = wd.posFn(a);
+          const hasTop = !(wd.side === 2 && k === wd.skipStart);
           for (let tier = 0; tier < 2; tier++) {
-            if (wd.side === 2 && k === wd.skipStart && tier === 1) continue;
+            if (tier === 1 && !hasTop) continue;
             const wt = buildTileMesh(-1);
             wt.rotation.order = 'YXZ';
             wt.rotation.x = Math.PI / 2;
             wt.rotation.y = wd.rotY;
-            wt.position.set(wx, tier === 0 ? TILE_D / 2 : TILE_D * 1.5, wz);
+            wt.position.set(wx, tier === 0 ? WALL_BOT_Y : WALL_TOP_Y, wz);
             wallGroup.add(wt);
           }
+          if (hasTop) addWallTierSeam(wx, wz, wd.rotY);
         }
       }
     }
@@ -1456,6 +1534,7 @@
 
       // 5. Three Opponent Standing Concealed Hands (dynamically cleared past exposed melds by >= 0.75 units!)
       const MELD_HAND_GAP = 0.75;
+      const oppStepW = TILE_W + 0.044; // Clear physical micro-gap between standing opponent tiles
       const oppCounts = data.oppHandCounts || [0, 7, 7, 7];
       const oppHasDrawnArr = data.oppHasDrawn || [false, data.activeSeat === 1, data.activeSeat === 2, data.activeSeat === 3];
       const oppSpecs = [
@@ -1467,7 +1546,7 @@
         const cnt = oppCounts[os.seat] || 0;
         const hasDrawn = !!oppHasDrawnArr[os.seat] && cnt >= 2;
         const mainCnt = hasDrawn ? Math.max(0, cnt - 1) : cnt;
-        const totalSpan = mainCnt * stepW + (hasDrawn ? stepW + 0.35 : 0);
+        const totalSpan = mainCnt * oppStepW + (hasDrawn ? oppStepW + 0.35 : 0);
         const centeredStartA = -totalSpan / 2 + TILE_W / 2;
         const minStartA = meldEndAlong[os.seat] != null
           ? meldEndAlong[os.seat] + MELD_HAND_GAP + TILE_W / 2
@@ -1475,7 +1554,7 @@
         const startA = Math.max(centeredStartA, minStartA);
         for (let i = 0; i < cnt; i++) {
           const isDrawn = hasDrawn && i === cnt - 1;
-          const a = startA + i * stepW + (isDrawn ? 0.35 : 0);
+          const a = startA + i * oppStepW + (isDrawn ? 0.35 : 0);
           const [ox, oz] = os.posFn(a);
           const st = buildTileMesh(-1);
           st.rotation.order = 'YXZ';

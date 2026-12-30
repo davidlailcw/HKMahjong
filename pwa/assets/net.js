@@ -313,7 +313,13 @@
       const flushQueue = () => {
         while (outQueue.length > 0 && ws && ws.readyState === 1 && isConnected) {
           const item = outQueue.shift();
-          try { ws.send(encodePublish(item.topic, item.payload, item.retain)); } catch (_) {}
+          try {
+            ws.send(encodePublish(item.topic, item.payload, item.retain));
+          } catch (_) {
+            outQueue.unshift(item);
+            forceReconnectNow();
+            break;
+          }
         }
       };
 
@@ -469,11 +475,18 @@
           if (closed) return;
           const payload = (obj === '' || obj === null || obj === undefined) ? '' : JSON.stringify(obj);
           if (ws && ws.readyState === 1 && isConnected) {
-            try { ws.send(encodePublish(topic, payload, retain)); } catch (_) {}
-          } else {
-            outQueue.push({ topic, payload, retain });
-            if (outQueue.length > 36) outQueue.shift();
+            try {
+              ws.send(encodePublish(topic, payload, retain));
+              return;
+            } catch (_) {
+              outQueue.push({ topic, payload, retain });
+              if (outQueue.length > 36) outQueue.shift();
+              forceReconnectNow();
+              return;
+            }
           }
+          outQueue.push({ topic, payload, retain });
+          if (outQueue.length > 36) outQueue.shift();
         },
         close() {
           closed = true;

@@ -2648,6 +2648,8 @@ const mp = {
   seq: 0,
   lastSyncSeq: 0,
   fxSuppressed: false,
+  pendingActionLock: false,
+  syncRetryTimer: null,
   joinTimer: null,
   joinRetryTimer: null,
   joinModalMode: 'group', // 'group' | 'room'
@@ -2706,6 +2708,7 @@ const state = {
   activeKongSeat: null,
   lastDiscardSeat: null,
   lastDiscardTile: null,
+  lastDrawSource: 'head',
   selectedTileId: null,
   unrevealedTileId: null,
   slotInTileId: null,
@@ -2714,6 +2717,8 @@ const state = {
   aiTimer: null,
   claimTimer: null,
   flowerDelayTimer: null,
+  guestTurnTimer: null,
+  resultModalTimer: null,
   turnDeadlineMs: 0,
   turnTimerTotalMs: 0,
   turnTimerKind: null, // 'discard' | 'claim' | 'rob' | null
@@ -2726,6 +2731,89 @@ function getEffectiveTurnTimeMs() {
   }
   const sec = Number(state.config.turnTimeSec != null ? state.config.turnTimeSec : 30);
   return sec > 0 ? sec * 1000 : 0;
+}
+
+function clearAllRoundTimers() {
+  clearTimeout(state.aiTimer); state.aiTimer = null;
+  clearTimeout(state.claimTimer); state.claimTimer = null;
+  clearTimeout(state.flowerDelayTimer); state.flowerDelayTimer = null;
+  clearTimeout(state.guestTurnTimer); state.guestTurnTimer = null;
+  clearTimeout(state.resultModalTimer); state.resultModalTimer = null;
+  stopTurnCountdown();
+}
+
+function armHostGuestTurnTimer(seatIdx, kind) {
+  clearTimeout(state.guestTurnTimer);
+  state.guestTurnTimer = null;
+  if (mp.mode !== 'host' || seatIdx === 0 || !state.seats[seatIdx] || state.seats[seatIdx].isAI) return;
+  const waitMs = getEffectiveTurnTimeMs();
+  if (!waitMs || waitMs <= 0) return;
+  state.guestTurnTimer = setTimeout(() => {
+    state.guestTurnTimer = null;
+    if (mp.mode !== 'host') return;
+    if (kind === 'discard' && state.phase === 'playerTurn' && state.activeSeat === seatIdx) {
+      const s = state.seats[seatIdx];
+      if (!s || !s.hand || !s.hand.length) return;
+      const legal = getPlayerTurnLegal(seatIdx);
+      let target = (s.lastDrawnId != null)
+        ? s.hand.find(t => t.id === s.lastDrawnId && !legal.forbidden.has(t.kind))
+        : null;
+      if (!target) {
+        for (let i = s.hand.length - 1; i >= 0; i--) {
+          if (!legal.forbidden.has(s.hand[i].kind)) { target = s.hand[i]; break; }
+        }
+      }
+      if (!target) target = s.hand[s.hand.length - 1];
+      if (target) {
+        showToast(`${s.name} 思考超時・系統代出牌`);
+        performDiscard(seatIdx, target.id);
+      }
+    } else if (kind === 'flower' && state.phase === 'flowerDecision' && state.activeSeat === seatIdx) {
+      declineFlowerWin(seatIdx);
+    }
+  }, waitMs + 1200);
+}
+
+function armHostGuestClaimTimer(mode) {
+  if (mp.mode !== 'host') return;
+  const waitMs = getEffectiveTurnTimeMs();
+  if (!waitMs || waitMs <= 0) return;
+  clearTimeout(state.claimTimer);
+  state.claimTimer = setTimeout(() => {
+    state.claimTimer = null;
+    if (mp.mode !== 'host') return;
+    if (mode === 'claim' && state.phase === 'awaitingClaims' && state.pendingDiscard) {
+      expireClaimWindow3s();
+    } else if (mode === 'nextReveal' && state.phase === 'awaitingNextReveal') {
+      commitNextReveal(state.activeSeat);
+    } else if (mode === 'rob' && state.phase === 'awaitingRobKong' && state.pendingRob) {
+      const pending = state.pendingRob.eligible.filter(
+        e => !state.seats[e].isAI && state.pendingRob.responses[e] == null
+      );
+      for (const e of pending) submitRobResponse(e, false);
+    }
+  }, waitMs + 800);
+}
+
+function clearGuestActionLock() {
+  mp.pendingActionLock = false;
+  clearTimeout(mp.syncRetryTimer);
+  mp.syncRetryTimer = null;
+}
+
+function sendGuestActionWithRetry(payload) {
+  if (mp.mode !== 'guest' || !mp.channel) return false;
+  mp.pendingActionLock = true;
+  clearTimeout(mp.syncRetryTimer);
+  mp.channel.sendToHost(payload);
+  mp.syncRetryTimer = setTimeout(() => {
+    mp.pendingActionLock = false;
+    mp.syncRetryTimer = null;
+    if (mp.mode === 'guest' && mp.channel && mp.inGame) {
+      mp.channel.sendToHost({ type: 'syncReq' });
+    }
+  }, 2500);
+  return true;
 }
 
 function stopTurnCountdown() {
@@ -3000,11 +3088,13 @@ function startNewTableFromGroup() {
 }
 
 function startNextRound() {
-  clearTimeout(state.aiTimer);
-  clearTimeout(state.claimTimer);
-  clearTimeout(state.flowerDelayTimer);
-  stopTurnCountdown();
+  clearAllRoundTimers();
+  clearGuestActionLock();
+  drawAnimInFlight = false;
+  state.ownTurnBannerDismissed = false;
   document.getElementById('modal-result').classList.add('hidden');
+  const _pickerEl = document.getElementById('classic-picker');
+  if (_pickerEl) _pickerEl.classList.add('hidden');
   if (state.phase === 'roundEnded' && state.roundResult) {
     const dealerWon = !state.roundResult.isDraw && state.roundResult.winnerSeat === state.dealerSeat;
     if (!(state.config.allowDealerStreak && dealerWon)) {
@@ -3025,6 +3115,7 @@ function startNextRound() {
   state.activeKongSeat = null;
   state.lastDiscardSeat = null;
   state.lastDiscardTile = null;
+  state.lastDrawSource = 'head';
   state.selectedTileId = null;
   state.unrevealedTileId = null;
   state.slotInTileId = null;
@@ -3091,6 +3182,7 @@ function performInitialFlowerReplacement(startOffset) {
         state.phase = 'flowerDecision'; state.activeSeat = sIdx;
         state.pendingFlowerDecision = { seat: sIdx, count: s.flowers.length, initial: true, cursor: cur };
         saveTableToGroupStore(); renderGame(); scheduleAI(650);
+        if (sIdx !== 0 && !s.isAI) armHostGuestTurnTimer(sIdx, 'flower');
         return;
       }
       for (let i = 0; i < fls.length; i++) if (state.wall.length) s.hand.push(drawWallTail());
@@ -3099,10 +3191,10 @@ function performInitialFlowerReplacement(startOffset) {
     offset = 0;
     if (!any) break;
   }
-  if (state.dealerSeat === 0) {
-    const me = state.seats[0];
-    const dTile = me.hand.find(t => t.id === me.lastDrawnId) || me.hand[me.hand.length - 1];
-    if (dTile) me.lastDrawnId = dTile.id;
+  const dealer = state.seats[state.dealerSeat];
+  if (dealer && dealer.hand.length > 0) {
+    const dTile = dealer.hand.find(t => t.id === dealer.lastDrawnId) || dealer.hand[dealer.hand.length - 1];
+    if (dTile) dealer.lastDrawnId = dTile.id;
   }
   state.unrevealedTileId = null;
   enterTurn(state.dealerSeat, false, 650);
@@ -3111,10 +3203,13 @@ function performInitialFlowerReplacement(startOffset) {
 function enterTurn(seatIdx, justCalledMeld, aiDelayMs = 820, drawAnimOpts = null) {
   clearTimeout(state.aiTimer);
   clearTimeout(state.flowerDelayTimer);
+  clearTimeout(state.guestTurnTimer); state.guestTurnTimer = null;
   stopTurnCountdown();
   state.phase = 'playerTurn'; state.activeSeat = seatIdx; state.justCalledMeld = justCalledMeld;
   state.pendingDiscard = null; state.pendingRob = null; state.pendingFlowerDecision = null;
   state.unrevealedTileId = null;
+  state.ownTurnBannerDismissed = false;
+  state.lastDrawSource = (drawAnimOpts && drawAnimOpts.drawSource === 'tail') ? 'tail' : 'head';
   saveTableToGroupStore();
   renderGame();
 
@@ -3132,6 +3227,10 @@ function enterTurn(seatIdx, justCalledMeld, aiDelayMs = 820, drawAnimOpts = null
     });
   } else if (seatIdx === 0) {
     startTurnCountdown('discard');
+  }
+
+  if (mp.mode === 'host' && seatIdx !== 0 && state.seats[seatIdx] && !state.seats[seatIdx].isAI) {
+    armHostGuestTurnTimer(seatIdx, 'discard');
   }
 
   scheduleAI(drawAnimOpts ? Math.max(aiDelayMs, 460) : aiDelayMs);
@@ -3247,17 +3346,20 @@ function performDiscard(seatIdx, tileId) {
     return;
   }
 
+  clearTimeout(state.guestTurnTimer); state.guestTurnTimer = null;
   stopTurnCountdown();
 
   // Guest forwards discard intent directly to authoritative Host!
   if (mp.mode === 'guest' && seatIdx === 0 && mp.channel) {
+    if (mp.pendingActionLock) return;
     if (window.HKTactile) {
       window.HKTactile.playDiscardImpact();
       window.HKTactile.hapticSlam();
     }
+    state.handGapAfterIds.delete(tileId);
     state.selectedTileId = null;
     state.unrevealedTileId = null;
-    mp.channel.sendToHost({ type: 'discard', tileId });
+    sendGuestActionWithRetry({ type: 'discard', tileId });
     return;
   }
 
@@ -3321,9 +3423,10 @@ function performDiscard(seatIdx, tileId) {
     renderGame();
     if (eligibleHumans.includes(0)) {
       startTurnCountdown('claim');
-    } else if (mp.mode === 'host') {
-      const hostWaitMs = getEffectiveTurnTimeMs();
-      if (hostWaitMs > 0) state.claimTimer = setTimeout(() => expireClaimWindow3s(), hostWaitMs + 500);
+    }
+    // Always arm Host-side claim watchdog whenever ANY Guest is eligible (even if Host is also eligible!)
+    if (mp.mode === 'host' && eligibleHumans.some(e => e !== 0)) {
+      armHostGuestClaimTimer('claim');
     }
   } else if (eligible.length > 0) {
     // Only AI players are eligible -> resolve cleanly after brief natural beat
@@ -3342,14 +3445,16 @@ function performDiscard(seatIdx, tileId) {
 
 function expireClaimWindow3s() {
   clearTimeout(state.claimTimer);
+  state.claimTimer = null;
   stopTurnCountdown();
   if (state.phase !== 'awaitingClaims' || !state.pendingDiscard) return;
   const pd = state.pendingDiscard;
   for (const other of pd.eligible) {
-    if (state.seats[other].isAI && !pd.responses[other]) {
-      pd.responses[other] = decideAIClaim(other);
+    if (!pd.responses[other]) {
+      pd.responses[other] = state.seats[other].isAI ? decideAIClaim(other) : { type: 'pass' };
     }
   }
+  recordPendingPasses(pd);
   let anyClaim = false;
   for (let o = 1; o < 4; o++) {
     const s = (pd.seat + o) % 4;
@@ -3361,7 +3466,6 @@ function expireClaimWindow3s() {
   }
 
   if (state.wall.length === 0) {
-    recordPendingPasses(pd);
     state.pendingDiscard = null;
     finishDraw();
     return;
@@ -3369,7 +3473,6 @@ function expireClaimWindow3s() {
   const nextSeat = (pd.seat + 1) % 4;
   const ns = state.seats[nextSeat];
   if (ns.startingSevenFlowers && !ns.hadFirstTurn) {
-    recordPendingPasses(pd);
     state.pendingDiscard = null;
     advanceNextDraw(pd.seat);
     return;
@@ -3384,6 +3487,7 @@ function expireClaimWindow3s() {
     saveTableToGroupStore();
     renderGame();
     if (nextSeat === 0) startTurnCountdown('claim');
+    else if (mp.mode === 'host') armHostGuestClaimTimer('nextReveal');
     return;
   }
   commitNextReveal(nextSeat);
@@ -3403,7 +3507,7 @@ function recordPendingPasses(pd) {
 function commitNextReveal(seatIdx) {
   if (state.phase !== 'awaitingNextReveal' || state.activeSeat !== seatIdx) return;
   if (mp.mode === 'guest' && seatIdx === 0 && mp.channel) {
-    mp.channel.sendToHost({ type: 'revealDraw' });
+    sendGuestActionWithRetry({ type: 'revealDraw' });
     return;
   }
   clearTimeout(state.aiTimer);
@@ -3428,7 +3532,7 @@ function commitNextReveal(seatIdx) {
 function submitClaimResponse(seatIdx, resp) {
   if ((state.phase !== 'awaitingClaims' && state.phase !== 'awaitingNextReveal') || !state.pendingDiscard) return;
   const pd = state.pendingDiscard;
-  if (!pd.eligible.includes(seatIdx) || (pd.responses[seatIdx] && pd.responses[seatIdx].type !== 'pass')) return;
+  if (!pd.eligible.includes(seatIdx) || pd.responses[seatIdx]) return;
   if (seatIdx === 0) stopTurnCountdown();
   if (resp.type === 'pass') {
     const cl = getClaimLegal(seatIdx, pd.seat, pd.tile);
@@ -3569,6 +3673,7 @@ function declineFlowerWin(seatIdx) {
 
 function declareOwnKong(seatIdx, kind, isAdded) {
   if (state.phase !== 'playerTurn' || state.activeSeat !== seatIdx || state.justCalledMeld) return;
+  clearTimeout(state.guestTurnTimer); state.guestTurnTimer = null;
   stopTurnCountdown();
   const s = state.seats[seatIdx];
   playClick(680, 0.08, 'sine', 0.14);
@@ -3603,20 +3708,9 @@ function declareOwnKong(seatIdx, kind, isAdded) {
     saveTableToGroupStore(); renderGame(); scheduleAI(760);
     if (eligible.includes(0) && !state.seats[0].isAI) {
       startTurnCountdown('rob');
-    } else if (eligible.some(e => !state.seats[e].isAI)) {
-      const waitMs = getEffectiveTurnTimeMs();
-      if (waitMs > 0) {
-        clearTimeout(state.claimTimer);
-        state.claimTimer = setTimeout(() => {
-          if (state.phase === 'awaitingRobKong' && state.pendingRob) {
-            for (const e of state.pendingRob.eligible) {
-              if (!state.seats[e].isAI && state.pendingRob.responses[e] == null) {
-                submitRobResponse(e, false);
-              }
-            }
-          }
-        }, waitMs + 400);
-      }
+    }
+    if (mp.mode === 'host' && eligible.some(e => e !== 0 && !state.seats[e].isAI)) {
+      armHostGuestClaimTimer('rob');
     }
   } else completeKongDraw(seatIdx);
 }
@@ -3669,6 +3763,7 @@ function advanceNextDraw(prevSeat) {
     state.phase = 'flowerDecision'; state.activeSeat = next;
     state.pendingFlowerDecision = { seat: next, count: s.flowers.length, initial: false, cursor: 0 };
     saveTableToGroupStore(); renderGame(); scheduleAI(750);
+    if (next !== 0 && !s.isAI) armHostGuestTurnTimer(next, 'flower');
     return;
   }
   if (state.wall.length === 0) { finishDraw(); return; }
@@ -3697,6 +3792,7 @@ function handleDrawnTile(seatIdx, tile, aiDelayMs = 820, drawSource = 'head') {
       state.phase = 'flowerDecision'; state.activeSeat = seatIdx;
       state.pendingFlowerDecision = { seat: seatIdx, count: s.flowers.length, initial: false, cursor: 0 };
       saveTableToGroupStore(); renderGame(); scheduleAI(800);
+      if (seatIdx !== 0 && !s.isAI) armHostGuestTurnTimer(seatIdx, 'flower');
       return;
     }
     state.consecutiveKongDraws = 0; state.activeKongSeat = null;
@@ -3723,10 +3819,7 @@ function handleDrawnTile(seatIdx, tile, aiDelayMs = 820, drawSource = 'head') {
 }
 
 function finishWin(winnerSeat, loserSeat, winTile, score) {
-  clearTimeout(state.aiTimer);
-  clearTimeout(state.claimTimer);
-  clearTimeout(state.flowerDelayTimer);
-  stopTurnCountdown();
+  clearAllRoundTimers();
   playWinFanfare();
   for (let i = 0; i < 4; i++) state.seats[i].score += score.deltas[i];
   state.seats[winnerSeat].wins++;
@@ -3736,14 +3829,14 @@ function finishWin(winnerSeat, loserSeat, winTile, score) {
   state.roundResult = { isDraw: false, winnerSeat, loserSeat, winTile, score };
   saveTableToGroupStore(); renderGame();
   const p = getPopupPreset();
-  setTimeout(() => { if (state.phase === 'roundEnded') renderResultModal(); }, Math.round(p.inMs + p.holdAction * 0.75));
+  state.resultModalTimer = setTimeout(() => {
+    state.resultModalTimer = null;
+    if (state.phase === 'roundEnded') renderResultModal();
+  }, Math.round(p.inMs + p.holdAction * 0.75));
 }
 
 function finishDraw() {
-  clearTimeout(state.aiTimer);
-  clearTimeout(state.claimTimer);
-  clearTimeout(state.flowerDelayTimer);
-  stopTurnCountdown();
+  clearAllRoundTimers();
   state.phase = 'roundEnded';
   state.roundResult = { isDraw: true };
   saveTableToGroupStore(); renderGame(); renderResultModal();
@@ -4391,7 +4484,7 @@ function ensureTable3D() {
     onClaimLatestDiscard() {
       if (!isClaimPhaseActive()) return;
       const pd = state.pendingDiscard;
-      if (!pd || pd.seat === 0 || (pd.responses[0] && pd.responses[0].type !== 'pass')) return;
+      if (!pd || pd.seat === 0 || pd.responses[0]) return;
       const cl = getClaimLegal(0, pd.seat, pd.tile);
       if (cl.canWin) { sendGuestOrLocalClaim({ type: 'win' }); return; }
       if (cl.canKong) { sendGuestOrLocalClaim({ type: 'kong' }); return; }
@@ -4595,7 +4688,7 @@ function renderGame() {
     );
     let hasSelfClaimOnDiscard = false;
     if (isClaimPhaseActive() && state.pendingDiscard && state.pendingDiscard.seat !== 0 &&
-        (!state.pendingDiscard.responses[0] || state.pendingDiscard.responses[0].type === 'pass')) {
+        !state.pendingDiscard.responses[0]) {
       const cl0 = getClaimLegal(0, state.pendingDiscard.seat, state.pendingDiscard.tile);
       hasSelfClaimOnDiscard = !!(cl0.canWin || cl0.canKong || cl0.canPong || cl0.chows.length > 0);
     }
@@ -5022,12 +5115,23 @@ function triggerInvalidCmd(btnEl) {
   }
 }
 
+function hideGuestActionBarImmediately() {
+  stopTurnCountdown();
+  const bar = document.getElementById('calli-bar');
+  const wrap = document.getElementById('calli-action-wrap');
+  const picker = document.getElementById('classic-picker');
+  if (bar) bar.innerHTML = '';
+  if (wrap) wrap.classList.remove('show');
+  if (picker) picker.classList.add('hidden');
+}
+
 function sendGuestOrLocalClaim(resp) {
   if (mp.mode === 'guest' && mp.channel) {
-    mp.channel.sendToHost({ type: 'cmd', cmd: resp.type, handTileIds: resp.handTileIds || null });
+    if (mp.pendingActionLock) return;
+    hideGuestActionBarImmediately();
+    sendGuestActionWithRetry({ type: 'cmd', cmd: resp.type, handTileIds: resp.handTileIds || null });
     return;
   }
-  clearTimeout(state.claimTimer);
   submitClaimResponse(0, resp);
 }
 
@@ -5038,7 +5142,7 @@ function isClaimPhaseActive() {
 function openChowPicker(chows) {
   const picker = document.getElementById('classic-picker');
   if (!picker) return;
-  if (mp.mode !== 'guest') clearTimeout(state.claimTimer);
+  if (mp.mode === 'offline') clearTimeout(state.claimTimer);
   picker.classList.remove('hidden');
   picker.innerHTML = '<span>選上：</span>' +
     chows.map((opt, i) => `<button type="button" data-ci="${i}" class="btn xs" style="padding:3px;">${opt.kinds.map(k => tileDiv(k, 'sm')).join('')}</button>`).join('') +
@@ -5053,7 +5157,7 @@ function openChowPicker(chows) {
   if (cancelBtn) {
     cancelBtn.onclick = () => {
       picker.classList.add('hidden');
-      if (mp.mode !== 'guest' && state.phase === 'awaitingClaims') {
+      if (mp.mode === 'offline' && state.phase === 'awaitingClaims') {
         state.claimTimer = setTimeout(() => expireClaimWindow3s(), 600);
       }
     };
@@ -5062,25 +5166,30 @@ function openChowPicker(chows) {
 
 function handlePlayerCommand(cmd, btnEl) {
   requestWakeLock();
+  if (mp.mode === 'guest' && mp.pendingActionLock) return;
   const picker = document.getElementById('classic-picker');
   if (picker) picker.classList.add('hidden');
 
   const isMyTurn = state.phase === 'playerTurn' && state.activeSeat === 0;
   const revealed = state.unrevealedTileId == null;
-  const canClaimNow = isClaimPhaseActive() && state.pendingDiscard.seat !== 0 && (!state.pendingDiscard.responses[0] || state.pendingDiscard.responses[0].type === 'pass');
+  const canClaimNow = isClaimPhaseActive() && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0];
 
   // 1. WIN (自摸 / 食糊 / 搶槓 / 花糊)
   if (cmd === 'win') {
     if (state.phase === 'flowerDecision' && state.activeSeat === 0) {
-      if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'win' });
-      else declareFlowerWin(0);
+      if (mp.mode === 'guest' && mp.channel) {
+        hideGuestActionBarImmediately();
+        sendGuestActionWithRetry({ type: 'cmd', cmd: 'win' });
+      } else declareFlowerWin(0);
       return;
     }
     if (isMyTurn && revealed) {
       const legal = getPlayerTurnLegal(0);
       if (legal.canSelfDraw) {
-        if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'win' });
-        else declareSelfDrawWin(0);
+        if (mp.mode === 'guest' && mp.channel) {
+          hideGuestActionBarImmediately();
+          sendGuestActionWithRetry({ type: 'cmd', cmd: 'win' });
+        } else declareSelfDrawWin(0);
         return;
       }
     }
@@ -5090,8 +5199,10 @@ function handlePlayerCommand(cmd, btnEl) {
       if (cl.canWin) { sendGuestOrLocalClaim({ type: 'win' }); return; }
     }
     if (state.phase === 'awaitingRobKong' && state.pendingRob && state.pendingRob.eligible.includes(0) && state.pendingRob.responses[0] == null) {
-      if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'win' });
-      else { clearTimeout(state.claimTimer); submitRobResponse(0, true); }
+      if (mp.mode === 'guest' && mp.channel) {
+        hideGuestActionBarImmediately();
+        sendGuestActionWithRetry({ type: 'cmd', cmd: 'win' });
+      } else submitRobResponse(0, true);
       return;
     }
     triggerInvalidCmd(btnEl);
@@ -5104,8 +5215,10 @@ function handlePlayerCommand(cmd, btnEl) {
       const legal = getPlayerTurnLegal(0);
       const kongs = [...legal.concealedKongs.map(k => ({ k, a: false })), ...legal.addedKongs.map(k => ({ k, a: true }))];
       if (kongs.length === 1) {
-        if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'kong', kongKind: kongs[0].k, isAdded: kongs[0].a });
-        else declareOwnKong(0, kongs[0].k, kongs[0].a);
+        if (mp.mode === 'guest' && mp.channel) {
+          hideGuestActionBarImmediately();
+          sendGuestActionWithRetry({ type: 'cmd', cmd: 'kong', kongKind: kongs[0].k, isAdded: kongs[0].a });
+        } else declareOwnKong(0, kongs[0].k, kongs[0].a);
         return;
       }
       if (kongs.length > 1 && picker) {
@@ -5117,8 +5230,10 @@ function handlePlayerCommand(cmd, btnEl) {
           kb.onclick = () => {
             picker.classList.add('hidden');
             const x = kongs[Number(kb.dataset.ki)];
-            if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'kong', kongKind: x.k, isAdded: x.a });
-            else declareOwnKong(0, x.k, x.a);
+            if (mp.mode === 'guest' && mp.channel) {
+              hideGuestActionBarImmediately();
+              sendGuestActionWithRetry({ type: 'cmd', cmd: 'kong', kongKind: x.k, isAdded: x.a });
+            } else declareOwnKong(0, x.k, x.a);
           };
         });
         const ck = picker.querySelector('[data-cancel-k]');
@@ -5172,7 +5287,7 @@ function handlePlayerCommand(cmd, btnEl) {
 function attachRiverDiscardClaimGesture() {
   if (!isClaimPhaseActive()) return;
   const pd = state.pendingDiscard;
-  if (pd.seat === 0 || (pd.responses[0] && pd.responses[0].type !== 'pass')) return;
+  if (pd.seat === 0 || pd.responses[0]) return;
   const rv = document.getElementById(`rv-${pd.seat}`);
   if (!rv || !rv.querySelector) return;
   const tileEl = rv.querySelector('.tile.latest-discard');
@@ -5182,7 +5297,7 @@ function attachRiverDiscardClaimGesture() {
   let activePid = null, startX = 0, startY = 0, pulledDown = false;
 
   const tryIntercept = () => {
-    if (!isClaimPhaseActive() || (state.pendingDiscard.responses[0] && state.pendingDiscard.responses[0].type !== 'pass')) return;
+    if (!isClaimPhaseActive() || state.pendingDiscard.responses[0]) return;
     const cl = getClaimLegal(0, pd.seat, pd.tile);
     if (cl.canWin) { sendGuestOrLocalClaim({ type: 'win' }); return; }
     if (cl.canKong) { sendGuestOrLocalClaim({ type: 'kong' }); return; }
@@ -5228,20 +5343,25 @@ function attachRiverDiscardClaimGesture() {
 
 function handlePlayerPass() {
   requestWakeLock();
+  if (mp.mode === 'guest' && mp.pendingActionLock) return;
   const picker = document.getElementById('classic-picker');
   if (picker) picker.classList.add('hidden');
 
   if (state.phase === 'flowerDecision' && state.activeSeat === 0) {
-    if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'declineFlower' });
-    else declineFlowerWin(0);
+    if (mp.mode === 'guest' && mp.channel) {
+      hideGuestActionBarImmediately();
+      sendGuestActionWithRetry({ type: 'declineFlower' });
+    } else declineFlowerWin(0);
     return;
   }
   if (state.phase === 'awaitingRobKong' && state.pendingRob && state.pendingRob.eligible.includes(0) && state.pendingRob.responses[0] == null) {
-    if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'cmd', cmd: 'pass' });
-    else { clearTimeout(state.claimTimer); submitRobResponse(0, false); }
+    if (mp.mode === 'guest' && mp.channel) {
+      hideGuestActionBarImmediately();
+      sendGuestActionWithRetry({ type: 'cmd', cmd: 'pass' });
+    } else submitRobResponse(0, false);
     return;
   }
-  if (isClaimPhaseActive() && state.pendingDiscard && state.pendingDiscard.seat !== 0) {
+  if (isClaimPhaseActive() && state.pendingDiscard && state.pendingDiscard.seat !== 0 && !state.pendingDiscard.responses[0]) {
     sendGuestOrLocalClaim({ type: 'pass' });
     return;
   }
@@ -5263,7 +5383,7 @@ function renderActionBar(isMyTurn, myLegal) {
     canWin = !!myLegal.canSelfDraw;
     canKong = (myLegal.concealedKongs.length > 0 || myLegal.addedKongs.length > 0);
   } else if (isClaimPhaseActive() && state.pendingDiscard && state.pendingDiscard.seat !== 0 &&
-      (!state.pendingDiscard.responses[0] || state.pendingDiscard.responses[0].type === 'pass')) {
+      !state.pendingDiscard.responses[0]) {
     const cl = getClaimLegal(0, state.pendingDiscard.seat, state.pendingDiscard.tile);
     canWin = !!cl.canWin;
     canKong = !!cl.canKong;
@@ -5761,7 +5881,7 @@ document.getElementById('btn-next-round').onclick = () => {
     } else {
       switchScreen('home');
     }
-  } else if (mp.mode !== 'guest') {
+  } else if (mp.mode !== 'guest' && state.phase === 'roundEnded') {
     startNextRound();
   }
 };
@@ -6131,6 +6251,8 @@ function leaveOnlineRoom(silent = false, hostReason = null) {
   mp.joinRetryTimer = null;
   clearInterval(mp.roomHbTimer);
   mp.roomHbTimer = null;
+  clearGuestActionLock();
+  clearTimeout(state.guestTurnTimer); state.guestTurnTimer = null;
   cancelRoomCountdown(true);
 
   if (mp.mode === 'host' && mp.roomCode && grpNet.channel) {
@@ -6153,6 +6275,7 @@ function leaveOnlineRoom(silent = false, hostReason = null) {
   mp.myReady = false;
   mp.inGame = false;
   mp.countdownSec = 0;
+  mp.seq = 0;
   mp.lastSyncSeq = 0;
   updateRoomNetPill('offline');
   if (!silent) showToast('已離開聯機牌桌');
@@ -6172,6 +6295,7 @@ function broadcastLobbySync() {
       totalWindRounds: state.config.totalWindRounds,
       useFlowers: state.config.useFlowers,
       allowDealerStreak: state.config.allowDealerStreak,
+      turnTimeSec: state.config.turnTimeSec,
     },
     inGame: mp.inGame,
     countdownSec: mp.countdownSec,
@@ -6390,7 +6514,7 @@ function buildSanitizedSeatView(viewerSeat) {
     rotPendingDiscard = {
       seat: rel(pd.seat),
       tile: pd.tile,
-      eligible: [], // Never leak opponent claim eligibility over the wire!
+      eligible: pd.eligible.includes(S) ? [0] : [], // Expose ONLY viewer's own eligibility, never opponents'!
       responses: pd.responses[S] ? { 0: pd.responses[S] } : {},
       antiTell: !!pd.antiTell,
     };
@@ -6445,6 +6569,7 @@ function buildSanitizedSeatView(viewerSeat) {
       totalWindRounds: state.config.totalWindRounds,
       minFan: state.config.minFan,
       maxFan: state.config.maxFan,
+      turnTimeSec: state.config.turnTimeSec,
     },
     roundNumber: state.roundNumber,
     completedWindHands: state.completedWindHands,
@@ -6466,6 +6591,7 @@ function buildSanitizedSeatView(viewerSeat) {
     activeKongSeat: state.activeKongSeat != null ? rel(state.activeKongSeat) : null,
     lastDiscardSeat: state.lastDiscardSeat != null ? rel(state.lastDiscardSeat) : null,
     lastDiscardTile: state.lastDiscardTile,
+    lastDrawSource: state.lastDrawSource || 'head',
     justRevealedDrawSeat: state.lastRevealedDrawSeat != null ? rel(state.lastRevealedDrawSeat) : null,
     roundResult: rotResult,
   };
@@ -6493,8 +6619,8 @@ function startOnlineMatchAsHost() {
   if (!g) return;
 
   cancelRoomCountdown(true);
-  clearTimeout(state.aiTimer);
-  clearTimeout(state.claimTimer);
+  clearAllRoundTimers();
+  mp.seq = 0;
   mp.inGame = true;
   _lastPublishedRoundLabel = '';
   state.groupId = g.id;
@@ -6537,6 +6663,7 @@ function onHostReceiveMsg(msg) {
           groupSnapshot: getGroupSnapshotForSync(g.id), config: state.config,
           inGame: true, countdownSec: 0,
         });
+        mp.seq++;
         mp.channel.sendToClient(from, buildSanitizedSeatView(slot.seat));
         showToast(`${cleanName} 已重新連線回牌桌`);
         return;
@@ -6609,21 +6736,40 @@ function onHostReceiveMsg(msg) {
 
   if (!mp.inGame) return;
 
+  if (msg.type === 'syncReq') {
+    mp.seq++;
+    mp.channel.sendToClient(from, buildSanitizedSeatView(seatIdx));
+    return;
+  }
+
   // ---- Authoritative In-Game Guest Action Execution ----
   if (msg.type === 'revealDraw') {
     if (state.phase === 'awaitingNextReveal' && state.activeSeat === seatIdx) {
       commitNextReveal(seatIdx);
+    } else {
+      mp.seq++;
+      mp.channel.sendToClient(from, buildSanitizedSeatView(seatIdx));
     }
     return;
   }
 
   if (msg.type === 'discard') {
-    performDiscard(seatIdx, msg.tileId);
+    if (state.phase === 'playerTurn' && state.activeSeat === seatIdx) {
+      performDiscard(seatIdx, msg.tileId);
+    } else {
+      mp.seq++;
+      mp.channel.sendToClient(from, buildSanitizedSeatView(seatIdx));
+    }
     return;
   }
 
   if (msg.type === 'declineFlower') {
-    if (state.phase === 'flowerDecision' && state.activeSeat === seatIdx) declineFlowerWin(seatIdx);
+    if (state.phase === 'flowerDecision' && state.activeSeat === seatIdx) {
+      declineFlowerWin(seatIdx);
+    } else {
+      mp.seq++;
+      mp.channel.sendToClient(from, buildSanitizedSeatView(seatIdx));
+    }
     return;
   }
 
@@ -6631,9 +6777,24 @@ function onHostReceiveMsg(msg) {
     const cmd = msg.cmd;
     const canClaim = (state.phase === 'awaitingClaims' || state.phase === 'awaitingNextReveal') &&
       state.pendingDiscard && state.pendingDiscard.seat !== seatIdx &&
-      (!state.pendingDiscard.responses[seatIdx] || state.pendingDiscard.responses[seatIdx].type === 'pass');
+      !state.pendingDiscard.responses[seatIdx];
     let ok = false;
-    if (cmd === 'win') {
+    if (cmd === 'pass') {
+      if (state.phase === 'flowerDecision' && state.activeSeat === seatIdx) {
+        declineFlowerWin(seatIdx); ok = true;
+      } else if (state.phase === 'awaitingRobKong' && state.pendingRob && state.pendingRob.eligible.includes(seatIdx) && state.pendingRob.responses[seatIdx] == null) {
+        submitRobResponse(seatIdx, false); ok = true;
+      } else if (canClaim && state.pendingDiscard.eligible.includes(seatIdx)) {
+        submitClaimResponse(seatIdx, { type: 'pass' }); ok = true;
+      } else if (state.phase === 'awaitingNextReveal' && state.activeSeat === seatIdx) {
+        commitNextReveal(seatIdx); ok = true;
+      }
+      if (!ok) {
+        mp.seq++;
+        mp.channel.sendToClient(from, buildSanitizedSeatView(seatIdx));
+      }
+      return;
+    } else if (cmd === 'win') {
       if (state.phase === 'flowerDecision' && state.activeSeat === seatIdx) { declareFlowerWin(seatIdx); ok = true; }
       else if (state.phase === 'playerTurn' && state.activeSeat === seatIdx && getPlayerTurnLegal(seatIdx).canSelfDraw) { declareSelfDrawWin(seatIdx); ok = true; }
       else if (canClaim) {
@@ -6670,7 +6831,11 @@ function onHostReceiveMsg(msg) {
         }
       }
     }
-    if (!ok) mp.channel.sendToClient(from, { type: 'invalidCmd', cmd });
+    if (!ok) {
+      mp.channel.sendToClient(from, { type: 'invalidCmd', cmd });
+      mp.seq++;
+      mp.channel.sendToClient(from, buildSanitizedSeatView(seatIdx));
+    }
   }
 }
 
@@ -6854,6 +7019,7 @@ function onGuestReceiveMsg(msg) {
   if (msg.type === 'stateSync') {
     if (msg.seq <= mp.lastSyncSeq) return;
     mp.lastSyncSeq = msg.seq;
+    clearGuestActionLock();
     mp.mySeat = msg.viewerSeat;
     mp.inGame = true;
     mp.countdownSec = 0;
@@ -6877,12 +7043,15 @@ function onGuestReceiveMsg(msg) {
   }
 
   if (msg.type === 'invalidCmd') {
-    const btn = document.getElementById(`btn-cmd-${msg.cmd}`);
+    clearGuestActionLock();
+    const btn = document.getElementById(`btn-cmd-${msg.cmd}`) ||
+      document.querySelector(`#calli-bar button[data-cmd="${msg.cmd}"]`);
     triggerInvalidCmd(btn);
     return;
   }
 
   if (msg.type === 'matchSettled') {
+    clearGuestActionLock();
     if (msg.groupSnapshot) {
       const synced = window.HKGroups.upsertSyncedGroup(msg.groupSnapshot);
       if (synced) {
@@ -6899,9 +7068,26 @@ function onGuestReceiveMsg(msg) {
 
 function applyGuestStateSync(msg) {
   const prevPhase = state.phase;
+  const prevActiveSeat = state.activeSeat;
+  const prevPendingDiscardId = (state.pendingDiscard && state.pendingDiscard.tile) ? state.pendingDiscard.tile.id : null;
+  const prevPendingRobTileId = (state.pendingRob && state.pendingRob.tile) ? state.pendingRob.tile.id : null;
   const prevHand = (state.seats[0] && Array.isArray(state.seats[0].hand)) ? state.seats[0].hand.slice() : [];
   const prevDrawnId = state.seats[0] ? state.seats[0].lastDrawnId : null;
   const prevRound = state.roundNumber;
+  const isNewRound = (prevRound !== msg.roundNumber);
+
+  if (isNewRound) {
+    clearTimeout(state.resultModalTimer); state.resultModalTimer = null;
+    stopTurnCountdown();
+    drawAnimInFlight = false;
+    state.ownTurnBannerDismissed = false;
+    state.handGapAfterIds = new Set();
+    state.selectedTileId = null;
+    state.unrevealedTileId = null;
+    document.getElementById('modal-result').classList.add('hidden');
+    const _pk = document.getElementById('classic-picker');
+    if (_pk) _pk.classList.add('hidden');
+  }
 
   state.groupId = app.currentGroupId || msg.groupId;
   state.tableId = msg.tableId;
@@ -6925,6 +7111,7 @@ function applyGuestStateSync(msg) {
   state.activeKongSeat = msg.activeKongSeat;
   state.lastDiscardSeat = msg.lastDiscardSeat;
   state.lastDiscardTile = msg.lastDiscardTile;
+  state.lastDrawSource = msg.lastDrawSource || 'head';
   state.roundResult = msg.roundResult;
 
   state.seats = msg.seats.map(s => ({
@@ -6934,16 +7121,37 @@ function applyGuestStateSync(msg) {
     passedMeldKinds: new Set(s.passedMeldKinds || []),
   }));
 
-  // Preserve Guest's custom manual hand order across syncs!
   const incomingHand = state.seats[0].hand;
-  if (prevRound === msg.roundNumber && prevHand.length > 0 && msg.phase !== 'roundEnded') {
-    const incMap = new Map(incomingHand.map(t => [t.id, t]));
-    const kept = [];
-    for (const oldT of prevHand) {
-      if (incMap.has(oldT.id)) { kept.push(incMap.get(oldT.id)); incMap.delete(oldT.id); }
+  const newDrawnId = state.seats[0].lastDrawnId;
+
+  if (msg.phase !== 'roundEnded') {
+    if (autoSortEnabled) {
+      // Auto-Sort ON for Guest: keep newly drawn tile on far right (with drawn gap), sort all others,
+      // and play 3-stage arc insertion when Guest just discarded a non-drawn tile (手切)!
+      const newDrawn = newDrawnId != null ? incomingHand.find(t => t.id === newDrawnId) : null;
+      const rest = newDrawn ? incomingHand.filter(t => t.id !== newDrawn.id) : incomingHand.slice();
+      rest.sort((a, b) => (a.kind - b.kind) || (a.id - b.id));
+      state.seats[0].hand = newDrawn ? rest.concat([newDrawn]) : rest;
+      state.handGapAfterIds.clear();
+      if (!isNewRound && prevDrawnId != null && newDrawnId == null && prevHand.length > state.seats[0].hand.length) {
+        if (state.seats[0].hand.some(t => t.id === prevDrawnId)) {
+          state.pendingHandAnim = { type: 'insertArc', tileId: prevDrawnId, slideDur: 200, arcDur: 320 };
+        }
+      }
+    } else if (!isNewRound && prevHand.length > 0) {
+      // Auto-Sort OFF: preserve Guest's custom manual hand order across syncs
+      const incMap = new Map(incomingHand.map(t => [t.id, t]));
+      const kept = [];
+      for (const oldT of prevHand) {
+        if (incMap.has(oldT.id)) { kept.push(incMap.get(oldT.id)); incMap.delete(oldT.id); }
+      }
+      for (const newT of incMap.values()) kept.push(newT);
+      state.seats[0].hand = kept;
+    } else {
+      state.handGapAfterIds = new Set();
+      state.selectedTileId = null;
+      state.unrevealedTileId = null;
     }
-    for (const newT of incMap.values()) kept.push(newT);
-    state.seats[0].hand = kept;
   } else {
     state.handGapAfterIds = new Set();
     state.selectedTileId = null;
@@ -6951,17 +7159,19 @@ function applyGuestStateSync(msg) {
   }
 
   state.unrevealedTileId = null;
-  const newDrawnId = state.seats[0].lastDrawnId;
-  const guestJustDrew = (msg.phase === 'playerTurn' && msg.activeSeat === 0 && newDrawnId != null && newDrawnId !== prevDrawnId);
+  const guestJustDrew = (!isNewRound && msg.phase === 'playerTurn' && msg.activeSeat === 0 && newDrawnId != null && newDrawnId !== prevDrawnId);
 
   if (app.screen !== 'game') switchScreen('game');
   else renderGame();
+
+  const curPendingDiscardId = (msg.pendingDiscard && msg.pendingDiscard.tile) ? msg.pendingDiscard.tile.id : null;
+  const curPendingRobTileId = (msg.pendingRob && msg.pendingRob.tile) ? msg.pendingRob.tile.id : null;
 
   // Guest local countdown + auto-draw 3D flight
   if (guestJustDrew && table3dInstance && table3dInstance.animateDrawFromWall) {
     const dt = state.seats[0].hand.find(t => t.id === newDrawnId);
     table3dInstance.animateDrawFromWall({
-      source: 'head',
+      source: msg.lastDrawSource === 'tail' ? 'tail' : 'head',
       targetSeat: 0,
       tileKind: dt ? dt.kind : -1,
       hideHandTileId: newDrawnId,
@@ -6970,11 +7180,17 @@ function applyGuestStateSync(msg) {
       },
     });
   } else if (msg.phase === 'playerTurn' && msg.activeSeat === 0) {
-    if (state.turnTimerKind !== 'discard') startTurnCountdown('discard');
+    if (state.turnTimerKind !== 'discard' || isNewRound || prevPhase !== 'playerTurn' || prevActiveSeat !== 0) {
+      startTurnCountdown('discard');
+    }
   } else if ((msg.phase === 'awaitingClaims' || msg.phase === 'awaitingNextReveal') && msg.pendingDiscard && msg.pendingDiscard.eligible.includes(0) && !msg.pendingDiscard.responses[0]) {
-    if (state.turnTimerKind !== 'claim') startTurnCountdown('claim');
+    if (state.turnTimerKind !== 'claim' || isNewRound || curPendingDiscardId !== prevPendingDiscardId) {
+      startTurnCountdown('claim');
+    }
   } else if (msg.phase === 'awaitingRobKong' && msg.pendingRob && msg.pendingRob.eligible.includes(0) && msg.pendingRob.responses[0] == null) {
-    if (state.turnTimerKind !== 'rob') startTurnCountdown('rob');
+    if (state.turnTimerKind !== 'rob' || isNewRound || curPendingRobTileId !== prevPendingRobTileId) {
+      startTurnCountdown('rob');
+    }
   } else {
     stopTurnCountdown();
   }
@@ -6982,9 +7198,14 @@ function applyGuestStateSync(msg) {
   if (msg.phase === 'roundEnded' && msg.roundResult) {
     if (prevPhase !== 'roundEnded') {
       if (!msg.roundResult.isDraw) playWinFanfare();
-      setTimeout(() => { if (state.phase === 'roundEnded') renderResultModal(); }, 650);
+      clearTimeout(state.resultModalTimer);
+      state.resultModalTimer = setTimeout(() => {
+        state.resultModalTimer = null;
+        if (state.phase === 'roundEnded') renderResultModal();
+      }, 650);
     }
   } else {
+    clearTimeout(state.resultModalTimer); state.resultModalTimer = null;
     document.getElementById('modal-result').classList.add('hidden');
   }
 }

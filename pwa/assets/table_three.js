@@ -1,483 +1,326 @@
-// True 3D WebGL Hong Kong Mahjong Table Renderer (Three.js) — Mahjong Soul Anime Matte Edition (v15)
-// - Unified physical tile mold (W=1.0, H=1.38, D=0.72), 90-deg Pinwheel Discard Rivers (9x2 = 18 tiles)
-// - Left-side exposed melds & flowers for all 4 seats, FOV 30 edge-to-edge framing, bottom-flush 3D hand
-// - Persistent tileId-keyed 3D self-hand pool (ZERO teleporting!):
-//     * Full-hand smooth horizontal sort slide (260ms cubic ease-out)
-//     * Single-tile 3-stage arc insertion (200ms sibling parting + 320ms lift -> glide -> drop-in)
-//     * 0.35 * W gap for newly drawn 14th tile
-// - Contextual 3D claimable discard highlight:
-//     * Base golden breathing glow frame (#FFD84D at y = 0.02)
-//     * Top floating bouncing golden inverted triangle (▼, #FFE066)
-// - Real-time same-tile lookup highlight (#38BDF8 icy cyan tint + crisp cyan rim on all visible river & open-meld matches)
+// True 3D WebGL Hong Kong Mahjong Table Renderer (Three.js) — Warm Ivory Satin, Walnut Rails & Weighted Ink Edition (v22)
 (function (global) {
   'use strict';
 
   const TILE_W = 1.0;
-  const TILE_H = 1.38;
-  const TILE_D = 0.72;
-  const D_IVORY = TILE_D * 0.62;
-  const D_BACK  = TILE_D * 0.38;
+  const TILE_H = 1.34;
+  const TILE_D = 0.70;
+  const TILE_R_XY = 0.105; // 10.5% of W: lush pillowed outer corners
+  const TILE_R_Z  = 0.078; // 11.1% of D: smooth rounded shoulder bevels
+  const IVORY_RATIO = 0.70;
+  const Z_SPLIT = TILE_D * (0.5 - IVORY_RATIO); // -0.140 (70% warm ivory / 30% jade resin)
+  const EQUIRECT_MAPPING = 303; // THREE.EquirectangularReflectionMapping (auto-PMREM inside WebGLRenderer)
 
-  // ---- High-Contrast Saturated Anime Palette ----
-  const C_INK   = '#1A1A1A';
-  const C_RED   = '#C62828';
-  const C_GREEN = '#157A3C';
-  const C_BLUE  = '#1A4B8C';
-  const C_GOLD  = '#B88412';
-  const C_PINK  = '#C4386A';
-  const FACE_BG = '#FCFBF8';
-  const WAN_CH  = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const FACE_BG = '#E4DCC8';
+  const HOLLOW_BG = '#EAE2D0';
   const FONT_SERIF = '"Kaiti TC","STKaiti","BiauKai","Songti TC","STSong","Noto Serif CJK HK","Noto Serif TC",serif';
 
-  function drawBoldText(ctx, text, x, y, color, strokeW) {
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = strokeW;
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = color;
-    ctx.fillText(text, x, y);
-  }
+  // ---- Anisotropic Rounded Mahjong Tile Geometry (R_xy = 10.5% W, R_z = 11.1% D, segments = 5, C1 analytic normals) ----
+  function createMahjongTileGeometry(THREE) {
+    const g = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, TILE_D, 5, TILE_R_XY);
+    const pos = g.attributes.position;
+    const norm = g.attributes.normal;
+    const ix = TILE_W / 2 - TILE_R_XY;
+    const iy = TILE_H / 2 - TILE_R_XY;
+    const iz = TILE_D / 2 - TILE_R_Z;
+    const izOrig = TILE_D / 2 - TILE_R_XY;
 
-  function drawTongCircle(ctx, cx, cy, r, col) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = FACE_BG;
-    ctx.fill();
-    ctx.lineWidth = Math.max(13, r * 0.29);
-    ctx.strokeStyle = col;
-    ctx.stroke();
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const cx = Math.max(-ix, Math.min(ix, x));
+      const cy = Math.max(-iy, Math.min(iy, y));
+      const czOrig = Math.max(-izOrig, Math.min(izOrig, z));
+      const dz = z - czOrig;
+      const finalZ = Math.abs(z) <= izOrig
+        ? (z / izOrig) * iz
+        : Math.sign(z) * (iz + Math.abs(dz) * (TILE_R_Z / TILE_R_XY));
+      pos.setZ(i, finalZ);
 
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.57, 0, Math.PI * 2);
-    ctx.lineWidth = Math.max(9, r * 0.19);
-    ctx.strokeStyle = col;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.27, 0, Math.PI * 2);
-    ctx.fillStyle = col;
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function drawOneTong(ctx) {
-    const cx = 256, cy = 353;
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, 186, 0, Math.PI * 2);
-    ctx.fillStyle = FACE_BG;
-    ctx.fill();
-    ctx.lineWidth = 24;
-    ctx.strokeStyle = C_GREEN;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, 154, 0, Math.PI * 2);
-    ctx.lineWidth = 11;
-    ctx.stroke();
-
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * 86, cy + Math.sin(a) * 86);
-      ctx.lineTo(cx + Math.cos(a) * 144, cy + Math.sin(a) * 144);
-      ctx.lineWidth = 13;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = C_GREEN;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(a + Math.PI / 12) * 124, cy + Math.sin(a + Math.PI / 12) * 124, 12, 0, Math.PI * 2);
-      ctx.fillStyle = C_GREEN;
-      ctx.fill();
+      // Exact analytic ellipsoid-bevel normal (100% C1-smooth across all 6 face groups!)
+      const cz = Math.max(-iz, Math.min(iz, finalZ));
+      const ex = (x - cx) / (TILE_R_XY * TILE_R_XY);
+      const ey = (y - cy) / (TILE_R_XY * TILE_R_XY);
+      const ez = (finalZ - cz) / (TILE_R_Z * TILE_R_Z);
+      const len = Math.hypot(ex, ey, ez);
+      if (len > 1e-6) {
+        norm.setXYZ(i, ex / len, ey / len, ez / len);
+      }
     }
+    pos.needsUpdate = true;
+    norm.needsUpdate = true;
+    return g;
+  }
 
-    ctx.beginPath();
-    ctx.arc(cx, cy, 80, 0, Math.PI * 2);
-    ctx.fillStyle = FACE_BG;
-    ctx.fill();
-    ctx.lineWidth = 15;
-    ctx.strokeStyle = C_GREEN;
-    ctx.stroke();
+  // ---- Offline Warm-Studio Satin envMap (Soft warm-overhead dome, ZERO harsh specular hotspots, lush emerald bounce) ----
+  function createOfflineStudioEnvMap(THREE) {
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 256;
+    const ctx = cv.getContext('2d');
 
-    for (let i = 0; i < 4; i++) {
+    const bg = ctx.createLinearGradient(0, 0, 0, 256);
+    bg.addColorStop(0.00, '#d8d1c3');
+    bg.addColorStop(0.28, '#c2bbb0');
+    bg.addColorStop(0.50, '#8f938a');
+    bg.addColorStop(0.62, '#4c695b');
+    bg.addColorStop(0.82, '#21473a');
+    bg.addColorStop(1.00, '#122c23');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 256);
+
+    function softPanel(cx, cy, rx, ry, col, alpha) {
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate((i * Math.PI) / 2);
+      ctx.scale(1, ry / rx);
+      const rg = ctx.createRadialGradient(0, 0, rx * 0.1, 0, 0, rx);
+      rg.addColorStop(0, col);
+      rg.addColorStop(0.55, col);
+      rg.addColorStop(1, 'rgba(225,218,205,0)');
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.ellipse(0, -40, 20, 32, 0, 0, Math.PI * 2);
-      ctx.fillStyle = C_RED;
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, 22, 0, Math.PI * 2);
-    ctx.fillStyle = FACE_BG;
-    ctx.fill();
-    ctx.lineWidth = 12;
-    ctx.strokeStyle = C_RED;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawBamboo(ctx, x, y, w, h, col, angleDeg = 0) {
-    ctx.save();
-    ctx.translate(x + w / 2, y + h / 2);
-    if (angleDeg) ctx.rotate((angleDeg * Math.PI) / 180);
-    const hw = w / 2, hh = h / 2;
-    const r = Math.min(w * 0.44, 24);
-    ctx.beginPath();
-    ctx.roundRect(-hw, -hh, w, h, r);
-    ctx.fillStyle = FACE_BG;
-    ctx.fill();
-    ctx.lineWidth = Math.max(15, w * 0.27);
-    ctx.strokeStyle = col;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(-hw + 3, 0);
-    ctx.lineTo(hw - 3, 0);
-    ctx.lineWidth = Math.max(12, w * 0.22);
-    ctx.strokeStyle = col;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawOneSok(ctx) {
-    ctx.save();
-    ctx.fillStyle = C_GREEN;
-    ctx.beginPath();
-    ctx.ellipse(256, 378, 96, 138, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = FACE_BG;
-    ctx.beginPath();
-    ctx.ellipse(256, 386, 52, 84, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = C_RED;
-    ctx.beginPath();
-    ctx.arc(256, 196, 60, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = FACE_BG;
-    ctx.beginPath();
-    ctx.arc(238, 186, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = C_INK;
-    ctx.beginPath();
-    ctx.arc(235, 186, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = C_GREEN;
-    ctx.lineWidth = 24;
-    ctx.lineCap = 'round';
-    for (const dx of [-60, 0, 60]) {
-      ctx.beginPath();
-      ctx.moveTo(256 + dx * 0.4, 496);
-      ctx.lineTo(256 + dx, 598);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = C_RED;
-    ctx.lineWidth = 17;
-    ctx.beginPath();
-    ctx.moveTo(256, 326);
-    ctx.lineTo(256, 448);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawTileGlyph(ctx, kind) {
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    if (kind >= 0 && kind <= 8) {
-      ctx.font = `900 232px ${FONT_SERIF}`;
-      drawBoldText(ctx, WAN_CH[kind], 256, 206, C_INK, 10);
-      ctx.font = `900 244px ${FONT_SERIF}`;
-      drawBoldText(ctx, '萬', 256, 498, C_RED, 10);
-      return;
-    }
-
-    if (kind === 9) { drawOneTong(ctx); return; }
-    if (kind === 10) {
-      drawTongCircle(ctx, 256, 200, 102, C_BLUE);
-      drawTongCircle(ctx, 256, 506, 102, C_GREEN);
-      return;
-    }
-    if (kind === 11) {
-      drawTongCircle(ctx, 146, 154, 78, C_BLUE);
-      drawTongCircle(ctx, 256, 353, 78, C_RED);
-      drawTongCircle(ctx, 366, 552, 78, C_GREEN);
-      return;
-    }
-    if (kind === 12) {
-      drawTongCircle(ctx, 156, 196, 80, C_BLUE);
-      drawTongCircle(ctx, 356, 196, 80, C_GREEN);
-      drawTongCircle(ctx, 156, 508, 80, C_GREEN);
-      drawTongCircle(ctx, 356, 508, 80, C_BLUE);
-      return;
-    }
-    if (kind === 13) {
-      drawTongCircle(ctx, 146, 168, 70, C_BLUE);
-      drawTongCircle(ctx, 366, 168, 70, C_GREEN);
-      drawTongCircle(ctx, 256, 353, 72, C_RED);
-      drawTongCircle(ctx, 146, 538, 70, C_GREEN);
-      drawTongCircle(ctx, 366, 538, 70, C_BLUE);
-      return;
-    }
-    if (kind === 14) {
-      drawTongCircle(ctx, 174, 164, 70, C_GREEN);
-      drawTongCircle(ctx, 338, 164, 70, C_GREEN);
-      drawTongCircle(ctx, 174, 388, 70, C_RED);
-      drawTongCircle(ctx, 338, 388, 70, C_RED);
-      drawTongCircle(ctx, 174, 556, 70, C_RED);
-      drawTongCircle(ctx, 338, 556, 70, C_RED);
-      return;
-    }
-    if (kind === 15) {
-      drawTongCircle(ctx, 130, 128, 60, C_GREEN);
-      drawTongCircle(ctx, 256, 176, 60, C_GREEN);
-      drawTongCircle(ctx, 382, 224, 60, C_GREEN);
-      drawTongCircle(ctx, 172, 396, 66, C_RED);
-      drawTongCircle(ctx, 340, 396, 66, C_RED);
-      drawTongCircle(ctx, 172, 560, 66, C_RED);
-      drawTongCircle(ctx, 340, 560, 66, C_RED);
-      return;
-    }
-    if (kind === 16) {
-      for (const y of [130, 278, 428, 576]) {
-        drawTongCircle(ctx, 174, y, 64, C_BLUE);
-        drawTongCircle(ctx, 338, y, 64, C_BLUE);
-      }
-      return;
-    }
-    if (kind === 17) {
-      const rows = [[138, C_BLUE], [353, C_RED], [568, C_GREEN]];
-      for (const [y, col] of rows) {
-        for (const x of [118, 256, 394]) drawTongCircle(ctx, x, y, 60, col);
-      }
-      return;
-    }
-
-    if (kind === 18) { drawOneSok(ctx); return; }
-    if (kind === 19) {
-      drawBamboo(ctx, 212, 82, 88, 240, C_GREEN);
-      drawBamboo(ctx, 212, 384, 88, 240, C_GREEN);
-      return;
-    }
-    if (kind === 20) {
-      drawBamboo(ctx, 212, 80, 88, 236, C_GREEN);
-      drawBamboo(ctx, 108, 386, 88, 236, C_GREEN);
-      drawBamboo(ctx, 316, 386, 88, 236, C_GREEN);
-      return;
-    }
-    if (kind === 21) {
-      drawBamboo(ctx, 118, 82, 86, 240, C_GREEN);
-      drawBamboo(ctx, 308, 82, 86, 240, C_GREEN);
-      drawBamboo(ctx, 118, 384, 86, 240, C_GREEN);
-      drawBamboo(ctx, 308, 384, 86, 240, C_GREEN);
-      return;
-    }
-    if (kind === 22) {
-      drawBamboo(ctx, 88, 82, 78, 236, C_GREEN);
-      drawBamboo(ctx, 346, 82, 78, 236, C_GREEN);
-      drawBamboo(ctx, 217, 235, 78, 236, C_RED);
-      drawBamboo(ctx, 88, 388, 78, 236, C_GREEN);
-      drawBamboo(ctx, 346, 388, 78, 236, C_GREEN);
-      return;
-    }
-    if (kind === 23) {
-      for (const x of [90, 218, 346]) {
-        drawBamboo(ctx, x, 82, 78, 240, C_GREEN);
-        drawBamboo(ctx, x, 384, 78, 240, C_GREEN);
-      }
-      return;
-    }
-    if (kind === 24) {
-      drawBamboo(ctx, 218, 68, 76, 168, C_RED);
-      for (const y of [266, 468]) {
-        drawBamboo(ctx, 90, y, 76, 172, C_BLUE);
-        drawBamboo(ctx, 218, y, 76, 172, C_GREEN);
-        drawBamboo(ctx, 346, y, 76, 172, C_BLUE);
-      }
-      return;
-    }
-    if (kind === 25) {
-      drawBamboo(ctx, 84, 82, 68, 228, C_GREEN);
-      drawBamboo(ctx, 360, 82, 68, 228, C_GREEN);
-      drawBamboo(ctx, 170, 96, 64, 206, C_GREEN, -26);
-      drawBamboo(ctx, 278, 96, 64, 206, C_GREEN, 26);
-      drawBamboo(ctx, 84, 396, 68, 228, C_GREEN);
-      drawBamboo(ctx, 360, 396, 68, 228, C_GREEN);
-      drawBamboo(ctx, 170, 404, 64, 206, C_GREEN, 26);
-      drawBamboo(ctx, 278, 404, 64, 206, C_GREEN, -26);
-      return;
-    }
-    if (kind === 26) {
-      for (const y of [72, 268, 468]) {
-        drawBamboo(ctx, 90, y, 76, 168, C_BLUE);
-        drawBamboo(ctx, 218, y, 76, 168, C_RED);
-        drawBamboo(ctx, 346, y, 76, 168, C_GREEN);
-      }
-      return;
-    }
-
-    if (kind >= 27 && kind <= 30) {
-      const ch = ['東', '南', '西', '北'][kind - 27];
-      ctx.font = `900 352px ${FONT_SERIF}`;
-      drawBoldText(ctx, ch, 256, 372, C_INK, 12);
-      return;
-    }
-    if (kind === 31) {
-      ctx.font = `900 368px ${FONT_SERIF}`;
-      drawBoldText(ctx, '中', 256, 374, C_RED, 12);
-      return;
-    }
-    if (kind === 32) {
-      ctx.font = `900 352px ${FONT_SERIF}`;
-      drawBoldText(ctx, '發', 256, 372, C_GREEN, 12);
-      return;
-    }
-    if (kind === 33) {
-      ctx.strokeStyle = C_BLUE;
-      ctx.lineWidth = 34;
-      ctx.beginPath();
-      ctx.roundRect(92, 102, 328, 502, 34);
-      ctx.stroke();
-      ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.roundRect(136, 146, 240, 414, 18);
-      ctx.stroke();
-      return;
-    }
-
-    const flowers = [
-      ['1','春',C_RED], ['2','夏',C_RED], ['3','秋',C_RED], ['4','冬',C_RED],
-      ['1','梅',C_BLUE], ['2','蘭',C_BLUE], ['3','菊',C_BLUE], ['4','竹',C_BLUE],
-    ];
-    const [num, ch, col] = flowers[kind - 34] || ['1','花',C_PINK];
-    ctx.font = '900 112px ui-sans-serif, -apple-system, sans-serif';
-    drawBoldText(ctx, num, 408, 132, col, 4);
-    ctx.fillStyle = kind < 38 ? C_PINK : C_GOLD;
-    for (let i = 0; i < 5; i++) {
-      const a = (i * Math.PI * 2) / 5;
-      ctx.beginPath();
-      ctx.arc(138 + Math.cos(a) * 28, 146 + Math.sin(a) * 28, 19, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.font = `900 292px ${FONT_SERIF}`;
-    drawBoldText(ctx, ch, 276, 466, col, 10);
-  }
-
-  function createTileFaceTexture(THREE, kind, maxAniso, cyanHighlight = false) {
-    const cv = document.createElement('canvas');
-    cv.width = 512;
-    cv.height = 706;
-    const ctx = cv.getContext('2d');
-
-    if (cyanHighlight) {
-      const grad = ctx.createLinearGradient(0, 0, 0, 706);
-      grad.addColorStop(0, '#E2F6FF');
-      grad.addColorStop(0.65, '#C8EEFF');
-      grad.addColorStop(1, '#ADE3FE');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 706);
-
-      ctx.strokeStyle = '#38BDF8';
-      ctx.lineWidth = 20;
-      ctx.beginPath();
-      ctx.roundRect(10, 10, 492, 686, 36);
-      ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.80)';
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.roundRect(24, 24, 464, 658, 26);
-      ctx.stroke();
-    } else {
-      // Seamless pure ivory-white matching ivoryMat (#FCFBF8) with zero abrupt dark border
-      ctx.fillStyle = FACE_BG;
-      ctx.fillRect(0, 0, 512, 706);
-    }
-
-    drawTileGlyph(ctx, kind);
-
-    if (cyanHighlight) {
-      // Soft icy-cyan glaze tint over face so matching tiles jump out instantly without clashing with golden claim glow
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-      ctx.fillRect(0, 0, 512, 706);
-    }
+    // Broad warm overhead studio softbox for smooth satin-matte sheen across tile shoulders, metal compass bevel & wood rails
+    softPanel(256, 36, 220, 44, '#f2ead9', 0.56);
+    softPanel(162, 62, 160, 46, '#ebe3d3', 0.44);
+    softPanel(368, 76, 136, 38, '#dad3c4', 0.30);
 
     const tex = new THREE.CanvasTexture(cv);
+    tex.mapping = EQUIRECT_MAPPING;
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = maxAniso || 8;
     tex.needsUpdate = true;
     return tex;
   }
 
-  function createTileBackTexture(THREE, maxAniso) {
+  // ---- Ultra-Soft Inter-Tier AO Texture (gentle contact depth between stacked double-tier wall tiles, never a black stripe) ----
+  function createWallTierAoTexture(THREE) {
+    const cv = document.createElement('canvas');
+    cv.width = 128;
+    cv.height = 128;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.save();
+    ctx.shadowColor = 'rgba(8, 28, 20, 0.36)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = 'rgba(8, 28, 20, 0.28)';
+    ctx.beginPath();
+    ctx.roundRect(18, 18, 92, 92, 18);
+    ctx.fill();
+    ctx.restore();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // ---- Soft Recessed Felt Inset Shadow under Center Metal Compass Housing ----
+  function createCompassInsetAoTexture(THREE) {
     const cv = document.createElement('canvas');
     cv.width = 256;
-    cv.height = 352;
+    cv.height = 256;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    // Soft diffused outer shadow halo
+    ctx.save();
+    ctx.shadowColor = 'rgba(2, 14, 10, 0.72)';
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = 'rgba(2, 14, 10, 0.56)';
+    ctx.beginPath();
+    ctx.roundRect(24, 24, 208, 208, 20);
+    ctx.fill();
+    ctx.restore();
+    // Tighter contact lip right along the chamfered bezel perimeter
+    ctx.save();
+    ctx.shadowColor = 'rgba(1, 10, 7, 0.85)';
+    ctx.shadowBlur = 7;
+    ctx.fillStyle = 'rgba(1, 10, 7, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(26, 26, 204, 204, 18);
+    ctx.fill();
+    ctx.restore();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // ---- 3D Deep-Ink Weighted tiles.js Face Texture (512x686, equalized bamboo/circle ink weight, zero edits to tiles.js!) ----
+  function buildTileSVGDataURI(kind, cyanHighlight = false) {
+    if (!global.HKTiles || typeof global.HKTiles.buildTileInner !== 'function') return null;
+    let inner = global.HKTiles.buildTileInner(kind);
+    if (!inner) return null;
+
+    const isBambooStick = (kind >= 19 && kind <= 26);
+    const isOneSok = (kind === 18);
+    const isCircle = (kind >= 9 && kind <= 17);
+
+    // Deep saturated lacquer-enamel ink palette so bamboo & circles match wind/dragon visual weight at distance
+    inner = inner
+      .replace(/#2d4c8e/gi, '#0E2459')
+      .replace(/#298a61/gi, '#095228')
+      .replace(/#c84b4b/gi, '#A61212')
+      .replace(/#d4a933/gi, '#9E6C04')
+      .replace(/#d05d84/gi, '#A82250');
+
+    // Suit-tailored stroke reinforcement (bamboo sticks x1.42, circles/1-sok x1.36, calligraphy text x1.45)
+    inner = inner.replace(/<([a-z]+)\b([^>]*)>/gi, (full, tag, attrs) => {
+      const t = tag.toLowerCase();
+      if (t === 'text') {
+        let a = attrs.replace(/opacity="0\.88"/g, 'opacity="0.98"');
+        if (/stroke-width="[0-9.]+"/i.test(a)) {
+          a = a.replace(/stroke-width="([0-9.]+)"/i, (_, v) => {
+            const boosted = (parseFloat(v) * 1.45).toFixed(2);
+            return `stroke-width="${boosted}" paint-order="stroke fill" stroke-linejoin="round"`;
+          });
+        } else {
+          const fillMatch = a.match(/fill="([^"]+)"/i);
+          if (fillMatch) {
+            a += ` stroke="${fillMatch[1]}" stroke-width="0.55" paint-order="stroke fill" stroke-linejoin="round"`;
+          }
+        }
+        return `<${tag}${a}>`;
+      }
+      if (/stroke-width="[0-9.]+"/i.test(attrs)) {
+        const a = attrs.replace(/stroke-width="([0-9.]+)"/gi, (_, v) => {
+          const n = parseFloat(v);
+          const mul = isBambooStick ? (n < 4.5 ? 1.42 : 1.24)
+            : (isCircle || isOneSok) ? (n < 4.5 ? 1.36 : 1.22)
+            : (n < 4.5 ? 1.24 : 1.14);
+          return `stroke-width="${(n * mul).toFixed(2)}"`;
+        });
+        return `<${tag}${a}>`;
+      }
+      return full;
+    });
+
+    if (cyanHighlight) {
+      inner = inner.replace(/fill="#ffffff"/gi, isBambooStick ? 'fill="#bde4d8"' : 'fill="#dff5ff"');
+    } else if (isBambooStick) {
+      // Soft jade-tinted core inside hollow bamboo sticks prevents far-distance discard river washout!
+      inner = inner.replace(/fill="#ffffff"/gi, 'fill="#C4DEC8"');
+    } else {
+      inner = inner.replace(/fill="#ffffff"/gi, `fill="${HOLLOW_BG}"`);
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="472" height="634" viewBox="0 0 100 136">${inner}</svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function paintTileFaceBase(ctx, cyanHighlight) {
+    if (cyanHighlight) {
+      const grad = ctx.createLinearGradient(0, 0, 0, 686);
+      grad.addColorStop(0, '#DFF5FF');
+      grad.addColorStop(0.60, '#C2ECFF');
+      grad.addColorStop(1, '#A6E0FC');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 686);
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.88)';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.roundRect(26, 26, 460, 634, 44);
+      ctx.stroke();
+    } else {
+      // Subdued warm cream-ivory gradient (~12% lower brightness than v21 — zero overexposure!)
+      const grad = ctx.createLinearGradient(0, 0, 0, 686);
+      grad.addColorStop(0.00, '#E9E1CE');
+      grad.addColorStop(0.55, '#E3DAC6');
+      grad.addColorStop(1.00, '#DAD0BA');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 686);
+    }
+  }
+
+  function drawFallbackTileLabel(ctx, kind) {
+    const labels = [
+      '一萬','二萬','三萬','四萬','五萬','六萬','七萬','八萬','九萬',
+      '一筒','二筒','三筒','四筒','五筒','六筒','七筒','八筒','九筒',
+      '一索','二索','三索','四索','五索','六索','七索','八索','九索',
+      '東','南','西','北','中','發','白',
+      '春','夏','秋','冬','梅','蘭','菊','竹',
+    ];
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 180px ${FONT_SERIF}`;
+    ctx.fillStyle = '#163675';
+    ctx.fillText(labels[kind] || '?', 256, 343);
+    ctx.restore();
+  }
+
+  function createTileFaceTexture(THREE, kind, maxAniso, cyanHighlight = false, onReady = null) {
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 686;
     const ctx = cv.getContext('2d');
 
-    // Deep emerald outer edge shadow so adjacent tiles never blend into one solid green bar
-    ctx.fillStyle = '#07361a';
-    ctx.fillRect(0, 0, 256, 352);
-
-    // Outer chamfer bevel rim
-    ctx.fillStyle = '#0e582c';
-    ctx.beginPath();
-    ctx.roundRect(10, 10, 236, 332, 26);
-    ctx.fill();
-
-    // Rich glossy-matte jade back surface with vertical depth gradient
-    const grad = ctx.createLinearGradient(0, 18, 0, 334);
-    grad.addColorStop(0, '#28a656');
-    grad.addColorStop(0.45, '#1d8a45');
-    grad.addColorStop(1, '#126430');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.roundRect(18, 18, 220, 316, 20);
-    ctx.fill();
-
-    // Subtle crisp top-inner bevel highlight + dark bottom-inner rim for 3D pillowed tile silhouette
-    ctx.strokeStyle = 'rgba(187, 247, 208, 0.34)';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(23, 23, 210, 306, 17);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(4, 38, 18, 0.55)';
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.roundRect(8, 8, 240, 336, 28);
-    ctx.stroke();
+    paintTileFaceBase(ctx, cyanHighlight);
 
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAniso || 8;
     tex.needsUpdate = true;
+
+    const uri = buildTileSVGDataURI(kind, cyanHighlight);
+    if (!uri) {
+      drawFallbackTileLabel(ctx, kind);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+      paintTileFaceBase(ctx, cyanHighlight);
+      // Subtle 1.2px engraved deboss micro-shadow + crisp unblurred top ink pass
+      ctx.save();
+      ctx.shadowColor = cyanHighlight ? 'rgba(10, 62, 98, 0.34)' : 'rgba(32, 22, 10, 0.36)';
+      ctx.shadowBlur = 1.9;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 1.5;
+      ctx.drawImage(img, 20, 26, 472, 634);
+      ctx.restore();
+      ctx.drawImage(img, 20, 26, 472, 634);
+      if (cyanHighlight) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.11)';
+        ctx.fillRect(0, 0, 512, 686);
+      }
+      tex.needsUpdate = true;
+      if (onReady) onReady();
+    };
+    img.onerror = () => {
+      drawFallbackTileLabel(ctx, kind);
+      tex.needsUpdate = true;
+      if (onReady) onReady();
+    };
+    img.src = uri;
     return tex;
   }
 
   function createPeekCueTexture(THREE, maxAniso) {
     const cv = document.createElement('canvas');
     cv.width = 256;
-    cv.height = 352;
+    cv.height = 344;
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#1f8a46';
-    ctx.fillRect(0, 0, 256, 352);
+    ctx.fillStyle = '#3B8E58';
+    ctx.fillRect(0, 0, 256, 344);
     ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 12;
-    ctx.strokeRect(10, 10, 236, 332);
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.roundRect(20, 20, 216, 304, 24);
+    ctx.stroke();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `900 84px ${FONT_SERIF}`;
-    ctx.fillStyle = 'rgba(255, 250, 210, 0.85)';
-    ctx.fillText('雀', 128, 142);
+    ctx.fillStyle = 'rgba(255, 250, 210, 0.90)';
+    ctx.fillText('雀', 128, 138);
     ctx.font = '900 32px -apple-system, sans-serif';
     ctx.fillStyle = '#fef08a';
-    ctx.fillText('▲ 搓牌', 128, 254);
+    ctx.fillText('▲ 搓牌', 128, 248);
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAniso || 4;
@@ -555,48 +398,87 @@
     cv.height = 1024;
     const ctx = cv.getContext('2d');
 
-    const rg = ctx.createRadialGradient(512, 500, 120, 512, 512, 720);
-    rg.addColorStop(0, '#1f7b65');
-    rg.addColorStop(0.58, '#176452');
-    rg.addColorStop(0.86, '#114d3f');
-    rg.addColorStop(1, '#0b382e');
+    // Warm overhead emerald spotlight centered on the discard river, naturally vignetting toward the mahogany rails
+    const rg = ctx.createRadialGradient(512, 492, 65, 512, 512, 745);
+    rg.addColorStop(0.00, '#288f6f');
+    rg.addColorStop(0.34, '#1e765c');
+    rg.addColorStop(0.68, '#125441');
+    rg.addColorStop(0.90, '#093629');
+    rg.addColorStop(1.00, '#05221a');
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, 1024, 1024);
 
-    ctx.fillStyle = 'rgba(255,255,255,0.014)';
-    for (let i = 0; i < 5200; i++) {
-      const x = (i * 73) % 1024;
-      const y = (i * 197 + ((i * 13) % 37)) % 1024;
-      ctx.fillRect(x, y, 2, 2);
+    // Fine wool felt micro-grain texture (deterministic pseudo-random textile fibers)
+    let seed = 1337;
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    ctx.fillStyle = 'rgba(235, 255, 244, 0.017)';
+    for (let i = 0; i < 14000; i++) {
+      const x = (nextRand() * 1024) | 0;
+      const y = (nextRand() * 1024) | 0;
+      ctx.fillRect(x, y, 2, 1);
     }
-    ctx.fillStyle = 'rgba(0,0,0,0.02)';
-    for (let i = 0; i < 3800; i++) {
-      const x = (i * 131 + 19) % 1024;
-      const y = (i * 251 + 7) % 1024;
-      ctx.fillRect(x, y, 2, 2);
+    ctx.fillStyle = 'rgba(2, 18, 13, 0.024)';
+    for (let i = 0; i < 12000; i++) {
+      const x = (nextRand() * 1024) | 0;
+      const y = (nextRand() * 1024) | 0;
+      ctx.fillRect(x, y, 1, 2);
     }
 
-    ctx.strokeStyle = 'rgba(6, 36, 29, 0.42)';
-    ctx.lineWidth = 4;
+    // Subtle, blended inner decorative frame & corner lines (softly integrated into felt)
+    ctx.strokeStyle = 'rgba(4, 30, 22, 0.24)';
+    ctx.lineWidth = 3.2;
     ctx.strokeRect(156, 156, 712, 712);
-    ctx.strokeStyle = 'rgba(135, 228, 200, 0.12)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(150, 232, 204, 0.065)';
+    ctx.lineWidth = 1.5;
     ctx.strokeRect(160, 160, 704, 704);
 
-    ctx.strokeStyle = 'rgba(6, 36, 29, 0.28)';
-    ctx.lineWidth = 3;
-    const corners = [[156,156,396,396],[868,156,628,396],[156,868,396,628],[868,868,628,628]];
+    ctx.strokeStyle = 'rgba(4, 30, 22, 0.17)';
+    ctx.lineWidth = 2.4;
+    const corners = [[156,156,392,392],[868,156,632,392],[156,868,392,632],[868,868,632,632]];
     for (const [x1,y1,x2,y2] of corners) {
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
     }
 
     ctx.save();
-    ctx.font = `900 50px ${FONT_SERIF}`;
+    ctx.font = `900 48px ${FONT_SERIF}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(6, 36, 28, 0.26)';
+    ctx.fillStyle = 'rgba(4, 30, 22, 0.13)';
     ctx.fillText('香 港 麻 雀', 512, 342);
     ctx.restore();
+
+    // Baked recessed inner rail shadow along all 4 perimeter edges (sunken felt depth against mahogany rails)
+    const rimDepth = 48;
+    const topSh = ctx.createLinearGradient(0, 0, 0, rimDepth);
+    topSh.addColorStop(0, 'rgba(2, 13, 10, 0.62)');
+    topSh.addColorStop(0.35, 'rgba(2, 13, 10, 0.26)');
+    topSh.addColorStop(1, 'rgba(2, 13, 10, 0)');
+    ctx.fillStyle = topSh;
+    ctx.fillRect(0, 0, 1024, rimDepth);
+
+    const botSh = ctx.createLinearGradient(0, 1024, 0, 1024 - rimDepth);
+    botSh.addColorStop(0, 'rgba(2, 13, 10, 0.56)');
+    botSh.addColorStop(0.35, 'rgba(2, 13, 10, 0.22)');
+    botSh.addColorStop(1, 'rgba(2, 13, 10, 0)');
+    ctx.fillStyle = botSh;
+    ctx.fillRect(0, 1024 - rimDepth, 1024, rimDepth);
+
+    const leftSh = ctx.createLinearGradient(0, 0, rimDepth, 0);
+    leftSh.addColorStop(0, 'rgba(2, 13, 10, 0.60)');
+    leftSh.addColorStop(0.35, 'rgba(2, 13, 10, 0.25)');
+    leftSh.addColorStop(1, 'rgba(2, 13, 10, 0)');
+    ctx.fillStyle = leftSh;
+    ctx.fillRect(0, 0, rimDepth, 1024);
+
+    const rightSh = ctx.createLinearGradient(1024, 0, 1024 - rimDepth, 0);
+    rightSh.addColorStop(0, 'rgba(2, 13, 10, 0.60)');
+    rightSh.addColorStop(0.35, 'rgba(2, 13, 10, 0.25)');
+    rightSh.addColorStop(1, 'rgba(2, 13, 10, 0)');
+    ctx.fillStyle = rightSh;
+    ctx.fillRect(1024 - rimDepth, 0, rimDepth, 1024);
 
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -604,21 +486,57 @@
     return tex;
   }
 
-  function createWoodTexture(THREE, maxAniso) {
+  // ---- Rich Warm Mahogany Wood Texture (vertical=true for left/right rails, false for top/bottom rails) ----
+  function createWoodTexture(THREE, maxAniso, vertical = false) {
     const cv = document.createElement('canvas');
     cv.width = 512;
     cv.height = 512;
     const ctx = cv.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, 512, 0);
-    g.addColorStop(0, '#4f2410');
-    g.addColorStop(0.5, '#663118');
-    g.addColorStop(1, '#431c0b');
+
+    ctx.save();
+    if (vertical) {
+      ctx.translate(256, 256);
+      ctx.rotate(Math.PI / 2);
+      ctx.translate(-256, -256);
+    }
+
+    // Warm dark mahogany base gradient across rail width (y = 0..512)
+    const g = ctx.createLinearGradient(0, 0, 0, 512);
+    g.addColorStop(0.00, '#321609');
+    g.addColorStop(0.24, '#472210');
+    g.addColorStop(0.52, '#552913');
+    g.addColorStop(0.78, '#411e0d');
+    g.addColorStop(1.00, '#2a1106');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 512, 512);
-    for (let y = 0; y < 512; y += 3) {
-      ctx.fillStyle = y % 6 === 0 ? 'rgba(0,0,0,0.10)' : 'rgba(255,205,155,0.03)';
-      ctx.fillRect(0, y, 512, 2);
+
+    // Organic longitudinal mahogany grain waves & fine fiber pores
+    for (let i = 0; i < 64; i++) {
+      const yBase = (i / 64) * 512;
+      const dark = i % 3 !== 0;
+      ctx.strokeStyle = dark
+        ? `rgba(38, 14, 5, ${0.07 + (i % 5) * 0.025})`
+        : `rgba(225, 148, 92, ${0.045 + (i % 4) * 0.015})`;
+      ctx.lineWidth = dark ? (2.2 + (i % 3) * 1.4) : (1.5 + (i % 2));
+      ctx.beginPath();
+      for (let x = 0; x <= 512; x += 16) {
+        const wave = Math.sin(x * 0.014 + i * 0.72) * 5.2 + Math.cos(x * 0.032 - i * 0.45) * 2.2;
+        if (x === 0) ctx.moveTo(x, yBase + wave);
+        else ctx.lineTo(x, yBase + wave);
+      }
+      ctx.stroke();
     }
+
+    // Subtle fine longitudinal wood pores
+    for (let i = 0; i < 360; i++) {
+      const px = (i * 97) % 512;
+      const py = (i * 53 + ((i * 17) % 29)) % 512;
+      const pw = 18 + (i % 42);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(30, 11, 4, 0.085)' : 'rgba(240, 175, 120, 0.04)';
+      ctx.fillRect(px, py, pw, 1.4);
+    }
+    ctx.restore();
+
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = THREE.RepeatWrapping;
@@ -627,56 +545,161 @@
     return tex;
   }
 
+  // ---- Recessed 3D Brushed-Metal Center Compass Texture (1024x1024, preserves exact wind/seat/text logic) ----
   function createCompassTexture(THREE, info, maxAniso) {
     const cv = document.createElement('canvas');
-    cv.width = 512;
-    cv.height = 512;
+    cv.width = 1024;
+    cv.height = 1024;
     const ctx = cv.getContext('2d');
+    const S = 1024;
+    const C = 512;
 
-    ctx.fillStyle = '#1b2228';
-    ctx.fillRect(0, 0, 512, 512);
-    const rg = ctx.createRadialGradient(256, 256, 40, 256, 256, 268);
-    rg.addColorStop(0, '#2c3640');
-    rg.addColorStop(0.75, '#1e262e');
-    rg.addColorStop(1, '#141a20');
-    ctx.fillStyle = rg;
-    ctx.fillRect(14, 14, 484, 484);
+    // 1. Dark brushed slate-gunmetal base
+    const baseGrad = ctx.createLinearGradient(0, 0, S, S);
+    baseGrad.addColorStop(0.0, '#4d535b');
+    baseGrad.addColorStop(0.45, '#3b4047');
+    baseGrad.addColorStop(1.0, '#2a2e34');
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, S, S);
 
-    ctx.strokeStyle = 'rgba(222, 186, 98, 0.78)';
-    ctx.lineWidth = 8;
-    ctx.strokeRect(20, 20, 472, 472);
+    // 2. Four subtly shaded chamfered trapezoidal metal bevel sectors (gives recessed 3D slope relief)
+    const sectorPolys = [
+      // Top bevel (catches subtle warm overhead highlight)
+      { pts: [[0, 0], [S, 0], [C, C]], col1: '#4c525a', col2: '#353a40', gx: [C, 0, C, C] },
+      // Left bevel (catches left-overhead satin sheen)
+      { pts: [[0, 0], [C, C], [0, S]], col1: '#494f57', col2: '#33383e', gx: [0, C, C, C] },
+      // Right bevel (deeper metallic tone)
+      { pts: [[S, 0], [S, S], [C, C]], col1: '#3a3f46', col2: '#2c3036', gx: [S, C, C, C] },
+      // Bottom bevel (slight warm front bevel reflection)
+      { pts: [[0, S], [C, C], [S, S]], col1: '#424850', col2: '#2f343a', gx: [C, S, C, C] },
+    ];
+    for (const sec of sectorPolys) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sec.pts[0][0], sec.pts[0][1]);
+      ctx.lineTo(sec.pts[1][0], sec.pts[1][1]);
+      ctx.lineTo(sec.pts[2][0], sec.pts[2][1]);
+      ctx.closePath();
+      const sg = ctx.createLinearGradient(sec.gx[0], sec.gx[1], sec.gx[2], sec.gx[3]);
+      sg.addColorStop(0, sec.col1);
+      sg.addColorStop(1, sec.col2);
+      ctx.fillStyle = sg;
+      ctx.fill();
+      ctx.restore();
+    }
 
+    // Subtle fine radial brushed-metal micro-grain across the housing
+    ctx.save();
+    for (let r = 210; r < 680; r += 3) {
+      ctx.strokeStyle = r % 6 === 0 ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.028)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(C, C, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 3. Outer beveled perimeter inset frame & soft inner metallic catch-light
+    ctx.save();
+    ctx.strokeStyle = 'rgba(14, 17, 21, 0.78)';
+    ctx.lineWidth = 14;
+    ctx.beginPath();
+    ctx.roundRect(14, 14, S - 28, S - 28, 46);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(215, 224, 234, 0.14)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(24, 24, S - 48, S - 48, 38);
+    ctx.stroke();
+
+    // Recessed inner square groove around the bevel apron
+    ctx.strokeStyle = 'rgba(16, 19, 23, 0.50)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(114, 114, S - 228, S - 228, 28);
+    ctx.stroke();
+    ctx.restore();
+
+    // 4. Four crisp diagonal miter seam grooves connecting corners to center ring
+    ctx.save();
+    const diags = [[32, 32, C, C], [S - 32, 32, C, C], [32, S - 32, C, C], [S - 32, S - 32, C, C]];
+    for (const [x1, y1, x2, y2] of diags) {
+      ctx.strokeStyle = 'rgba(14, 17, 21, 0.65)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(210, 220, 230, 0.09)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x1 + 2, y1 - 2); ctx.lineTo(x2 + 2, y2 - 2); ctx.stroke();
+    }
+    ctx.restore();
+
+    // 5. Understated Recessed Capsule Glow Bars (Active = warm amber-gold, Dealer = warm orange-red, Idle = dark metal)
     const activeSeat = info.activeSeat != null ? info.activeSeat : 0;
     const dealerSeat = info.dealerSeat != null ? info.dealerSeat : 2;
     const barDefs = [
-      { seat: 0, x: 136, y: 468, w: 240, h: 12 },
-      { seat: 1, x: 468, y: 136, w: 12, h: 240 },
-      { seat: 2, x: 136, y: 32,  w: 240, h: 12 },
-      { seat: 3, x: 32,  y: 136, w: 12, h: 240 },
+      { seat: 0, x: 268, y: 924, w: 488, h: 30, horiz: true },
+      { seat: 1, x: 924, y: 268, w: 30, h: 488, horiz: false },
+      { seat: 2, x: 268, y: 70,  w: 488, h: 30, horiz: true },
+      { seat: 3, x: 70,  y: 268, w: 30, h: 488, horiz: false },
     ];
     for (const b of barDefs) {
-      if (b.seat === activeSeat) {
-        ctx.fillStyle = '#facc15';
-        ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 14;
-      } else if (b.seat === dealerSeat) {
-        ctx.fillStyle = '#ef4444';
-        ctx.shadowColor = '#ef4444';
-        ctx.shadowBlur = 10;
+      // Recessed dark metal trough housing
+      ctx.save();
+      ctx.fillStyle = '#171a1f';
+      ctx.beginPath();
+      ctx.roundRect(b.x - 8, b.y - 8, b.w + 16, b.h + 16, 18);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(210, 220, 230, 0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const isActiveSeat = b.seat === activeSeat;
+      const isDealerSeat = b.seat === dealerSeat;
+      const pad = 4;
+      const bx = b.x + pad, by = b.y + pad, bw = b.w - pad * 2, bh = b.h - pad * 2;
+
+      if (isActiveSeat) {
+        ctx.shadowColor = 'rgba(246, 192, 68, 0.78)';
+        ctx.shadowBlur = 22;
+        const g = b.horiz
+          ? ctx.createLinearGradient(bx, by, bx + bw, by)
+          : ctx.createLinearGradient(bx, by, bx, by + bh);
+        g.addColorStop(0.0, '#c87e1c');
+        g.addColorStop(0.22, '#f5c249');
+        g.addColorStop(0.50, '#ffe082');
+        g.addColorStop(0.78, '#f5c249');
+        g.addColorStop(1.0, '#c87e1c');
+        ctx.fillStyle = g;
+      } else if (isDealerSeat) {
+        ctx.shadowColor = 'rgba(222, 74, 52, 0.72)';
+        ctx.shadowBlur = 18;
+        const g = b.horiz
+          ? ctx.createLinearGradient(bx, by, bx + bw, by)
+          : ctx.createLinearGradient(bx, by, bx, by + bh);
+        g.addColorStop(0.0, '#8f2419');
+        g.addColorStop(0.22, '#d44634');
+        g.addColorStop(0.50, '#ee6a52');
+        g.addColorStop(0.78, '#d44634');
+        g.addColorStop(1.0, '#8f2419');
+        ctx.fillStyle = g;
       } else {
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.fillStyle = '#252a30';
         ctx.shadowBlur = 0;
       }
-      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 11);
+      ctx.fill();
+      ctx.restore();
     }
-    ctx.shadowBlur = 0;
 
+    // 6. Four Wind Characters — EXACT same winds[0..3] & seat mapping preserved!
     const winds = info.winds || ['東', '南', '西', '北'];
     const wSpecs = [
-      { ch: winds[0], x: 256, y: 422, rot: 0, seat: 0 },
-      { ch: winds[1], x: 422, y: 256, rot: -Math.PI / 2, seat: 1 },
-      { ch: winds[2], x: 256, y: 90,  rot: Math.PI, seat: 2 },
-      { ch: winds[3], x: 90,  y: 256, rot: Math.PI / 2, seat: 3 },
+      { ch: winds[0], x: 512, y: 834, rot: 0, seat: 0 },
+      { ch: winds[1], x: 834, y: 512, rot: -Math.PI / 2, seat: 1 },
+      { ch: winds[2], x: 512, y: 190, rot: Math.PI, seat: 2 },
+      { ch: winds[3], x: 190, y: 512, rot: Math.PI / 2, seat: 3 },
     ];
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -684,27 +707,79 @@
       ctx.save();
       ctx.translate(w.x, w.y);
       ctx.rotate(w.rot);
-      ctx.font = `900 56px ${FONT_SERIF}`;
-      ctx.fillStyle = w.seat === activeSeat ? '#fde047' : (w.seat === dealerSeat ? '#fca5a5' : '#9aa7b4');
+      ctx.font = `900 108px ${FONT_SERIF}`;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 3;
+      if (w.seat === activeSeat) {
+        ctx.fillStyle = '#f8d774';
+      } else if (w.seat === dealerSeat) {
+        ctx.fillStyle = '#e7b5ad';
+      } else {
+        ctx.fillStyle = '#d4dbe2';
+      }
       ctx.fillText(w.ch, 0, 0);
       ctx.restore();
     }
 
+    // 7. Central Recessed Brushed-Metal Circular Dial with Fine Concentric Machined Rings
+    // Outer recessed groove shadow
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(256, 256, 114, 0, Math.PI * 2);
-    ctx.fillStyle = '#092229';
+    ctx.arc(C, C, 236, 0, Math.PI * 2);
+    ctx.fillStyle = '#15181d';
     ctx.fill();
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = '#526270';
+
+    // Brushed metallic bevel collar ring
+    const ringG = ctx.createLinearGradient(C - 226, C - 226, C + 226, C + 226);
+    ringG.addColorStop(0.0, '#6a727c');
+    ringG.addColorStop(0.5, '#434952');
+    ringG.addColorStop(1.0, '#272b31');
+    ctx.beginPath();
+    ctx.arc(C, C, 228, 0, Math.PI * 2);
+    ctx.fillStyle = ringG;
+    ctx.fill();
+
+    // Inner dark brushed dial face
+    const dialG = ctx.createRadialGradient(C - 48, C - 56, 20, C, C, 220);
+    dialG.addColorStop(0.0, '#32373e');
+    dialG.addColorStop(0.65, '#23272d');
+    dialG.addColorStop(1.0, '#181b20');
+    ctx.beginPath();
+    ctx.arc(C, C, 218, 0, Math.PI * 2);
+    ctx.fillStyle = dialG;
+    ctx.fill();
+
+    // Subtle concentric brushed lines inside the circular dial
+    for (let r = 34; r <= 212; r += 4) {
+      ctx.strokeStyle = r % 8 === 0 ? 'rgba(255,255,255,0.028)' : 'rgba(0,0,0,0.035)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(C, C, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Crisp hairline inner metallic accent ring
+    ctx.strokeStyle = 'rgba(185, 196, 208, 0.24)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(C, C, 204, 0, Math.PI * 2);
     ctx.stroke();
+    ctx.restore();
 
-    ctx.fillStyle = '#fde68a';
-    ctx.font = `900 34px ${FONT_SERIF}`;
-    ctx.fillText(info.roundLabel || '東一局', 256, 224);
+    // Round label & remaining tiles readout (exact same fields, refined typography)
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
+    ctx.fillStyle = '#ebe2c9';
+    ctx.font = `900 62px ${FONT_SERIF}`;
+    ctx.fillText(info.roundLabel || '東一局', C, 456);
 
-    ctx.fillStyle = '#7dd3fc';
-    ctx.font = '900 50px ui-monospace, "SF Mono", monospace';
-    ctx.fillText(`餘 ${info.wallLeft != null ? info.wallLeft : 28}`, 256, 290);
+    ctx.fillStyle = '#9ecae6';
+    ctx.font = '900 88px ui-monospace, "SF Mono", monospace';
+    ctx.fillText(`餘 ${info.wallLeft != null ? info.wallLeft : 28}`, C, 566);
+    ctx.restore();
 
     const tex = new THREE.CanvasTexture(cv);
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -722,7 +797,7 @@
     if (!THREE) throw new Error('THREE vendor bundle not loaded');
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x2d1409);
+    scene.background = new THREE.Color(0x1f0d06);
 
     const w0 = containerEl.clientWidth || 1280;
     const h0 = containerEl.clientHeight || 720;
@@ -746,10 +821,10 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w0, h0);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = 1; // THREE.PCFShadowMap (soft radius filtering, zero deprecation warning)
     renderer.shadowMap.autoUpdate = false;
-    renderer.toneMapping = THREE.NoToneMapping != null ? THREE.NoToneMapping : 0;
-    renderer.toneMappingExposure = 1.0;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping != null ? THREE.ACESFilmicToneMapping : 4;
+    renderer.toneMappingExposure = 0.86;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -760,32 +835,44 @@
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy ? Math.min(16, renderer.capabilities.getMaxAnisotropy()) : 8;
 
-    // ---- Crisp Bright Studio Daylight (Balanced for Three.js physical diffuse / pi) ----
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xf2f4f2, 2.15);
+    // ---- Offline Warm-Studio Satin Environment (Auto-PMREM inside WebGLRenderer, ZERO CDN!) ----
+    const studioEnvTex = createOfflineStudioEnvMap(THREE);
+    scene.environment = studioEnvTex;
+
+    // ---- Restrained Warm Overhead Key + Natural Side-Shading Hemisphere (zero overexposed floating white!) ----
+    const hemi = new THREE.HemisphereLight(0xf5ebd8, 0x455f50, 0.78);
     scene.add(hemi);
 
-    const dirKey = new THREE.DirectionalLight(0xfffdf8, 0.95);
-    dirKey.position.set(5, 28, 15);
+    const dirKey = new THREE.DirectionalLight(0xfff1d6, 1.30);
+    dirKey.position.set(-8.6, 24.0, 9.4);
     dirKey.castShadow = true;
     dirKey.shadow.mapSize.width = 2048;
     dirKey.shadow.mapSize.height = 2048;
-    dirKey.shadow.camera.near = 10;
-    dirKey.shadow.camera.far = 65;
-    dirKey.shadow.camera.left = -18.5;
-    dirKey.shadow.camera.right = 18.5;
-    dirKey.shadow.camera.top = 18.5;
-    dirKey.shadow.camera.bottom = -18.5;
-    dirKey.shadow.bias = -0.00045;
-    dirKey.shadow.radius = 3.4;
+    dirKey.shadow.camera.near = 9;
+    dirKey.shadow.camera.far = 54;
+    dirKey.shadow.camera.left = -15.5;
+    dirKey.shadow.camera.right = 15.5;
+    dirKey.shadow.camera.top = 15.5;
+    dirKey.shadow.camera.bottom = -15.5;
+    dirKey.shadow.bias = -0.00042;
+    dirKey.shadow.normalBias = 0.022;
+    dirKey.shadow.radius = 5.4;
     scene.add(dirKey);
 
-    // ---- 100% Matte Felt + Dedicated 22% Soft Contact Shadow Plane ----
-    // Table/rail materials use a ~0.76 sRGB color multiplier to retain deep emerald/mahogany richness under brighter tile daylight.
+    // ---- Rich Emerald Spotlight Felt (High-Roughness Wool Felt + Soft Diffused Contact Shadow Plane) ----
     const FELT_HALF_X = 14.3;
     const FELT_HALF_Z = 14.0;
+    const feltTex = createFeltTexture(THREE, maxAniso);
+    const feltMat = new THREE.MeshStandardMaterial({
+      map: feltTex,
+      color: 0xffffff,
+      roughness: 0.94,
+      metalness: 0.0,
+      envMapIntensity: 0.14,
+    });
     const feltMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(FELT_HALF_X * 2, FELT_HALF_Z * 2),
-      new THREE.MeshLambertMaterial({ map: createFeltTexture(THREE, maxAniso), color: 0xbcbcbc })
+      feltMat
     );
     feltMesh.rotation.x = -Math.PI / 2;
     feltMesh.position.y = 0;
@@ -793,26 +880,46 @@
 
     const shadowPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(FELT_HALF_X * 2, FELT_HALF_Z * 2),
-      new THREE.ShadowMaterial({ color: 0x041d17, opacity: 0.22 })
+      new THREE.ShadowMaterial({ color: 0x041a13, opacity: 0.28 })
     );
     shadowPlane.rotation.x = -Math.PI / 2;
-    shadowPlane.position.y = 0.004;
+    shadowPlane.position.y = 0.003;
     shadowPlane.receiveShadow = true;
     scene.add(shadowPlane);
 
-    // ---- 100% Matte Mahogany Wood Rails + Wide Side Aprons ----
-    const woodMat = new THREE.MeshLambertMaterial({ map: createWoodTexture(THREE, maxAniso), color: 0xbcbcbc });
-    const outerDeckMat = new THREE.MeshLambertMaterial({ color: 0x2b1207 });
-    const railHGeo = new THREE.RoundedBoxGeometry((FELT_HALF_X + 2.0) * 2, 0.58, 2.0, 3, 0.08);
-    for (const z of [-(FELT_HALF_Z + 1.0), FELT_HALF_Z + 1.0]) {
-      const m = new THREE.Mesh(railHGeo, woodMat);
-      m.position.set(0, 0.29, z);
+    // ---- Warm Satin-Mahogany Wood Rails (Directional Grain + Inner Bevel Sheen + Sunken Shadow Trim) ----
+    const woodTexH = createWoodTexture(THREE, maxAniso, false);
+    const woodTexV = createWoodTexture(THREE, maxAniso, true);
+    const woodMatH = new THREE.MeshStandardMaterial({
+      map: woodTexH,
+      color: 0xffffff,
+      roughness: 0.78,
+      metalness: 0.01,
+      envMapIntensity: 0.18,
+    });
+    const woodMatV = new THREE.MeshStandardMaterial({
+      map: woodTexV,
+      color: 0xffffff,
+      roughness: 0.78,
+      metalness: 0.01,
+      envMapIntensity: 0.18,
+    });
+    const outerDeckMat = new THREE.MeshStandardMaterial({
+      color: 0x1a0b05,
+      roughness: 0.86,
+      metalness: 0.01,
+      envMapIntensity: 0.10,
+    });
+    const railHGeo = new THREE.RoundedBoxGeometry((FELT_HALF_X + 2.0) * 2, 0.60, 2.05, 4, 0.13);
+    for (const z of [-(FELT_HALF_Z + 1.02), FELT_HALF_Z + 1.02]) {
+      const m = new THREE.Mesh(railHGeo, woodMatH);
+      m.position.set(0, 0.30, z);
       scene.add(m);
     }
-    const railVGeo = new THREE.RoundedBoxGeometry(2.0, 0.58, FELT_HALF_Z * 2 + 0.4, 3, 0.08);
-    for (const x of [-(FELT_HALF_X + 1.0), FELT_HALF_X + 1.0]) {
-      const m = new THREE.Mesh(railVGeo, woodMat);
-      m.position.set(x, 0.29, 0);
+    const railVGeo = new THREE.RoundedBoxGeometry(2.05, 0.60, FELT_HALF_Z * 2 + 0.45, 4, 0.13);
+    for (const x of [-(FELT_HALF_X + 1.02), FELT_HALF_X + 1.02]) {
+      const m = new THREE.Mesh(railVGeo, woodMatV);
+      m.position.set(x, 0.30, 0);
       scene.add(m);
     }
     const apronVGeo = new THREE.BoxGeometry(12.0, 0.42, 34.0);
@@ -821,93 +928,215 @@
       a.position.set(x, 0.21, 0);
       scene.add(a);
     }
-    const goldMat = new THREE.MeshLambertMaterial({ color: 0x987432 });
-    const lipHGeo = new THREE.BoxGeometry(FELT_HALF_X * 2 + 0.2, 0.06, 0.1);
-    const lipVGeo = new THREE.BoxGeometry(0.1, 0.06, FELT_HALF_Z * 2 + 0.2);
+    // Understated dark recessed inner bevel molding separating mahogany frame from sunken felt
+    const railTrimMat = new THREE.MeshStandardMaterial({
+      color: 0x251309,
+      roughness: 0.78,
+      metalness: 0.08,
+      envMapIntensity: 0.15,
+    });
+    const lipHGeo = new THREE.BoxGeometry(FELT_HALF_X * 2 + 0.16, 0.08, 0.11);
+    const lipVGeo = new THREE.BoxGeometry(0.11, 0.08, FELT_HALF_Z * 2 + 0.16);
     for (const z of [-FELT_HALF_Z, FELT_HALF_Z]) {
-      const l = new THREE.Mesh(lipHGeo, goldMat); l.position.set(0, 0.03, z); scene.add(l);
+      const l = new THREE.Mesh(lipHGeo, railTrimMat); l.position.set(0, 0.04, z); scene.add(l);
     }
     for (const x of [-FELT_HALF_X, FELT_HALF_X]) {
-      const l = new THREE.Mesh(lipVGeo, goldMat); l.position.set(x, 0.03, 0); scene.add(l);
+      const l = new THREE.Mesh(lipVGeo, railTrimMat); l.position.set(x, 0.04, 0); scene.add(l);
     }
 
-    // ---- Center Wind Compass Dial at (0, 0.05, 0), size 5.4 x 5.4 (clears 3-row discards from tile walls) ----
-    const compassBase = new THREE.Mesh(
-      new THREE.RoundedBoxGeometry(5.4, 0.14, 5.4, 3, 0.08),
-      new THREE.MeshLambertMaterial({ color: 0x161d24 })
-    );
-    compassBase.position.set(0, 0.05, 0);
+    // ---- Recessed 3D Chamfered Brushed-Metal Center Compass at (0, 0, 0), footprint 5.4 x 5.4 ----
+    const compassInsetAoTex = createCompassInsetAoTexture(THREE);
+    const compassInsetAoMat = new THREE.MeshBasicMaterial({
+      map: compassInsetAoTex,
+      transparent: true,
+      opacity: 0.90,
+      depthWrite: false,
+    });
+    const compassInsetAoGeo = new THREE.PlaneGeometry(6.16, 6.16);
+    const compassInsetAo = new THREE.Mesh(compassInsetAoGeo, compassInsetAoMat);
+    compassInsetAo.rotation.x = -Math.PI / 2;
+    compassInsetAo.position.set(0, 0.005, 0);
+    scene.add(compassInsetAo);
+
+    const compassBaseGeo = new THREE.RoundedBoxGeometry(5.40, 0.16, 5.40, 4, 0.22);
+    const compassBaseMat = new THREE.MeshStandardMaterial({
+      color: 0x454b54,
+      roughness: 0.44,
+      metalness: 0.34,
+      envMapIntensity: 0.60,
+    });
+    const compassBase = new THREE.Mesh(compassBaseGeo, compassBaseMat);
+    compassBase.position.set(0, 0.045, 0);
     compassBase.castShadow = true;
     scene.add(compassBase);
 
-    const compassFaceMat = new THREE.MeshLambertMaterial({ color: 0xc4c4c4 });
-    const compassFace = new THREE.Mesh(new THREE.PlaneGeometry(5.20, 5.20), compassFaceMat);
+    const compassFaceMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.46,
+      metalness: 0.28,
+      envMapIntensity: 0.48,
+    });
+    const compassFaceGeo = new THREE.PlaneGeometry(5.16, 5.16);
+    const compassFace = new THREE.Mesh(compassFaceGeo, compassFaceMat);
     compassFace.rotation.x = -Math.PI / 2;
-    compassFace.position.set(0, 0.125, 0);
+    compassFace.position.set(0, 0.128, 0);
     scene.add(compassFace);
 
-    // ---- Unified Single Physical Mahjong Tile Mold (W=1.0, H=1.38, D=0.72) ----
-    // Smooth 4-segment rounded bevels + flush inner face plane (0.86 x 0.90) eliminate artificial dark edge borders.
-    const ivoryGeo = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_IVORY + 0.025, 4, 0.068);
-    const backGeo  = new THREE.RoundedBoxGeometry(TILE_W, TILE_H, D_BACK + 0.025, 4, 0.068);
-    const faceGeo  = new THREE.PlaneGeometry(TILE_W * 0.86, TILE_H * 0.90);
-    const backFaceGeo = new THREE.PlaneGeometry(TILE_W * 0.95, TILE_H * 0.96);
-    const wallTierSeamGeo = new THREE.BoxGeometry(TILE_W * 0.94, 0.026, TILE_H * 0.94);
+    // ---- Unified Anisotropic Pillowed Mahjong Tile Mold (1 : 1.34 : 0.70, R_xy=0.105, R_z=0.078) ----
+    const tileGeo = createMahjongTileGeometry(THREE);
+    const wallTierAoGeo = new THREE.PlaneGeometry(TILE_W * 0.94, TILE_H * 0.94);
+    const noopRaycast = () => {};
 
-    const ivoryMat = new THREE.MeshStandardMaterial({
-      color: 0xfcfbf8,
-      roughness: 0.46,
-      metalness: 0.0,
+    const wallTierAoTex = createWallTierAoTexture(THREE);
+    const wallTierAoMat = new THREE.MeshBasicMaterial({
+      map: wallTierAoTex,
+      transparent: true,
+      opacity: 0.30,
+      depthWrite: false,
     });
-    const cyanIvoryMat = new THREE.MeshStandardMaterial({
-      color: 0xcbefff,
-      roughness: 0.44,
+
+    function patchBodyMaterial(mat, optsPatch) {
+      const ivoryCol = new THREE.Color(optsPatch.ivoryHex);
+      const jadeCol  = new THREE.Color(optsPatch.jadeHex);
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uIvoryCol = { value: ivoryCol };
+        shader.uniforms.uJadeCol  = { value: jadeCol };
+        shader.uniforms.uZSplit   = { value: Z_SPLIT };
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>
+            varying vec3 vTilePos;
+            varying vec3 vTileNorm;
+          `)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vTilePos = position;
+            vTileNorm = normalize(objectNormal);
+          `);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>
+            uniform vec3 uIvoryCol;
+            uniform vec3 uJadeCol;
+            uniform float uZSplit;
+            varying vec3 vTilePos;
+            varying vec3 vTileNorm;
+          `)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+            // Smooth local-Z 70% warm ivory-beige / 30% jade-stone resin split across pillowed corners
+            float jadeMask = smoothstep(uZSplit + 0.006, uZSplit - 0.006, vTilePos.z);
+            vec3 tileCol = mix(uIvoryCol, uJadeCol, jadeMask);
+            // Soft natural micro-seam right at the ivory/jade junction
+            float groove = exp(-pow((vTilePos.z - uZSplit) / 0.009, 2.0));
+            tileCol *= (1.0 - groove * 0.11);
+            // Soft pillowed bevel contact AO delineating individual standing & stacked tiles without harsh black lines
+            float ex = smoothstep(0.452, 0.500, abs(vTilePos.x));
+            float ey = smoothstep(0.622, 0.670, abs(vTilePos.y));
+            float perim = max(ex, ey);
+            float sideW = smoothstep(0.24, 0.88, max(abs(vTileNorm.x), abs(vTileNorm.y)));
+            float backRim = smoothstep(0.38, 0.90, max(0.0, -vTileNorm.z)) * perim;
+            float contactShade = clamp(perim * sideW * 0.14 + backRim * 0.18, 0.0, 0.22);
+            tileCol *= (1.0 - contactShade);
+            diffuseColor.rgb *= tileCol;
+          `);
+      };
+      mat.customProgramCacheKey = () => `mj27_body_${optsPatch.key}`;
+      return mat;
+    }
+
+    function patchFrontMaterial(mat, key) {
+      mat.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', `#include <common>
+            varying vec3 vTilePos;
+            varying vec3 vTileNorm;
+          `)
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vTilePos = position;
+            vTileNorm = normalize(objectNormal);
+          `);
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', `#include <common>
+            varying vec3 vTilePos;
+            varying vec3 vTileNorm;
+          `)
+          .replace('#include <map_fragment>', `#include <map_fragment>
+            // Sculpted pillowed V-groove AO where adjacent tiles kiss (restores 3D thickness without hard lines)
+            float ex = smoothstep(0.455, 0.500, abs(vTilePos.x));
+            float ey = smoothstep(0.625, 0.670, abs(vTilePos.y));
+            float rim = max(ex, ey);
+            float bevelTurn = smoothstep(0.14, 0.68, 1.0 - max(0.0, vTileNorm.z));
+            diffuseColor.rgb *= (1.0 - rim * bevelTurn * 0.15);
+          `);
+      };
+      mat.customProgramCacheKey = () => `mj27_front_${key}`;
+      return mat;
+    }
+
+    const bodyMat = patchBodyMaterial(new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.58,
       metalness: 0.0,
+      envMapIntensity: 0.28,
+    }), { key: 'norm', ivoryHex: '#DFD5C1', jadeHex: '#337F4E' });
+
+    const cyanBodyMat = patchBodyMaterial(new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.54,
+      metalness: 0.0,
+      envMapIntensity: 0.30,
       emissive: new THREE.Color(0x38bdf8),
-      emissiveIntensity: 0.28,
-    });
-    const backMat = new THREE.MeshStandardMaterial({
-      color: 0x157238,
-      roughness: 0.44,
+      emissiveIntensity: 0.16,
+    }), { key: 'cyan', ivoryHex: '#CBEFFF', jadeHex: '#339068' });
+
+    const peekBackFaceTex = createPeekCueTexture(THREE, maxAniso);
+    const peekBackFaceMat = new THREE.MeshStandardMaterial({
+      map: peekBackFaceTex,
+      roughness: 0.60,
       metalness: 0.0,
+      envMapIntensity: 0.28,
     });
-    const backFaceMat = new THREE.MeshStandardMaterial({
-      map: createTileBackTexture(THREE, maxAniso),
-      roughness: 0.40,
-      metalness: 0.0,
-    });
-    const wallTierSeamMat = new THREE.MeshBasicMaterial({
-      color: 0x062415,
-    });
-    const peekBackFaceMat = new THREE.MeshLambertMaterial({
-      map: createPeekCueTexture(THREE, maxAniso),
-    });
+
     const faceMatCache = new Map();
     const cyanFaceMatCache = new Map();
 
+    let readyRenderRaf = 0;
+    function onTileTextureReady() {
+      if (!isActive && !readyRenderRaf) {
+        readyRenderRaf = requestAnimationFrame(() => {
+          readyRenderRaf = 0;
+          try { renderer.render(scene, camera); } catch (_) {}
+        });
+      }
+    }
+
     function getFaceMat(kind, cloneForHighlight = false) {
       if (!faceMatCache.has(kind)) {
-        const tex = createTileFaceTexture(THREE, kind, maxAniso, false);
-        faceMatCache.set(kind, new THREE.MeshStandardMaterial({
+        const tex = createTileFaceTexture(THREE, kind, maxAniso, false, onTileTextureReady);
+        faceMatCache.set(kind, patchFrontMaterial(new THREE.MeshStandardMaterial({
           map: tex,
-          roughness: 0.46,
+          roughness: 0.58,
           metalness: 0.0,
-        }));
+          envMapIntensity: 0.28,
+        }), 'norm'));
       }
       const base = faceMatCache.get(kind);
-      return cloneForHighlight ? base.clone() : base;
+      if (cloneForHighlight) {
+        const c = base.clone();
+        patchFrontMaterial(c, 'norm');
+        return c;
+      }
+      return base;
     }
 
     function getCyanFaceMat(kind) {
       if (!cyanFaceMatCache.has(kind)) {
-        const tex = createTileFaceTexture(THREE, kind, maxAniso, true);
-        cyanFaceMatCache.set(kind, new THREE.MeshStandardMaterial({
+        const tex = createTileFaceTexture(THREE, kind, maxAniso, true, onTileTextureReady);
+        cyanFaceMatCache.set(kind, patchFrontMaterial(new THREE.MeshStandardMaterial({
           map: tex,
-          roughness: 0.44,
+          roughness: 0.52,
           metalness: 0.0,
+          envMapIntensity: 0.40,
           emissive: new THREE.Color(0x38bdf8),
-          emissiveIntensity: 0.24,
-        }));
+          emissiveIntensity: 0.14,
+        }), 'cyan'));
       }
       return cyanFaceMatCache.get(kind);
     }
@@ -916,42 +1145,25 @@
       const grp = new THREE.Group();
       grp.rotation.order = 'YXZ';
 
-      const ivory = new THREE.Mesh(ivoryGeo, options.cloneBody ? ivoryMat.clone() : ivoryMat);
-      ivory.position.z = (TILE_D - D_IVORY) / 2;
-      ivory.castShadow = !options.noShadow;
-      ivory.receiveShadow = false;
-      grp.add(ivory);
-
-      const back = new THREE.Mesh(backGeo, options.cloneBody ? backMat.clone() : backMat);
-      back.position.z = -(TILE_D - D_BACK) / 2;
-      back.castShadow = !options.noShadow;
-      back.receiveShadow = false;
-      grp.add(back);
-
-      if (!options.isUnrevealed) {
-        const backFace = new THREE.Mesh(backFaceGeo, backFaceMat);
-        backFace.rotation.y = Math.PI;
-        backFace.position.z = -(TILE_D / 2 + 0.0135);
-        grp.add(backFace);
+      let bm = bodyMat;
+      if (options.cloneBody) {
+        bm = bodyMat.clone();
+        patchBodyMaterial(bm, { key: 'norm', ivoryHex: '#F0ECE2', jadeHex: '#358454' });
       }
+      const fm = (kind != null && kind >= 0) ? getFaceMat(kind, !!options.cloneBody) : bm;
+      const backSlot = options.isUnrevealed ? peekBackFaceMat.clone() : bm;
 
-      if (kind != null && kind >= 0) {
-        const face = new THREE.Mesh(faceGeo, getFaceMat(kind, !!options.cloneBody));
-        face.position.z = TILE_D / 2 + 0.014;
-        grp.add(face);
-        grp.userData.faceMesh = face;
-        grp.userData.baseFaceMat = face.material;
-      }
-      if (options.isUnrevealed) {
-        const backCue = new THREE.Mesh(faceGeo, peekBackFaceMat.clone());
-        backCue.rotation.y = Math.PI;
-        backCue.position.z = -(TILE_D / 2 + 0.016);
-        grp.add(backCue);
-        grp.userData.backCueMesh = backCue;
-      }
-      grp.userData.ivoryMesh = ivory;
-      grp.userData.baseIvoryMat = ivory.material;
-      grp.userData.backMesh = back;
+      const mats = [bm, bm, bm, bm, fm, backSlot];
+      const mesh = new THREE.Mesh(tileGeo, mats);
+      mesh.castShadow = !options.noShadow;
+      mesh.receiveShadow = !options.noShadow;
+      grp.add(mesh);
+
+      grp.userData.tileMesh = mesh;
+      grp.userData.baseMats = mats;
+      grp.userData.baseFaceMat = fm;
+      grp.userData.baseBodyMat = bm;
+      grp.userData.backSlotMat = backSlot;
       grp.userData.kind = kind;
       return grp;
     }
@@ -1021,7 +1233,7 @@
     let currentCanClaimLatest = false;
     let lastCompassSig = '';
     let handAnchorEffD = 20.6;
-    let handAnchorTilt = 0.28;
+    let handAnchorTilt = 0.35;
     let isActive = true;
 
     let gesture = null;
@@ -1085,6 +1297,13 @@
 
     let lookupHighlightEnabled = opts.lookupHighlightEnabled !== false;
     let lastLayoutMetrics = null;
+    let selfLayoutState = {
+      stableHandLeftX: -7.28,
+      meldCount: 0,
+      meldTileCount: 0,
+      flowerCount: 0,
+      sig: '',
+    };
 
     // Project a 3D world point (x, y, z) to stage percentage (0..100%) for exact 3D-locked HUD anchors
     function projectWorldToPct(x, y, z) {
@@ -1092,13 +1311,24 @@
       return {
         xPct: (v.x * 0.5 + 0.5) * 100,
         yPct: (-v.y * 0.5 + 0.5) * 100,
+        botPct: (v.y * 0.5 + 0.5) * 100,
+      };
+    }
+
+    function projectHandLocalToPct(lx, ly, lz) {
+      const v = new THREE.Vector3(lx, ly, lz).applyMatrix4(selfHandAnchor.matrixWorld).project(camera);
+      return {
+        xPct: (v.x * 0.5 + 0.5) * 100,
+        yPct: (-v.y * 0.5 + 0.5) * 100,
+        botPct: (v.y * 0.5 + 0.5) * 100,
       };
     }
 
     function emitLayoutMetrics() {
       const { w, h } = stageSizePx();
       if (w < 10 || h < 10) return null;
-      camera.updateMatrixWorld();
+      if (selfHandAnchor.position.z === 0) positionSelfHandAnchor();
+      camera.updateMatrixWorld(true);
       const p0 = new THREE.Vector3(0, 0, 0).project(camera);
       const p1 = new THREE.Vector3(1, 0, 0).project(camera);
       const tilePx = Math.abs(p1.x - p0.x) * 0.5 * w;
@@ -1111,17 +1341,66 @@
       // Seat 3 (Left) & Seat 1 (Right): symmetric outside side standing racks (x=±12.0) along rails
       const aLeft = projectWorldToPct(-17.8, 0.35, -4.4);
       const aRight = projectWorldToPct(17.8, 0.35, -4.4);
-      // Seat 0 (Self): open felt pocket above self flower row (z=9.60) & self melds (z=11.22) on the left
-      const aSelf = projectWorldToPct(-11.4, 0.35, 6.8);
 
+      // Seat 0 (Self): dynamically anchored tightly above the leftmost self-hand tile,
+      // matching reference layout when 0-1 flowers and gliding cleanly above flower row when 2-8 flowers!
       const clamp = (val, lo, hi) => Math.max(lo, Math.min(hi, val));
+      const pHandTopLeft = projectHandLocalToPct(selfLayoutState.stableHandLeftX, TILE_H / 2, 0);
+      const pWallLeft = projectWorldToPct(-7.21, 0, 8.69);
+
+      // Measure actual #seat-box-0 card size if available (or scale-matched fallback), plus corner badge margin ('莊'/'包')
+      const s0El = typeof document !== 'undefined' ? document.getElementById('seat-box-0') : null;
+      const cardWPx = (s0El && s0El.offsetWidth > 20) ? s0El.offsetWidth : (132 * scale);
+      const cardHPx = (s0El && s0El.offsetHeight > 16) ? s0El.offsetHeight : (44 * scale);
+      const badgePadPx = 6 * scale;
+      const cardWPct = (cardWPx / w) * 100;
+      const cardHPct = (cardHPx / h) * 100;
+      const badgeXPct = (badgePadPx / w) * 100;
+      const badgeYPct = (badgePadPx / h) * 100;
+
+      // Left-tool-dock safe right edge (left: 0, width clamp(32px, 44px*scale, 48px), top: 39%..~58%)
+      const dockWPx = Math.min(48, Math.max(32, 44 * scale));
+      const dockRightPct = (dockWPx / w) * 100;
+      const minLeftSafe = Math.max(dockRightPct + 1.2 + badgeXPct, 3.0);
+      const maxLeftClearWall = Math.max(minLeftSafe, pWallLeft.xPct - cardWPct - 1.1);
+
+      // Baseline: directly above self hand's leftmost tile (also strictly clears melds at bottom ~10.9%)
+      let selfBottomPct = pHandTopLeft.botPct + 1.6;
+      let selfLeftPct = clamp(pHandTopLeft.xPct - 0.5, minLeftSafe, maxLeftClearWall);
+
+      const flCount = selfLayoutState.flowerCount || 0;
+      if (flCount > 0) {
+        const flStepW = TILE_W * 1.002;
+        const flStartX = -11.4 - TILE_W / 2;
+        const flEndX = -11.4 + (flCount - 1) * flStepW + TILE_W / 2;
+        const pFlTopLeft = projectWorldToPct(flStartX, TILE_D, 9.60 - TILE_H / 2);
+        const pFlTopRight = projectWorldToPct(flEndX, TILE_D, 9.60 - TILE_H / 2);
+        const pFlBotRight = projectWorldToPct(flEndX, 0, 9.60 + TILE_H / 2);
+        const flowerTopBotPct = Math.max(pFlTopLeft.botPct, pFlTopRight.botPct);
+        const flowerRightPct = Math.max(pFlTopRight.xPct, pFlBotRight.xPct);
+
+        // If flowers end cleanly to the left of the card (e.g. 1 flower like reference), stay right beside flower & above hand!
+        const minLeftClearFlower = flowerRightPct + badgeXPct + 0.9;
+        if (minLeftClearFlower <= maxLeftClearWall) {
+          selfLeftPct = clamp(Math.max(selfLeftPct, minLeftClearFlower), minLeftSafe, maxLeftClearWall);
+        } else {
+          // 2..8 flowers extend across the lower-left pocket -> lift smoothly directly above the flower row top edge!
+          selfBottomPct = Math.max(selfBottomPct, flowerTopBotPct + 1.1 + badgeYPct * 0.30);
+          selfLeftPct = clamp(pHandTopLeft.xPct - 0.5, minLeftSafe, maxLeftClearWall);
+        }
+      }
+
+      // Guarantee #seat-box-0 top edge never reaches up into .left-tool-dock (top: 39%..~58% => bottom: ~42%+)
+      const maxSafeBottomPct = Math.max(22, 40 - cardHPct - badgeYPct);
+      selfBottomPct = clamp(selfBottomPct, 14.0, maxSafeBottomPct);
+
       const metrics = {
         scale,
         tilePx,
         width: w,
         height: h,
         anchors: {
-          0: { leftPct: clamp(aSelf.xPct, 6, 26),          bottomPct: clamp(100 - aSelf.yPct, 22, 34) },
+          0: { leftPct: selfLeftPct,                       bottomPct: selfBottomPct },
           1: { rightPct: clamp(100 - aRight.xPct, 1.2, 9.5), topPct: clamp(aRight.yPct, 18, 34) },
           2: { leftPct: clamp(aTopEdge.xPct, 64, 83),      topPct: clamp(aTopEdge.yPct, 1.6, 5.5) },
           3: { leftPct: clamp(aLeft.xPct, 1.2, 9.5),       topPct: clamp(aLeft.yPct, 18, 34) },
@@ -1149,25 +1428,28 @@
       for (let i = 0; i < publicTableTiles.length; i++) {
         const entry = publicTableTiles[i];
         const match = (k >= 0 && entry.kind === k);
-        if (entry.faceMesh) {
-          entry.faceMesh.material = match ? getCyanFaceMat(entry.kind) : entry.baseFaceMat;
-        }
-        if (entry.ivoryMesh) {
-          entry.ivoryMesh.material = match ? cyanIvoryMat : entry.baseIvoryMat;
+        if (entry.tileMesh) {
+          if (match) {
+            const cf = getCyanFaceMat(entry.kind);
+            entry.tileMesh.material = [cyanBodyMat, cyanBodyMat, cyanBodyMat, cyanBodyMat, cf, cyanBodyMat];
+          } else {
+            entry.tileMesh.material = entry.baseMats;
+          }
         }
       }
 
-      // Also highlight OTHER matching tiles inside self's own hand (selected tile itself keeps lifted golden selection!)
       for (let i = 0; i < handTileNodes.length; i++) {
         const node = handTileNodes[i];
         const td = node.userData.tileData;
         const isMatch = (k >= 0 && i !== ex && td && !td.isUnrevealed && td.kind === k);
         node.userData.isLookupMatch = isMatch;
-        if (node.userData.faceMesh && node.userData.baseFaceMat) {
-          node.userData.faceMesh.material = isMatch ? getCyanFaceMat(td.kind) : node.userData.baseFaceMat;
-        }
-        if (node.userData.ivoryMesh && node.userData.baseIvoryMat) {
-          node.userData.ivoryMesh.material = isMatch ? cyanIvoryMat : node.userData.baseIvoryMat;
+        if (node.userData.tileMesh && node.userData.baseMats) {
+          if (isMatch) {
+            const cf = getCyanFaceMat(td.kind);
+            node.userData.tileMesh.material = [cyanBodyMat, cyanBodyMat, cyanBodyMat, cyanBodyMat, cf, cyanBodyMat];
+          } else {
+            node.userData.tileMesh.material = node.userData.baseMats;
+          }
         }
       }
     }
@@ -1199,10 +1481,10 @@
       wallGroup.visible = data.showWalls !== false;
       const WALL_DIST = 8.00;
       const wallStacksPerSide = 14;
-      const wallStepW = 1.032; // Micro-gap 0.032: crisp single-tile separation while keeping 14-stack span (7.21) clear of 7.31 corners
-      const WALL_BOT_Y = TILE_D / 2 + 0.012;
-      const WALL_TOP_Y = TILE_D * 1.5 + 0.044;
-      const WALL_SEAM_Y = (WALL_BOT_Y + WALL_TOP_Y) / 2;
+      const wallStepW = TILE_W * 1.002; // Seamless tight packing matching REF6C05007.jpg
+      const WALL_BOT_Y = TILE_D / 2 + 0.002;
+      const WALL_TOP_Y = TILE_D * 1.5 + 0.004;
+      const WALL_SEAM_Y = TILE_D + 0.003;
       const wallSpanStart = -((wallStacksPerSide - 1) * wallStepW) / 2;
       const sideDefs = [
         { side: 0, rotY: 0,            posFn: (a) => [a, WALL_DIST] },
@@ -1225,10 +1507,13 @@
       };
 
       const addWallTierSeam = (wx, wz, rotY) => {
-        const seam = new THREE.Mesh(wallTierSeamGeo, wallTierSeamMat);
-        seam.rotation.y = rotY;
-        seam.position.set(wx, WALL_SEAM_Y, wz);
-        wallGroup.add(seam);
+        const ao = new THREE.Mesh(wallTierAoGeo, wallTierAoMat);
+        ao.rotation.order = 'YXZ';
+        ao.rotation.x = -Math.PI / 2;
+        ao.rotation.y = rotY;
+        ao.position.set(wx, WALL_SEAM_Y, wz);
+        ao.raycast = noopRaycast;
+        wallGroup.add(ao);
       };
 
       const hasLiveWall = data.wallMeta != null || (data.useLiveWallCount && data.wallLeft != null);
@@ -1381,12 +1666,13 @@
         compassFaceMat.needsUpdate = true;
       }
 
-      const stepW = TILE_W + 0.015;
+      const stepW = TILE_W * 1.002;
 
       // 2. Pinwheel Discard Rivers (9 tiles/row, up to 3 rows = 27 tiles; row 3 outer edge 7.06 clears wall inner edge 7.31 by 0.25)
-      const pinStepX = 1.006;
+      const pinStepX = TILE_W * 1.002;
       const pinStartCenterX = -6.28 + TILE_W / 2;
-      const pinRowZ = [2.86 + TILE_H / 2, 4.27 + TILE_H / 2, 5.68 + TILE_H / 2];
+      const pinRowStepZ = TILE_H * 1.002;
+      const pinRowZ = [2.86 + TILE_H / 2, 2.86 + TILE_H / 2 + pinRowStepZ, 2.86 + TILE_H / 2 + pinRowStepZ * 2];
       const seatRotY = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
 
       claimHighlightGroup.visible = false;
@@ -1417,10 +1703,8 @@
           // Register in public tiles for icy-cyan same-tile lookup highlight!
           publicTableTiles.push({
             kind,
-            faceMesh: t.userData.faceMesh,
-            baseFaceMat: t.userData.baseFaceMat,
-            ivoryMesh: t.userData.ivoryMesh,
-            baseIvoryMat: t.userData.baseIvoryMat,
+            tileMesh: t.userData.tileMesh,
+            baseMats: t.userData.baseMats,
           });
 
           // Contextual 3D Claimable Highlight (Ref Image 1 + Ref Image 2)
@@ -1449,15 +1733,13 @@
       const flowerLists = [0, 1, 2, 3].map(s => normalizeFlowersOnly(flowersRaw[s]));
       const meldTileCounts = meldGroups.map(gs => gs.reduce((a, g) => a + g.length, 0));
 
-      const meldGap = 0.22;
+      const meldGap = 0.20;
       const registerPublicMeldTile = (mt, item) => {
         if (!item.faceDown && item.kind != null && item.kind >= 0) {
           publicTableTiles.push({
             kind: item.kind,
-            faceMesh: mt.userData.faceMesh,
-            baseFaceMat: mt.userData.baseFaceMat,
-            ivoryMesh: mt.userData.ivoryMesh,
-            baseIvoryMat: mt.userData.baseIvoryMat,
+            tileMesh: mt.userData.tileMesh,
+            baseMats: mt.userData.baseMats,
           });
         }
       };
@@ -1534,7 +1816,7 @@
 
       // 5. Three Opponent Standing Concealed Hands (dynamically cleared past exposed melds by >= 0.75 units!)
       const MELD_HAND_GAP = 0.75;
-      const oppStepW = TILE_W + 0.044; // Clear physical micro-gap between standing opponent tiles
+      const oppStepW = TILE_W * 1.020; // Subtle tactile micro-gap so left/right standing tiles clearly separate
       const oppCounts = data.oppHandCounts || [0, 7, 7, 7];
       const oppHasDrawnArr = data.oppHasDrawn || [false, data.activeSeat === 1, data.activeSeat === 2, data.activeSeat === 3];
       const oppSpecs = [
@@ -1693,7 +1975,22 @@
       if (hoveredIdx >= handTileNodes.length) hoveredIdx = -1;
 
       positionSelfHandAnchor();
-      if (!lastLayoutMetrics) emitLayoutMetrics();
+
+      // Compute stable full-hand left edge for current meld tier so #seat-box-0 never jitters on 13<->14 tile draws
+      const stableTileCnt = Math.max(handItems.length, 14 - Math.min(4, meldGroups[0].length) * 3);
+      const stableTotalW = stableTileCnt * stepW + drawnGapW;
+      const stableHandLeftX = shiftX - stableTotalW / 2;
+      const nextLayoutSig = `${stableHandLeftX.toFixed(2)}|${meldGroups[0].length}|${meldTileCounts[0]}|${flowerLists[0].length}`;
+      if (!lastLayoutMetrics || nextLayoutSig !== selfLayoutState.sig) {
+        selfLayoutState = {
+          stableHandLeftX,
+          meldCount: meldGroups[0].length,
+          meldTileCount: meldTileCounts[0],
+          flowerCount: flowerLists[0].length,
+          sig: nextLayoutSig,
+        };
+        emitLayoutMetrics();
+      }
       // Re-apply active icy-cyan lookup highlight across freshly rebuilt table & hand meshes (strictly selection-only)
       currentHighlightedKind = -999;
       currentHighlightedExcludeIdx = -999;
@@ -2204,7 +2501,7 @@
 
       // 5. Persistent Self-Hand Animations: Full-Hand Slide / 3-Stage Single-Tile Arc Insertion / Hover / Select / Drag
       const isDraggingHand = gesture && gesture.mode === 'hand' && gesture.lifted;
-      const slotStep = TILE_W + 0.015;
+      const slotStep = TILE_W * 1.002;
 
       for (let i = 0; i < handTileNodes.length; i++) {
         const node = handTileNodes[i];
@@ -2313,13 +2610,13 @@
 
         // Do NOT overwrite emissive on hand tiles currently using shared cyan lookup highlight material!
         if (!node.userData.isLookupMatch) {
-          if (node.userData.ivoryMesh) {
-            node.userData.ivoryMesh.material.emissive.setHex(
+          if (node.userData.baseBodyMat) {
+            node.userData.baseBodyMat.emissive.setHex(
               isKeyPeek ? 0x452b04 : (isSelOrDrag ? 0x2c2206 : (isHover ? 0x161204 : 0x000000))
             );
           }
-          if (node.userData.faceMesh) {
-            node.userData.faceMesh.material.emissive.setHex(
+          if (node.userData.baseFaceMat) {
+            node.userData.baseFaceMat.emissive.setHex(
               isKeyPeek ? 0x302004 : (isSelOrDrag ? 0x1f1805 : (isHover ? 0x100c03 : 0x000000))
             );
           }
@@ -2389,6 +2686,26 @@
         isActive = false;
         if (rafId) cancelAnimationFrame(rafId);
         ro.disconnect();
+        for (const mat of faceMatCache.values()) {
+          if (mat.map) mat.map.dispose();
+          mat.dispose();
+        }
+        faceMatCache.clear();
+        for (const mat of cyanFaceMatCache.values()) {
+          if (mat.map) mat.map.dispose();
+          mat.dispose();
+        }
+        cyanFaceMatCache.clear();
+        if (studioEnvTex) studioEnvTex.dispose();
+        if (feltTex) feltTex.dispose();
+        if (woodTexH) woodTexH.dispose();
+        if (woodTexV) woodTexV.dispose();
+        if (compassInsetAoTex) compassInsetAoTex.dispose();
+        if (wallTierAoTex) wallTierAoTex.dispose();
+        if (peekBackFaceTex) peekBackFaceTex.dispose();
+        if (compassFaceMat.map) compassFaceMat.map.dispose();
+        [tileGeo, wallTierAoGeo, compassInsetAoGeo, compassBaseGeo, compassFaceGeo, railHGeo, railVGeo, apronVGeo, lipHGeo, lipVGeo].forEach(g => g.dispose());
+        [bodyMat, cyanBodyMat, wallTierAoMat, peekBackFaceMat, feltMat, woodMatH, woodMatV, outerDeckMat, railTrimMat, compassInsetAoMat, compassBaseMat, compassFaceMat].forEach(m => m.dispose());
         renderer.dispose();
       },
     };

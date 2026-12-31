@@ -2483,6 +2483,526 @@
     .fan-ex-grp { display: inline-flex; gap: 1.5px; }
     .ft-rules-ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #e2e8f0; line-height: 1.45; }
 
+    /* ========== #modal-rules: Warm Ivory Frosted Glass & Jade Two-Column Theme ========== */
+    #modal-rules.modal-bg {
+      background: rgba(15, 22, 18, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding:
+        max(10px, var(--sat))
+        calc(var(--safe-r) + 14px)
+        max(10px, var(--sab))
+        calc(var(--safe-l) + 14px);
+    }
+    #modal-rules .rules-card {
+      width: min(100%, 880px);
+      max-width: 880px;
+      height: min(92%, 560px);
+      max-height: 92%;
+      padding: 0;
+      gap: 0;
+      border-radius: 18px;
+      border: 1.2px solid rgba(204, 181, 134, 0.65);
+      background: rgba(252, 248, 240, 0.92);
+      backdrop-filter: blur(18px) saturate(1.15);
+      -webkit-backdrop-filter: blur(18px) saturate(1.15);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        0 20px 52px rgba(18, 16, 10, 0.34),
+        0 4px 14px rgba(18, 16, 10, 0.14);
+      color: #3d3022;
+      overflow: hidden;
+    }
+    #modal-rules .rules-hdr {
+      padding: 11px 16px 10px 18px;
+      border-bottom: 1px solid rgba(196, 173, 130, 0.48);
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.68) 0%, rgba(250, 244, 232, 0.28) 100%);
+      gap: 10px;
+    }
+    #modal-rules .rules-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    #modal-rules .rules-title-ico {
+      width: 20px;
+      height: 20px;
+      color: #7d5f34;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #modal-rules .rules-title-ico svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #modal-rules .rules-title {
+      margin: 0;
+      font-size: clamp(14px, 2.2vw, 17px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #5b401f;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #modal-rules .rules-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(186, 164, 128, 0.72);
+      background: rgba(255, 253, 248, 0.78);
+      color: #6b563c;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+    #modal-rules .rules-close-btn svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+    #modal-rules .rules-close-btn:hover {
+      background: #ffffff;
+      border-color: #b4935c;
+      color: #3d2a16;
+    }
+    #modal-rules .rules-close-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Two-column landscape layout */
+    #modal-rules .rules-layout {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      overflow: hidden;
+    }
+    #modal-rules .rules-sidebar {
+      flex: 0 0 clamp(142px, 24.8%, 212px);
+      padding: 12px 10px;
+      border-right: 1px solid rgba(196, 173, 130, 0.42);
+      background: linear-gradient(180deg, rgba(247, 241, 229, 0.56) 0%, rgba(242, 235, 220, 0.64) 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    #modal-rules .ft-tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+    #modal-rules .ft-tab {
+      flex: none;
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(206, 190, 162, 0.65);
+      background: rgba(255, 253, 248, 0.90);
+      box-shadow: 0 2px 6px rgba(64, 48, 26, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      color: #4a3826;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.32;
+      white-space: normal;
+      word-break: keep-all;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    }
+    #modal-rules .ft-tab:hover:not(.active) {
+      background: #ffffff;
+      border-color: rgba(188, 162, 114, 0.85);
+    }
+    #modal-rules .ft-tab:active {
+      transform: scale(0.98);
+    }
+    #modal-rules .ft-tab.active {
+      background: linear-gradient(180deg, #2d8f62 0%, #1e724b 100%);
+      border-color: #d6b468;
+      box-shadow: inset 0 1px 0 rgba(255, 248, 220, 0.38), 0 4px 12px rgba(24, 96, 62, 0.26);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(10, 44, 28, 0.34);
+    }
+
+    /* Right 3-tier Flexbox content column */
+    #modal-rules .rules-main {
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: rgba(253, 250, 243, 0.44);
+    }
+    #modal-rules .rules-main-hdr {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px 7px 14px;
+    }
+    #modal-rules .rules-pane-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #3d2e1e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: 0.01em;
+    }
+    #modal-rules .rules-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    #modal-rules .rules-filter-pill {
+      border: 1px solid rgba(198, 181, 150, 0.75);
+      border-radius: 999px;
+      background: rgba(255, 253, 248, 0.88);
+      color: #5b4936;
+      padding: 3.5px 9.5px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.25;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    #modal-rules .rules-filter-pill:hover:not(.active) {
+      background: #ffffff;
+      border-color: rgba(176, 152, 110, 0.9);
+      color: #3a2a19;
+    }
+    #modal-rules .rules-filter-pill.active {
+      background: linear-gradient(180deg, #2d8f62 0%, #1e724b 100%);
+      border-color: #1c6b46;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(26, 102, 66, 0.24);
+    }
+
+    /* Independent scrollable content pane with refined slim translucent scrollbar */
+    #modal-rules .rules-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 2px 12px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(130, 115, 94, 0.30) transparent;
+    }
+    #modal-rules .rules-scroll::-webkit-scrollbar { width: 5px; }
+    #modal-rules .rules-scroll::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    #modal-rules .rules-scroll::-webkit-scrollbar-track { background: transparent; }
+    #modal-rules .rules-scroll::-webkit-scrollbar-thumb {
+      background: rgba(130, 115, 94, 0.28);
+      border-radius: 999px;
+    }
+    #modal-rules .rules-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(130, 115, 94, 0.46);
+    }
+
+    /* Bottom fixed config hint bar */
+    #modal-rules .rules-footer {
+      flex-shrink: 0;
+      border-top: 1px solid rgba(196, 173, 130, 0.42);
+      background: linear-gradient(180deg, rgba(249, 244, 234, 0.88) 0%, rgba(244, 237, 224, 0.96) 100%);
+      padding: 7px 14px;
+    }
+    #modal-rules .ft-summary-bar {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      text-align: left;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #63513e;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #modal-rules .ft-summary-bar::before {
+      content: '💡';
+      font-size: 11.5px;
+      line-height: 1;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    #modal-rules .ft-summary-bar b {
+      color: #1c6d47;
+      font-weight: 800;
+    }
+
+    /* Tab 1: Fan Examples (single-column full-width cards, responsive 12-14+ tiles) */
+    #modal-rules .ft-pane { gap: 8px; }
+    #modal-rules .ft-list { display: flex; flex-direction: column; gap: 10px; }
+    #modal-rules .ft-sec {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #modal-rules .ft-sec-dim { opacity: 1; }
+    #modal-rules .ft-sec-limit { background: transparent; border: none; }
+    #modal-rules .ft-sec-hdr {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #5b4834;
+      padding: 2px 2px 0;
+    }
+    #modal-rules .ft-badge {
+      padding: 1.5px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: #268257;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    #modal-rules .ft-badge.max {
+      background: linear-gradient(180deg, #d89a29 0%, #b17412 100%);
+      color: #ffffff;
+    }
+    #modal-rules .ft-badge.dim {
+      background: #8e857a;
+      color: #ffffff;
+    }
+    #modal-rules .ft-status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      background: #ece5d8;
+      color: #74685b;
+      border: 1px solid rgba(176, 162, 140, 0.42);
+      margin-left: 2px;
+    }
+    #modal-rules .ft-status-pill.is-max {
+      background: #fbeec9;
+      color: #945c0c;
+      border-color: rgba(212, 168, 74, 0.52);
+    }
+    #modal-rules .ft-item {
+      container-type: inline-size;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(206, 190, 164, 0.60);
+      border-radius: 12px;
+      padding: 8.5px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 4.5px;
+      box-shadow: 0 2px 7px rgba(68, 52, 28, 0.05);
+    }
+    #modal-rules .ft-sec-dim .ft-item {
+      background: rgba(253, 250, 244, 0.78);
+      border-color: rgba(198, 188, 172, 0.52);
+    }
+    #modal-rules .ft-sec-limit .ft-item {
+      border-color: rgba(216, 176, 92, 0.72);
+      background: linear-gradient(180deg, rgba(255, 253, 247, 0.96) 0%, rgba(254, 248, 232, 0.88) 100%);
+    }
+    #modal-rules .ft-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #2b2117;
+    }
+    #modal-rules .ft-item-top b {
+      font-weight: 900;
+      letter-spacing: 0.01em;
+    }
+    #modal-rules .ft-pts {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #e4f3ea;
+      color: #1b6945;
+      border: 1px solid rgba(64, 152, 108, 0.28);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    #modal-rules .ft-sec-dim .ft-pts {
+      background: #ece7de;
+      color: #6e6459;
+      border-color: rgba(154, 144, 130, 0.36);
+    }
+    #modal-rules .ft-sec-limit .ft-pts,
+    #modal-rules .ft-sec-cap .ft-pts {
+      background: #fdf0cf;
+      color: #965b0b;
+      border-color: rgba(212, 162, 62, 0.48);
+    }
+    #modal-rules .ft-item-note {
+      font-size: 11.5px;
+      color: #5c4e3e;
+      line-height: 1.48;
+    }
+    #modal-rules .fan-ex-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      gap: clamp(4px, 1cqi, 7px);
+      padding-top: 3px;
+    }
+    #modal-rules .fan-ex-grp {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      gap: 1.5px;
+      flex-shrink: 0;
+    }
+    #modal-rules .tile.ft {
+      --ft-tw: clamp(21px, calc(var(--sw) * 0.036), 32px);
+      width: var(--ft-tw);
+      height: calc(var(--ft-tw) * 1.36);
+      border-radius: 4.5px;
+      border: 1px solid #d4cfc4;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 2px 0 #3a8564,
+        0 3px 5px rgba(45, 36, 22, 0.18);
+    }
+    @supports (width: 1cqi) {
+      #modal-rules .tile.ft {
+        --ft-tw: clamp(20px, calc((100cqi - 36px) / 14.3), 34px);
+      }
+      #modal-rules .fan-ex-row.is-wide-hand .tile.ft {
+        --ft-tw: clamp(18.5px, calc((100cqi - 44px) / 18.4), 29px);
+      }
+    }
+
+    /* Tab 2 & 3: Score Table & Core Rules (warm ivory light theme) */
+    #modal-rules .ft-block {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(206, 190, 164, 0.60);
+      border-radius: 12px;
+      padding: 10px 12px;
+      gap: 8px;
+      box-shadow: 0 2px 7px rgba(68, 52, 28, 0.05);
+    }
+    #modal-rules .ft-block-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #4d371e;
+      padding-bottom: 5px;
+      border-bottom: 1px solid rgba(198, 178, 142, 0.36);
+    }
+    #modal-rules table.tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    #modal-rules table.tbl th,
+    #modal-rules table.tbl td {
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(212, 198, 174, 0.45);
+    }
+    #modal-rules table.tbl th {
+      background: rgba(239, 231, 215, 0.72);
+      color: #4a3723;
+      font-weight: 800;
+      border-bottom: 1px solid rgba(196, 173, 130, 0.55);
+    }
+    #modal-rules table.tbl td {
+      color: #362a1d;
+    }
+    #modal-rules table.tbl tbody tr:nth-child(even) td {
+      background: rgba(248, 243, 233, 0.52);
+    }
+    #modal-rules table.tbl tbody tr:last-child td {
+      border-bottom: none;
+    }
+    #modal-rules .ft-tag {
+      font-size: 10.5px;
+      color: #1f744c;
+      font-weight: 700;
+    }
+    #modal-rules .ft-row-max td {
+      color: #8f5307;
+      font-weight: 900;
+      background: rgba(248, 226, 168, 0.46) !important;
+    }
+    #modal-rules .ft-row-max .ft-tag {
+      color: #9c5b08;
+    }
+    #modal-rules .ft-row-dim td {
+      opacity: 1;
+      color: #8c8175;
+    }
+    #modal-rules .ft-row-dim .ft-tag {
+      color: #94897c;
+    }
+    #modal-rules .ft-rules-ul {
+      padding-left: 18px;
+      gap: 8px;
+      font-size: 12px;
+      color: #46392c;
+      line-height: 1.6;
+    }
+    #modal-rules .ft-rules-ul li::marker {
+      color: #257d54;
+    }
+    #modal-rules .ft-rules-ul b {
+      color: #2a2015;
+    }
+
+    /* Compact adjustments for short landscape phone viewports */
+    @media (max-height: 430px) {
+      #modal-rules .rules-card { height: 95%; max-height: 95%; border-radius: 15px; }
+      #modal-rules .rules-hdr { padding: 8px 13px 7px 15px; }
+      #modal-rules .rules-close-btn { width: 27px; height: 27px; }
+      #modal-rules .rules-sidebar { flex-basis: clamp(132px, 24.5%, 188px); padding: 9px 8px; }
+      #modal-rules .ft-tabs { gap: 6px; }
+      #modal-rules .ft-tab { padding: 8px 9px; font-size: 11.5px; border-radius: 9px; }
+      #modal-rules .rules-main-hdr { padding: 7px 12px 5px 12px; }
+      #modal-rules .rules-pane-title { font-size: 12.5px; }
+      #modal-rules .rules-filter-pill { padding: 3px 8px; font-size: 10.5px; }
+      #modal-rules .rules-scroll { padding: 2px 10px 10px 12px; }
+      #modal-rules .ft-item { padding: 7px 9.5px; border-radius: 10px; }
+      #modal-rules .ft-item-top { font-size: 12.5px; }
+      #modal-rules .ft-item-note { font-size: 11px; }
+      #modal-rules .rules-footer { padding: 5.5px 12px; }
+      #modal-rules .ft-summary-bar { font-size: 10.5px; }
+    }
+    @media (max-width: 740px) {
+      #modal-rules .rules-sidebar { flex-basis: clamp(146px, 25.5%, 176px); padding: 9px 7px; }
+      #modal-rules .ft-tab { padding: 8px 7.5px; font-size: 10.5px; letter-spacing: -0.015em; white-space: nowrap; }
+    }
+
     /* Toast Notification */
     #toast-bar {
       position: absolute; top: max(10px, calc(var(--sat) + 6px)); left: calc(var(--safe-l) + var(--sw) / 2); transform: translateX(-50%); z-index: 120;
@@ -2990,13 +3510,35 @@
 </div>
 
 <!-- ==================== MODAL: 0-TO-13 FAN TABLE ==================== -->
-<div id="modal-rules" class="modal-bg hidden">
-  <div class="modal-card">
-    <div class="modal-hdr">
-      <h3 style="margin:0;font-size:14px;font-weight:900;color:#fcd34d;">📖 港式麻雀番數表（0 番 → 最大番）</h3>
-      <button type="button" id="btn-close-rules" class="btn xs">關閉</button>
+<div id="modal-rules" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+  <div class="modal-card rules-card">
+    <div class="modal-hdr rules-hdr">
+      <div class="rules-title-wrap">
+        <span class="rules-title-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H11v17H4.5A2.5 2.5 0 0 0 2 22V5.5z"/>
+            <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H13v17h6.5a2.5 2.5 0 0 1 2.5 2V5.5z"/>
+          </svg>
+        </span>
+        <h3 id="rules-modal-title" class="rules-title">港式麻雀番數表（0 番 → 最大番）</h3>
+      </div>
+      <button type="button" id="btn-close-rules" class="rules-close-btn" aria-label="關閉">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
     </div>
-    <div id="rules-content" class="modal-scroll"></div>
+    <div class="rules-layout">
+      <aside id="rules-sidebar" class="rules-sidebar" aria-label="番數表分頁"></aside>
+      <div class="rules-main">
+        <div class="rules-main-hdr">
+          <div id="rules-pane-title" class="rules-pane-title"></div>
+          <div id="rules-filter-bar" class="rules-filter-bar" role="group" aria-label="番數快速篩選"></div>
+        </div>
+        <div id="rules-content" class="rules-scroll"></div>
+        <div id="rules-footer" class="rules-footer"></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -5412,16 +5954,130 @@ function renderGroupHub() {
 }
 
 function openRulesModal() {
+  const sidebar = document.getElementById('rules-sidebar');
   const container = document.getElementById('rules-content');
-  container.innerHTML = window.HKFanTable.renderFanReferenceHTML(state.config.minFan, state.config.maxFan, tileDiv);
-  container.querySelectorAll('.ft-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.ftTab;
-      container.querySelectorAll('.ft-tab').forEach(b => b.classList.toggle('active', b === btn));
-      container.querySelectorAll('.ft-pane').forEach(p => p.classList.toggle('hidden', p.dataset.ftPane !== target));
-      container.scrollTop = 0;
+  const footer = document.getElementById('rules-footer');
+  const paneTitleEl = document.getElementById('rules-pane-title');
+  const filterBar = document.getElementById('rules-filter-bar');
+
+  const cap = Math.max(8, Math.min(13, state.config.maxFan || 13));
+  const tmp = document.createElement('div');
+  tmp.innerHTML = window.HKFanTable.renderFanReferenceHTML(state.config.minFan, state.config.maxFan, tileDiv);
+
+  const summaryBar = tmp.querySelector('.ft-summary-bar');
+  const tabsEl = tmp.querySelector('.ft-tabs');
+  const panes = Array.from(tmp.querySelectorAll('.ft-pane'));
+
+  sidebar.innerHTML = '';
+  if (tabsEl) sidebar.appendChild(tabsEl);
+
+  footer.innerHTML = '';
+  if (summaryBar) footer.appendChild(summaryBar);
+
+  container.innerHTML = '';
+  panes.forEach(p => container.appendChild(p));
+
+  // Annotate fan sections & wide hands for pure-frontend filtering and pill styling without altering text
+  const examplesPane = container.querySelector('.ft-pane[data-ft-pane="examples"]');
+  if (examplesPane) {
+    examplesPane.querySelectorAll('.ft-sec').forEach(sec => {
+      const isLimit = sec.classList.contains('ft-sec-limit');
+      const badgeEl = sec.querySelector('.ft-badge');
+      const parsedFan = badgeEl ? parseInt(badgeEl.textContent, 10) : NaN;
+      sec.dataset.ftLimit = isLimit ? '1' : '0';
+      sec.dataset.ftFan = isLimit ? String(cap) : (Number.isFinite(parsedFan) ? String(parsedFan) : '');
+      if (!isLimit && parsedFan === cap) {
+        sec.classList.add('ft-sec-cap');
+      }
+
+      const hdrLabel = sec.querySelector('.ft-sec-hdr > span:last-child');
+      if (hdrLabel && hdrLabel !== badgeEl) {
+        const raw = hdrLabel.textContent || '';
+        const match = raw.match(/(（低於當前起糊）|（達當前最大番）)/);
+        if (match) {
+          const statusText = match[1];
+          const baseText = raw.replace(statusText, '').trim();
+          hdrLabel.textContent = '';
+          hdrLabel.appendChild(document.createTextNode(baseText));
+          const pill = document.createElement('span');
+          pill.className = 'ft-status-pill' + (statusText.includes('最大番') ? ' is-max' : '');
+          pill.textContent = statusText;
+          hdrLabel.appendChild(pill);
+        }
+      }
     });
+
+    examplesPane.querySelectorAll('.fan-ex-row').forEach(row => {
+      if (row.querySelectorAll('.tile.ft').length > 14) {
+        row.classList.add('is-wide-hand');
+      }
+    });
+  }
+
+  // Pure-frontend fan range quick filter capsules for the examples tab
+  const filterDefs = [
+    { id: 'all', label: '全部', match: () => true },
+    { id: '0-2', label: '0–2 番', match: (fan, isLimit) => !isLimit && fan >= 0 && fan <= 2 },
+    { id: '3-6', label: '3–6 番', match: (fan, isLimit) => !isLimit && fan >= 3 && fan <= 6 },
+    { id: '7-cap', label: `7–${cap} 番`, match: (fan, isLimit) => isLimit || fan >= 7 },
+  ];
+
+  let activeFilter = 'all';
+  const applyFanFilter = (filterId) => {
+    activeFilter = filterId;
+    const def = filterDefs.find(d => d.id === filterId) || filterDefs[0];
+    filterBar.querySelectorAll('.rules-filter-pill').forEach(btn => {
+      const isAct = btn.dataset.fanFilter === def.id;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+    });
+    if (examplesPane) {
+      examplesPane.querySelectorAll('.ft-sec').forEach(sec => {
+        const isLimit = sec.dataset.ftLimit === '1';
+        const fanVal = parseInt(sec.dataset.ftFan, 10);
+        sec.classList.toggle('hidden', !def.match(fanVal, isLimit));
+      });
+    }
+    container.scrollTop = 0;
+  };
+
+  filterBar.innerHTML = '';
+  filterDefs.forEach(def => {
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'rules-filter-pill' + (def.id === activeFilter ? ' active' : '');
+    pill.dataset.fanFilter = def.id;
+    pill.setAttribute('aria-pressed', def.id === activeFilter ? 'true' : 'false');
+    pill.textContent = def.label;
+    pill.addEventListener('click', () => applyFanFilter(def.id));
+    filterBar.appendChild(pill);
   });
+
+  const tabTitles = {
+    examples: `0 番 → ${cap} 番範例牌型`,
+    scores: `0 番 → ${cap} 番計分表`,
+    rules: '核心牌例',
+  };
+
+  const setActiveTab = (target) => {
+    sidebar.querySelectorAll('.ft-tab').forEach(b => {
+      const isAct = b.dataset.ftTab === target;
+      b.classList.toggle('active', isAct);
+      b.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+    container.querySelectorAll('.ft-pane').forEach(p => {
+      p.classList.toggle('hidden', p.dataset.ftPane !== target);
+    });
+    paneTitleEl.textContent = tabTitles[target] || tabTitles.examples;
+    filterBar.classList.toggle('hidden', target !== 'examples');
+    container.scrollTop = 0;
+  };
+
+  sidebar.querySelectorAll('.ft-tab').forEach(btn => {
+    btn.addEventListener('click', () => setActiveTab(btn.dataset.ftTab));
+  });
+
+  setActiveTab('examples');
   document.getElementById('modal-rules').classList.remove('hidden');
 }
 
@@ -6985,7 +7641,13 @@ if (_profileModalBg) {
 
 document.getElementById('btn-hub-rules').onclick = openRulesModal;
 document.getElementById('btn-game-rules').onclick = () => { closeTopLeftMenu(); openRulesModal(); };
-document.getElementById('btn-close-rules').onclick = () => document.getElementById('modal-rules').classList.add('hidden');
+const _rulesModalBg = document.getElementById('modal-rules');
+document.getElementById('btn-close-rules').onclick = () => _rulesModalBg.classList.add('hidden');
+if (_rulesModalBg) {
+  _rulesModalBg.addEventListener('click', (e) => {
+    if (e.target === _rulesModalBg) _rulesModalBg.classList.add('hidden');
+  });
+}
 
 // Create Group Modal
 document.getElementById('btn-open-create-group').onclick = () => {

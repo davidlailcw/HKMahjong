@@ -259,19 +259,12 @@
     vibrate([12, 26, 12]);
   }
 
-  // ---- Convert screen pointer deltas into stage-local landscape deltas ----
-  // Handles portrait-rotated forced-landscape (+90deg clockwise) automatically!
+  // ---- Stage-local pointer deltas (standard landscape viewport) ----
   function isStageRotated() {
-    return typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+    return false;
   }
 
   function toStageDelta(dxScreen, dyScreen) {
-    if (isStageRotated()) {
-      // Stage is rotated +90deg CW:
-      // Stage +X (right) = Screen +Y (down)
-      // Stage +Y (down)  = Screen -X (left)  -> Stage -Y (up toward table) = Screen +X (right)
-      return { dx: dyScreen, dy: -dxScreen };
-    }
     return { dx: dxScreen, dy: dyScreen };
   }
 

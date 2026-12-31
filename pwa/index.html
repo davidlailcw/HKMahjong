@@ -84,33 +84,153 @@
       overflow: hidden;
       background: #143a0c;
     }
+    /* ========== FULL-BLEED PORTRAIT ROTATE GUARD (LION ROCK SUNSET AESTHETIC) ========== */
+    html[data-notch-side="portrait"] {
+      --safe-l: 0px;
+      --safe-r: 0px;
+      --notch-l: 0px;
+      --notch-r: 0px;
+    }
+    html[data-notch-side="portrait"] #app-stage {
+      pointer-events: none;
+    }
+    html[data-notch-side="portrait"] #screen-home * {
+      animation-play-state: paused !important;
+    }
+    html[data-notch-side="portrait"] .home-bg-ext,
+    html[data-notch-side="portrait"] .home-notch-tint,
+    html[data-notch-side="portrait"] .screen-notch-veil {
+      display: none !important;
+    }
+
+    #portrait-rotate-guard {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 9999;
+      overflow: hidden;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #f0c27b 0%, #b86c36 28%, #52311f 58%, #1d2617 84%, #10170d 100%);
+      touch-action: none;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html[data-notch-side="portrait"] #portrait-rotate-guard {
+      display: flex;
+    }
     @media (orientation: portrait) {
-      :root,
-      html[data-notch-side="left"],
-      html[data-notch-side="right"],
-      html[data-notch-side="portrait"] {
-        /* Safe buffer keeps rotated landscape UI completely clear of iPhone Dynamic Island, status bar blur & home indicator */
-        --safe-l: 0px;
-        --safe-r: 0px;
-        --notch-l: 0px;
-        --notch-r: 0px;
-        --sw: calc(100dvh - var(--sat) - var(--sab) - 16px);
-        --sh: calc(100vw - var(--sal) - var(--sar) - 4px);
+      html:not([data-notch-side]) #portrait-rotate-guard {
+        display: flex;
       }
-      #app-stage {
-        inset: auto;
-        left: calc(var(--sal) + 2px + var(--sh) / 2);
-        top: calc(var(--sat) + 10px + var(--sw) / 2);
-        width: var(--sw);
-        height: var(--sh);
-        transform: translate(-50%, -50%) rotate(90deg);
-        transform-origin: center center;
-        border-radius: 10px;
+    }
+    .portrait-guard-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 52% 46%;
+      transform: scale(1.12) translateZ(0);
+      filter: blur(12px) saturate(1.08) brightness(0.72);
+      pointer-events: none;
+    }
+    .portrait-guard-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 78% 54% at 50% 34%, rgba(255, 198, 112, 0.24) 0%, rgba(168, 92, 42, 0.12) 44%, rgba(14, 10, 8, 0) 76%),
+        radial-gradient(ellipse 100% 90% at 50% 50%, rgba(18, 12, 8, 0.22) 0%, rgba(12, 9, 7, 0.68) 72%, rgba(8, 6, 5, 0.86) 100%);
+    }
+    .portrait-guard-content {
+      position: relative;
+      z-index: 2;
+      width: min(86vw, 340px);
+      padding: calc(var(--sat) + 28px) 22px calc(var(--sab) + 28px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 18px;
+    }
+    .portrait-guard-icon-wrap {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .portrait-guard-icon-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 206, 118, 0.28) 0%, rgba(245, 168, 66, 0.08) 54%, rgba(245, 168, 66, 0) 76%);
+      pointer-events: none;
+    }
+    .portrait-guard-svg {
+      width: 112px;
+      height: 112px;
+      overflow: visible;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.42));
+    }
+    .portrait-guard-phone {
+      transform-origin: 60px 60px;
+      will-change: transform;
+      animation: hkPortraitPhoneTurn 2.8s cubic-bezier(0.42, 0, 0.22, 1) infinite;
+    }
+    .portrait-guard-arc {
+      transform-origin: 60px 60px;
+      animation: hkPortraitArcPulse 2.8s ease-in-out infinite;
+    }
+    @keyframes hkPortraitPhoneTurn {
+      0%, 16% { transform: rotate(0deg); }
+      48%, 74% { transform: rotate(-90deg); }
+      92%, 100% { transform: rotate(0deg); }
+    }
+    @keyframes hkPortraitArcPulse {
+      0%, 100% { opacity: 0.42; }
+      30%, 54% { opacity: 0.96; }
+      80% { opacity: 0.35; }
+    }
+    .portrait-guard-title {
+      margin: 0;
+      font-size: clamp(23px, 6.4vw, 28px);
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      line-height: 1.25;
+      background: linear-gradient(180deg, #fffdf5 0%, #fde7b0 54%, #e9b963 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.55));
+    }
+    .portrait-guard-tip {
+      margin: 0;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(20, 14, 9, 0.48);
+      border: 1px solid rgba(252, 217, 142, 0.24);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      color: rgba(255, 243, 218, 0.9);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.5;
+      letter-spacing: 0.02em;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .portrait-guard-phone {
+        animation: none;
+        transform: rotate(-45deg);
       }
-      .home-bg-ext,
-      .home-notch-tint,
-      .screen-notch-veil {
-        display: none !important;
+      .portrait-guard-arc {
+        animation: none;
+        opacity: 0.85;
       }
     }
 
@@ -2963,13 +3083,53 @@
 
 </div><!-- /#app-stage -->
 
+<!-- Full-bleed Portrait Rotate Guard (Pure Visual Overlay — Preserves Game State & MQTT Connection) -->
+<div id="portrait-rotate-guard" role="dialog" aria-modal="true" aria-labelledby="portrait-guard-title" aria-hidden="true">
+  <img class="portrait-guard-bg" src="assets/home-bg.webp" alt="" decoding="async" onerror="this.style.display='none'" />
+  <div class="portrait-guard-vignette" aria-hidden="true"></div>
+  <div class="portrait-guard-content">
+    <div class="portrait-guard-icon-wrap" aria-hidden="true">
+      <svg class="portrait-guard-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="hkGuardGold" x1="20" y1="16" x2="100" y2="104" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fff8df" />
+            <stop offset="52%" stop-color="#f8d27d" />
+            <stop offset="100%" stop-color="#d4933b" />
+          </linearGradient>
+          <linearGradient id="hkGuardScreen" x1="42" y1="28" x2="78" y2="92" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="rgba(255, 222, 146, 0.28)" />
+            <stop offset="55%" stop-color="rgba(222, 134, 58, 0.12)" />
+            <stop offset="100%" stop-color="rgba(28, 46, 26, 0.24)" />
+          </linearGradient>
+        </defs>
+        <!-- Dashed landscape target outline -->
+        <rect x="24" y="38" width="72" height="44" rx="10" stroke="rgba(253, 231, 176, 0.26)" stroke-width="1.6" stroke-dasharray="4 4" />
+        <!-- Curved rotation cue arrow -->
+        <g class="portrait-guard-arc">
+          <path d="M 52 14 A 46 46 0 0 0 14 52" stroke="url(#hkGuardGold)" stroke-width="2.4" stroke-linecap="round" />
+          <path d="M 8.5 44.5 L 14.2 53.2 L 22.5 47.6" stroke="url(#hkGuardGold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+        <!-- Rotating iPhone silhouette -->
+        <g class="portrait-guard-phone">
+          <rect x="38" y="24" width="44" height="72" rx="10" fill="rgba(20, 14, 9, 0.76)" stroke="url(#hkGuardGold)" stroke-width="2.6" />
+          <rect x="42.5" y="28.5" width="35" height="63" rx="6.5" fill="url(#hkGuardScreen)" stroke="rgba(255, 236, 186, 0.16)" stroke-width="1" />
+          <rect x="53" y="31.5" width="14" height="3.6" rx="1.8" fill="rgba(255, 240, 200, 0.85)" />
+          <rect x="52" y="86.5" width="16" height="2.2" rx="1.1" fill="rgba(255, 236, 186, 0.55)" />
+        </g>
+      </svg>
+    </div>
+    <h2 id="portrait-guard-title" class="portrait-guard-title">請將手機橫放</h2>
+    <p class="portrait-guard-tip">如畫面未自動旋轉，請於控制中心關閉「直向鎖定」</p>
+  </div>
+</div>
+
 <script src="assets/tiles.js?v=20"></script>
 <script src="assets/fantable.js?v=17"></script>
 <script src="assets/groups.js?v=17"></script>
-<script src="assets/tactile.js?v=17"></script>
+<script src="assets/tactile.js?v=25"></script>
 <script src="assets/table3d.js?v=17"></script>
 <script src="assets/three.vendor.js?v=17"></script>
-<script src="assets/table_three.js?v=24"></script>
+<script src="assets/table_three.js?v=25"></script>
 <script src="assets/net.js?v=17"></script>
 <script>
 // Strictly lock zoom & request landscape orientation where supported
@@ -2991,7 +3151,7 @@ function tryLockLandscape() {
   } catch (_) {}
 }
 
-// Dynamic Island / Notch Landscape Side Detection (Instant 180° Flip + Symmetric Fallback)
+// Dynamic Island / Notch Landscape Side Detection (Instant 180° Flip + Portrait Rotate Guard)
 const HKViewportSafeArea = {
   side: 'both', hasNotch: false,
   top: 0, right: 0, bottom: 0, left: 0,
@@ -3001,9 +3161,15 @@ window.HKViewportSafeArea = HKViewportSafeArea;
 
 (function initDynamicIslandOrientation() {
   const root = document.documentElement;
+  const stageEl = document.getElementById('app-stage');
+  const guardEl = document.getElementById('portrait-rotate-guard');
   let probe = null;
   let settleTimer = null;
   let lastSig = '';
+
+  if (guardEl) {
+    guardEl.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+  }
 
   function ensureProbe() {
     if (probe && probe.isConnected) return probe;
@@ -3039,10 +3205,11 @@ window.HKViewportSafeArea = HKViewportSafeArea;
     const rawB = cs ? (parseFloat(cs.paddingBottom) || 0) : 0;
     const rawL = cs ? (parseFloat(cs.paddingLeft) || 0) : 0;
     const side = detectNotchSide();
+    const isPortrait = side === 'portrait';
 
     let safeT = rawT, safeR = rawR, safeB = rawB, safeL = rawL;
     let hasNotch = false;
-    if (side === 'portrait') {
+    if (isPortrait) {
       safeT = 0; safeR = 0; safeB = 0; safeL = 0;
     } else if (side === 'left') {
       safeL = rawL;
@@ -3060,6 +3227,8 @@ window.HKViewportSafeArea = HKViewportSafeArea;
 
     root.setAttribute('data-notch-side', side);
     root.setAttribute('data-has-notch', hasNotch ? '1' : '0');
+    if (guardEl) guardEl.setAttribute('aria-hidden', isPortrait ? 'false' : 'true');
+    if (stageEl) stageEl.setAttribute('aria-hidden', isPortrait ? 'true' : 'false');
 
     Object.assign(HKViewportSafeArea, {
       side, hasNotch,
@@ -3067,15 +3236,24 @@ window.HKViewportSafeArea = HKViewportSafeArea;
       rawTop: rawT, rawRight: rawR, rawBottom: rawB, rawLeft: rawL,
     });
 
-    const sig = `${side}|${hasNotch ? 1 : 0}|${Math.round(safeT)},${Math.round(safeR)},${Math.round(safeB)},${Math.round(safeL)}`;
+    const vw = Math.round(window.innerWidth || 0);
+    const vh = Math.round(window.innerHeight || 0);
+    const sig = `${side}|${hasNotch ? 1 : 0}|${vw}x${vh}|${Math.round(safeT)},${Math.round(safeR)},${Math.round(safeB)},${Math.round(safeL)}`;
     if (sig !== lastSig) {
       lastSig = sig;
       const t3d = window.__hkTable3D;
       if (t3d) {
-        if (typeof t3d.setSafeAreaInsets === 'function') {
-          t3d.setSafeAreaInsets(HKViewportSafeArea);
+        if (isPortrait) {
+          if (typeof t3d.setActive === 'function') t3d.setActive(false);
         } else {
-          t3d.resize();
+          if (typeof t3d.setSafeAreaInsets === 'function') {
+            t3d.setSafeAreaInsets(HKViewportSafeArea);
+          } else {
+            t3d.resize();
+          }
+          if (typeof t3d.setActive === 'function' && typeof app !== 'undefined' && app.screen === 'game') {
+            t3d.setActive(true);
+          }
         }
       }
     }
@@ -3217,20 +3395,12 @@ function launchCenterToTargetFX({ targetElId, contentHTML, isAction = false }) {
         if (target && typeof target.getBoundingClientRect === 'function') {
           const rect = target.getBoundingClientRect();
           const stRect = stage.getBoundingClientRect();
-          const isRotated = window.innerHeight > window.innerWidth;
           const scx = stRect.left + stRect.width * 0.5;
           const scy = stRect.top + stRect.height * 0.5;
           const tx = rect.left + rect.width * 0.5;
           const ty = rect.top + rect.height * 0.5;
-          const sdx = tx - scx;
-          const sdy = ty - scy;
-          if (isRotated) {
-            dx = sdy;
-            dy = -sdx + (stRect.width * 0.06);
-          } else {
-            dx = sdx;
-            dy = sdy + (stRect.height * 0.06);
-          }
+          dx = tx - scx;
+          dy = (ty - scy) + (stRect.height * 0.06);
         }
         actor.style.transition = `transform ${flyMs}ms cubic-bezier(0.42, 0, 0.2, 1), opacity ${Math.round(flyMs * 0.95)}ms ease-in-out`;
         actor.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(0.3)`;
@@ -4981,7 +5151,8 @@ function switchScreen(name) {
   const roomEl = document.getElementById('screen-room');
   if (roomEl) roomEl.classList.toggle('hidden', name !== 'room');
   document.getElementById('screen-game').classList.toggle('hidden', name !== 'game');
-  if (table3dInstance) table3dInstance.setActive(name === 'game');
+  const shouldRun3D = name === 'game' && HKViewportSafeArea.side !== 'portrait';
+  if (table3dInstance) table3dInstance.setActive(shouldRun3D);
   if (name === 'home') {
     if (typeof disconnectGroupBus === 'function') disconnectGroupBus();
     renderHome();
@@ -4990,7 +5161,7 @@ function switchScreen(name) {
   if (name === 'room' && typeof renderRoomLobby === 'function') renderRoomLobby();
   if (name === 'game') {
     renderGame();
-    if (table3dInstance) {
+    if (table3dInstance && shouldRun3D) {
       table3dInstance.setActive(true);
       table3dInstance.resize();
     }
@@ -5376,7 +5547,6 @@ function ensureTable3D() {
   if (!root || !window.HKTableThree || !window.THREE) return null;
 
   table3dInstance = window.HKTableThree.createMahjongTable3D(root, {
-    supportPortraitRotation: true,
     lookupHighlightEnabled,
     scaleTargetEl: document.getElementById('screen-game'),
     safeAreaInsets: HKViewportSafeArea,
@@ -5509,6 +5679,9 @@ function ensureTable3D() {
     },
   });
   window.__hkTable3D = table3dInstance;
+  if (HKViewportSafeArea.side === 'portrait' || app.screen !== 'game') {
+    table3dInstance.setActive(false);
+  }
   return table3dInstance;
 }
 

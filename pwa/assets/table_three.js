@@ -811,15 +811,11 @@
       side: (opts.safeAreaInsets && opts.safeAreaInsets.side) || 'both',
     };
 
-    function isPortraitRotatedInit() {
-      return !!(opts.supportPortraitRotation && window.innerHeight > window.innerWidth);
-    }
-
     function getActiveSafeInsets(w, h) {
-      if (isPortraitRotatedInit()) {
+      const src = (global && global.HKViewportSafeArea) ? global.HKViewportSafeArea : safeInsets;
+      if (src && src.side === 'portrait') {
         return { top: 0, right: 0, bottom: 0, left: 0, hasNotch: false, side: 'portrait' };
       }
-      const src = (global && global.HKViewportSafeArea) ? global.HKViewportSafeArea : safeInsets;
       return {
         top: Math.max(0, Math.min(h * 0.15, Number(src.top) || 0)),
         right: Math.max(0, Math.min(w * 0.22, Number(src.right) || 0)),
@@ -1282,18 +1278,9 @@
     let gesture = null;
     let holdTimer = null;
 
-    function isPortraitRotated() {
-      return !!(opts.supportPortraitRotation && window.innerHeight > window.innerWidth);
-    }
-
     function clientToNDC(clientX, clientY) {
       const rect = renderer.domElement.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return { x: -9, y: -9 };
-      if (isPortraitRotated()) {
-        const u = (clientY - rect.top) / rect.height;
-        const v = (clientX - rect.left) / rect.width;
-        return { x: u * 2 - 1, y: v * 2 - 1 };
-      }
       return {
         x: ((clientX - rect.left) / rect.width) * 2 - 1,
         y: -((clientY - rect.top) / rect.height) * 2 + 1,
@@ -1301,7 +1288,6 @@
     }
 
     function stageDelta(rawDx, rawDy) {
-      if (isPortraitRotated()) return { dx: rawDy, dy: -rawDx };
       return { dx: rawDx, dy: rawDy };
     }
 
@@ -2072,10 +2058,39 @@
     }
 
     // ---- 3D Gameplay Animations (Head = Normal Draw, Tail = Flower / Kong Replacement) ----
+    function flushPendingAnimations() {
+      if (drawFlyAnim) {
+        const anim = drawFlyAnim;
+        drawFlyAnim = null;
+        if (anim.mesh) fx3dGroup.remove(anim.mesh);
+        if (anim.hideHandTileId != null) {
+          const node = handNodeMap.get(anim.hideHandTileId);
+          if (node) node.visible = true;
+          if (flyingHideHandTileId === anim.hideHandTileId) flyingHideHandTileId = null;
+        }
+        if (anim.hideOppNode) anim.hideOppNode.visible = true;
+        if (anim.onDone) anim.onDone();
+      }
+      if (oppAnim) {
+        const anim = oppAnim;
+        oppAnim = null;
+        const nodes = oppRackNodes[anim.seat];
+        const targetNode = nodes && nodes[anim.idx];
+        if (targetNode && targetNode.userData.basePos) {
+          targetNode.position.copy(targetNode.userData.basePos);
+        }
+        if (anim.onDone) anim.onDone();
+      }
+    }
+
     function animateDrawFromWall(optionsOrCb) {
       const cfg = (typeof optionsOrCb === 'function')
         ? { source: 'head', targetSeat: 0, onDone: optionsOrCb }
         : (optionsOrCb || {});
+      if (!isActive) {
+        if (cfg.onDone) cfg.onDone();
+        return;
+      }
       const source = cfg.source === 'tail' ? 'tail' : 'head';
       const targetSeat = cfg.targetSeat != null ? cfg.targetSeat : 0;
       const dur = cfg.durMs || (source === 'tail' ? 380 : 340);
@@ -2161,14 +2176,14 @@
 
     function animateOpponentHesitation(seatIdx, durMs, onDone) {
       const nodes = oppRackNodes[seatIdx];
-      if (!nodes || !nodes.length) { if (onDone) onDone(); return; }
+      if (!isActive || !nodes || !nodes.length) { if (onDone) onDone(); return; }
       const idx = Math.floor(Math.random() * Math.max(1, nodes.length - 1));
       oppAnim = { seat: seatIdx, type: 'hesitate', start: performance.now(), dur: durMs || 460, idx, onDone };
     }
 
     function animateOpponentDiscard(seatIdx, isTsumogiri, onDone) {
       const nodes = oppRackNodes[seatIdx];
-      if (!nodes || !nodes.length) { if (onDone) onDone(); return; }
+      if (!isActive || !nodes || !nodes.length) { if (onDone) onDone(); return; }
       const idx = isTsumogiri
         ? nodes.length - 1
         : Math.max(0, Math.min(nodes.length - 2, Math.floor(nodes.length * 0.45)));
@@ -2459,6 +2474,8 @@
       const w = containerEl.clientWidth || 1280;
       const h = containerEl.clientHeight || 720;
       if (w < 10 || h < 10) return;
+      const activeSide = (global && global.HKViewportSafeArea && global.HKViewportSafeArea.side) || safeInsets.side;
+      if (activeSide === 'portrait' || (!isActive && w < h)) return;
       applyAdaptiveCamera(w, h);
       renderer.setSize(w, h);
       positionSelfHandAnchor();
@@ -2755,10 +2772,22 @@
         isActive = next;
         if (isActive) {
           resize();
+          renderer.render(scene, camera);
           if (!rafId) rafId = requestAnimationFrame(animate);
-        } else if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = 0;
+        } else {
+          if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+          if (gesture) {
+            gesture = null;
+            if (opts.onDiscardLineChange) opts.onDiscardLineChange(false);
+          }
+          flushPendingAnimations();
         }
       },
       getCamera() { return camera; },

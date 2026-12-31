@@ -1,19 +1,19 @@
 # HKMahjong（港式麻雀）專案狀態同步檔
 
-> 最後更新：2026-12-31（基於 `main` 分支 `881d7d5` / PWA v24）
+> 最後更新：2026-12-31（基於 `main` 分支 `4a2101c` / PWA v25）
 > 規則依據：香港麻雀協會《香港麻雀總例》（三番起糊、十番／十三番封頂、100/底半辣上）
 
 ---
 
 ## 1. 技術棧與架構
 
-本倉庫為 **多端港式麻雀 Monorepo**，目前開發重心在 **3D 離線 PWA（v24）**，同時保留原生 iOS 與獨立 WebSocket 房間伺服器：
+本倉庫為 **多端港式麻雀 Monorepo**，目前開發重心在 **3D 離線 PWA（v25）**，同時保留原生 iOS 與獨立 WebSocket 房間伺服器：
 
 - **Web / iPhone 離線 PWA（`pwa/`，主力迭代）**
   - **框架與渲染**：零建置原生 HTML/CSS/ES6 JS + 內嵌 `Three.js`（`three.vendor.js`）WebGL 真 3D 牌桌渲染（`table_three.js`）+ Service Worker 離線快取（`sw.js`）。
   - **狀態管理**：單檔狀態機（`pwa/index.html` 內的 `app`、`grpNet`、`mp`、`state`）搭配 `localStorage` 持久化（群組與戰績 `hkmahjong.groups.v5`、玩家暱稱 `hkmahjong.playerName.v1`、設定與偏好）。
   - **即時連線**：無後端依賴的 MQTT 3.1.1 over WSS（EMQX / HiveMQ / Mosquitto，依 6 碼房間/群組碼前綴自動分流）+ 本地 `BroadcastChannel` 離線測試總線（`net.js`）。
-  - **樣式與音效**：`pwa/index.html` 內嵌滿版響應式橫向 CSS（支援 iPhone 動態島單側 Extend Blur 延伸與非動態島側／底部全出血滿版、獅子山夕陽海報式主頁 + Satin Resin 翡翠紅木牌桌 HUD）+ WebAudio 合成麻雀聲效與觸覺震動（`tactile.js`）。
+  - **樣式與音效**：`pwa/index.html` 內嵌滿版響應式橫向 CSS（支援 iPhone 動態島單側 Extend Blur 延伸、非動態島側／底部全出血滿版、直向獅子山夕陽全出血引導遮罩、海報式主頁 + Satin Resin 翡翠紅木牌桌 HUD）+ WebAudio 合成麻雀聲效與觸覺震動（`tactile.js`）。
   - **部署**：GitHub Actions（`.github/workflows/deploy-pwa.yml`）在 `pwa/**` 推送至 `main` 時自動部署至 GitHub Pages。
 - **原生 iOS App & 引擎（`HKMahjongApp/` + `Packages/HKMahjongEngine/`）**
   - **框架**：Swift 5.9 / SwiftUI（iOS 17+），核心邏輯抽離為純 Swift Package（`HKMahjongEngine`）附 XCTest。
@@ -36,19 +36,19 @@
 - `.github/workflows/build-ios-ipa.yml`：在 macOS runner 執行引擎測試並打包未簽章 iOS `.ipa`。
 
 ### PWA 前端（`pwa/`，目前主開發區）
-- `pwa/index.html`：PWA 主程式，包含滿版非對稱動態島視口與 180° 方向偵測、主頁 Extend Blur 延伸模糊與全頁面 DOM/CSS、港式麻雀規則引擎、AI、連線協調與 3D 牌桌整合（~8,409 行）。
-- `pwa/sw.js`：Service Worker（`hkmahjong-pwa-v24`），對 HTML/JS 採 Network-first 並預快取靜態資源（含 `home-bg.webp`）以支援離線。
+- `pwa/index.html`：PWA 主程式，包含滿版非對稱動態島視口與 180° 方向偵測、直向全出血「請將手機橫放」引導遮罩（`#portrait-rotate-guard`）、主頁 Extend Blur 延伸模糊與全頁面 DOM/CSS、港式麻雀規則引擎、AI、連線協調與 3D 牌桌整合（~8,582 行）。
+- `pwa/sw.js`：Service Worker（`hkmahjong-pwa-v25`），對 HTML/JS 採 Network-first 並預快取靜態資源（含 `home-bg.webp`）以支援離線。
 - `pwa/manifest.webmanifest`：PWA 橫向全螢幕安裝清單與圖示設定。
 - `pwa/sandbox3d.html`：Three.js 3D 牌桌獨立測試沙盒（已引入 `tiles.js`），用於快速驗證鏡頭、材質、牌牆與碰撞排版。
-- `pwa/assets/home-bg.webp`：主頁獅子山夕陽全景純淨背景圖（1344×756 WebP，保留前景石頭與麻雀細節）。
-- `pwa/assets/table_three.js`：Three.js 真 3D 牌桌渲染器（v24），支援 `camera.setViewOffset` 單側動態島有效寬度置中、底部 Home Indicator 手牌安全抬升、加寬深胡桃木外桌板與非對稱 `#seat-box-0..3` 安全邊界；維持溫潤低曝光暖象牙／翠玉圓角單體牌模、立體拉絲金屬中央風圈底座、翡翠聚光桌布與 `tiles.js` 深墨加權光柵化貼圖。
+- `pwa/assets/home-bg.webp`：主頁及直屏引導遮罩共用之獅子山夕陽全景背景圖（1344×756 WebP）。
+- `pwa/assets/table_three.js`：Three.js 真 3D 牌桌渲染器（v25），支援 `camera.setViewOffset` 單側動態島有效寬度置中、底部 Home Indicator 手牌安全抬升、加寬深胡桃木外桌板、非對稱 `#seat-box-0..3` 安全邊界與直屏安全暫停（自動沖刷動畫回呼）／橫向無縫重算恢復；維持溫潤低曝光暖象牙／翠玉圓角單體牌模、立體拉絲金屬中央風圈底座、翡翠聚光桌布與 `tiles.js` 深墨加權光柵化貼圖。
 - `pwa/assets/three.vendor.js`：離線內嵌版 Three.js 核心函式庫（免外部 CDN）。
 - `pwa/assets/table3d.js`：牌山開門位置、順時針頭牌／逆時針尾牌消耗與實體牌牆中繼資料計算。
 - `pwa/assets/tiles.js`：42 種標準港式麻雀牌的向量 SVG 繪製模組（統一供主頁「中・發・白」與頭像、番數表、結算 2D UI 與 3D 牌桌貼圖共用）。
 - `pwa/assets/fantable.js`：《香港麻雀總例》完整番種範例資料與番數說明表。
 - `pwa/assets/groups.js`：純真人麻雀群組、累積排行榜、歷史對局與多裝置同步的 `localStorage` 資料層。
 - `pwa/assets/net.js`：零依賴 MQTT over WSS（含發送失敗重佇列重連容錯）、玩家暱稱本機持久化（`hkmahjong.playerName.v1`）與 `BroadcastChannel` 即時傳輸層。
-- `pwa/assets/tactile.js`：WebAudio 動態麻雀落牌音效、iOS 觸覺回饋與橫向手勢座標計算。
+- `pwa/assets/tactile.js`：WebAudio 動態麻雀落牌音效、iOS 觸覺回饋與標準橫向手勢座標輔助（v25 已移除直屏 90° 座標換算分支）。
 - `pwa/assets/tiles_sprite.webp`：麻雀牌精靈圖資源。
 - `pwa/icons/icon-{180,192,512}.png`：PWA 與 iOS 主畫面圖示。
 
@@ -94,6 +94,7 @@
 ## 4. 現有功能與 UI 佈局
 
 ### 已完成功能
+- **直屏全出血「請將手機橫放」引導遮罩（v25）**：移除直屏強制 CSS 90° 旋轉與雙套觸控／飛牌／WebGL 座標換算；直向視口（`data-notch-side="portrait"`）顯示全出血獅子山夕陽柔焦遮罩（`#portrait-rotate-guard`，復用 `home-bg.webp` + 純 SVG 轉屏動畫 + 支援 `prefers-reduced-motion` + 「關閉直向鎖定」提示），攔截底層觸控並節能暫停 WebGL 與主頁動畫，同時完整保留 `app`/`state` 與 `mp`/`grpNet` MQTT 連線並於暫停期間即時完成 AI／摸牌回呼，轉回橫向後立即重算 `HKViewportSafeArea`、WebGL 尺寸與 `camera.setViewOffset` 無縫恢復。
 - **iPhone 橫向全出血＋動態島 Extend Blur 適配（v24）**：`#app-stage` 橫向滿版撐滿整個實體視口消除左右與底部深綠空邊；偵測 `screen.orientation.angle`／`window.orientation` 支援 180° 旋轉即時切換左右動態島狀態（桌面與未知裝置自動回退對稱安全區）；主頁動態島側採低開銷靜態模糊延伸（Extend Blur）＋36px 羽化遮罩、非動態島側與底部全出血清晰呈現；3D 牌桌以 `camera.setViewOffset` 於有效可視寬度居中、手牌底部避開 Home Indicator、HUD／`.left-tool-dock`／`#seat-box-0..3` 與群組／房間／彈窗全面同步避讓。
 - **極簡海報式主頁（v23）**：滿版獅子山夕陽全景背景（`home-bg.webp` + 暖夕陽漸層 fallback）、純 CSS GPU 暖橘金呼吸泛光與淡斜光束、中上方復用 `tiles.js` 的「中・發・白」微弧立體牌與兩側暖金祥雲錯相飄動動畫、雙層立體金象牙標題「香港清章麻雀」、左上毛玻璃玩家資料膠囊（可快速改名寫入 `localStorage`、右上淨空）、中下方「教學／開局／設置」三顆浮動按鈕；離開主頁或開啟過渡大廳時自動暫停主頁動畫並支援 `prefers-reduced-motion`。
 - **完整港式麻雀規則與 3D 牌桌互動（v22）**：144 張有花／136 張無花、起糊/封頂、自摸/出銃/搶槓/槓上自摸/花糊/包牌/過水、溫潤低曝光暖象牙／翠玉圓角單體微緞面麻雀牌、立體內嵌拉絲金屬中央風圈底座、翡翠聚光桌布與深胡桃紅木邊框、`tiles.js` 深墨加權光柵化貼圖、`#seat-box-0` 動態安全邊界避讓、自動理牌與弧線插牌、同牌高亮與思考倒數。
@@ -105,21 +106,21 @@
 2. **`#screen-group`**：群組中樞（滿版底色＋動態島羽化遮罩＋排行榜 / 成員 / 歷史戰績分頁 + 線上開檯列表）。
 3. **`#screen-room`**：4 人房間大廳（滿版底色＋動態島羽化遮罩＋座位、準備狀態、AI 補位與倒數）。
 4. **`#screen-game`（真 3D 牌桌）**：滿版 `#webgl-table-root`、純 CSS 羽化動態島遮罩（零 WebGL `backdrop-filter` 開銷）、`.hud-tl-wrap`、`#seat-box-{0..3}`、`.left-tool-dock`（左動態島時轉為獨立圓角膠囊）、`#calli-action-wrap`。
-5. **全域彈窗**：`#modal-play-lobby`、`#modal-profile`、`#modal-result`、`#modal-create-group`、`#modal-join-room`、`#modal-open-table`、`#modal-rules`、`#modal-settings`（全部套用非對稱安全區內距）。
+5. **全域覆蓋與彈窗**：`#portrait-rotate-guard`（直向全出血旋轉引導遮罩，`z-index: 9999`，位於 `#app-stage` 外層）；`#modal-play-lobby`、`#modal-profile`、`#modal-result`、`#modal-create-group`、`#modal-join-room`、`#modal-open-table`、`#modal-rules`、`#modal-settings`（全部套用非對稱安全區內距）。
 
 ---
 
 ## 5. 最近改動與待辦／已知問題
 
 ### 最近 5 次重要變更
-1. **`881d7d5`（v24）**：解決 iPhone 橫向動態島 PWA 左右與底部深墨綠空邊——`#app-stage` 改為全出血滿版＋`black-translucent` 狀態列、新增 `screen.orientation.angle`／`window.orientation` 左右動態島偵測與 180° 即時切換、主頁實作靜態 Extend Blur 模糊延伸＋羽化遮罩與有效寬度置中、`table_three.js` 加入 `camera.setViewOffset` 有效寬度居中＋底部 Home Indicator 手牌抬升＋非對稱 `#seat-box-0..3` 與 `.left-tool-dock` 安全邊界、群組／房間／彈窗同步適配（`sw.js` 升版 `v24`）。
-2. **`542f7a8`（docs）**：同步 `PROJECT_SYNC.md` 至 PWA v23。
-3. **`3298fd2`（v23）**：重構 `#screen-home` 為置中海報式極簡橫屏 Layout（獅子山夕陽全景、暖金呼吸泛光、「中・發・白」立體牌與祥雲浮動動畫、雙層金象牙標題、左上玩家膠囊與 `#modal-profile`、過渡期 `#modal-play-lobby`）。
-4. **`4792323`（docs）**：同步 `PROJECT_SYNC.md` 至 PWA v22。
-5. **`931268f`（v22）**：3D 牌桌質感全面升級與最終光影收尾（溫潤暖象牙／翠玉圓角單體微緞面牌模、立體拉絲金屬風圈底座、翡翠聚光桌布與深胡桃紅木邊框、`tiles.js` 深墨加權光柵化、`#seat-box-0` 動態避讓）。
+1. **`4a2101c`（v25）**：移除 iPhone PWA 直屏強制 90° CSS 旋轉與 `tactile.js` / `table_three.js` / `index.html` 的雙套旋轉座標換算，改為獅子山夕陽全出血 `#portrait-rotate-guard` 引導遮罩（SVG 旋轉動畫＋`prefers-reduced-motion`＋直向鎖定提示＋觸控隔離）；直向自動暫停 WebGL 並安全沖刷動畫回呼以保護對局／AI／MQTT 連線，切回橫向時依視口尺寸與安全區即時無縫恢復（`sw.js` 升版 `v25`）。
+2. **`ee116af`（docs）**：同步 `PROJECT_SYNC.md` 至 PWA v24。
+3. **`881d7d5`（v24）**：解決 iPhone 橫向動態島 PWA 左右與底部深墨綠空邊——`#app-stage` 改為全出血滿版＋`black-translucent` 狀態列、新增左右動態島偵測與 180° 即時切換、主頁 Extend Blur 模糊延伸、`table_three.js` 加入 `camera.setViewOffset` 有效寬度居中與非對稱安全邊界（`sw.js` 升版 `v24`）。
+4. **`542f7a8`（docs）**：同步 `PROJECT_SYNC.md` 至 PWA v23。
+5. **`3298fd2`（v23）**：重構 `#screen-home` 為置中海報式極簡橫屏 Layout（獅子山夕陽全景、暖金呼吸泛光、「中・發・白」立體牌與祥雲浮動動畫、雙層金象牙標題、左上玩家膠囊與 `#modal-profile`、過渡期 `#modal-play-lobby`）。
 
 ### 待辦與已知注意事項
 - **下一批次介面重構**：目前「開局」入口採用過渡期毛玻璃大廳（`#modal-play-lobby`），待下一批次重做完整開局大廳與完整玩家資料彈窗。
-- **單檔體積**：`pwa/index.html` 目前已達 ~8,409 行（集結 HTML/CSS/引擎/連線），後續可評估拆出獨立 CSS 與引擎 JS 模組以利維護。
+- **單檔體積**：`pwa/index.html` 目前已達 ~8,582 行（集結 HTML/CSS/引擎/連線），後續可評估拆出獨立 CSS 與引擎 JS 模組以利維護。
 - **左側工具列預留項**：`.left-tool-dock` 內的 `.dock-expand-arrow` 仍為預留擴展位，尚未綁定額外快捷功能。
-- **PWA 與原生 iOS 進度差異**：近期 v14–v24 視覺與群組同步迭代皆集中於 `pwa/`，iOS 原生 SwiftUI 介面仍維持前期架構。
+- **PWA 與原生 iOS 進度差異**：近期 v14–v25 視覺與群組同步迭代皆集中於 `pwa/`，iOS 原生 SwiftUI 介面仍維持前期架構。

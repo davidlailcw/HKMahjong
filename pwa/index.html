@@ -1035,6 +1035,12 @@
     #screen-home.home-anim-paused * {
       animation-play-state: paused !important;
     }
+    #screen-home.home-lobby-open .home-poster-stack,
+    #screen-home.home-lobby-open .home-profile-pill {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
     @media (prefers-reduced-motion: reduce) {
       #screen-home .home-sun-glow,
       #screen-home .home-sun-beam,
@@ -1044,65 +1050,684 @@
       }
     }
 
-    /* Transitional Frosted '開局' Lobby Overlay & Profile Modal */
-    #modal-play-lobby {
+    /* ========== #modal-play-lobby: Full-Screen Lion Rock Split-Column Lobby (v30) ========== */
+    #modal-play-lobby.modal-bg {
       z-index: 90;
-      background: rgba(8, 18, 10, 0.62);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-    }
-    .play-lobby-card {
-      width: 100%;
-      max-width: 720px;
-      height: 88%;
-      max-height: 92%;
-      background: linear-gradient(175deg, rgba(16, 46, 20, 0.90) 0%, rgba(10, 28, 12, 0.93) 100%);
-      border: 1.5px solid rgba(235, 198, 106, 0.72);
-      border-radius: 16px;
-      padding: 10px 14px;
+      padding: 0;
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      align-items: stretch;
+      justify-content: flex-start;
       overflow: hidden;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 246, 226, 0.05) 0%,
+        rgba(24, 22, 14, 0.08) 54%,
+        rgba(12, 16, 10, 0.18) 100%
+      );
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
     }
-    .play-lobby-bar {
+    #modal-play-lobby .lobby-topbar {
+      width: 100%;
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-      padding-bottom: 8px;
-      flex-shrink: 0;
+      gap: 12px;
+      padding:
+        max(10px, calc(var(--sh) * 0.036), var(--sat))
+        calc(var(--safe-r) + max(12px, calc(var(--sw) * 0.025)))
+        clamp(6px, 1.4vh, 14px)
+        calc(var(--safe-l) + max(12px, calc(var(--sw) * 0.025)));
     }
-    .play-lobby-quick {
+    #modal-play-lobby .lobby-topbar-left {
       display: flex;
       align-items: center;
-      gap: 7px;
-      flex-wrap: wrap;
+      gap: clamp(10px, 1.8vw, 18px);
+      min-width: 0;
     }
+    #modal-play-lobby .lobby-back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(5px, 0.8vw, 8px);
+      height: clamp(34px, 7.6vh, 48px);
+      padding: 0 clamp(13px, 1.9vw, 22px);
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.90) 0%, rgba(243, 236, 224, 0.82) 100%);
+      backdrop-filter: blur(12px) saturate(1.2);
+      -webkit-backdrop-filter: blur(12px) saturate(1.2);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        0 6px 16px rgba(32, 20, 8, 0.24),
+        0 1px 3px rgba(0, 0, 0, 0.14);
+      color: #422b15;
+      font-family: inherit;
+      font-size: clamp(12.5px, 2.35vh, 17px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.13s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    #modal-play-lobby .lobby-back-btn:hover {
+      filter: brightness(1.03);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 8px 20px rgba(32, 20, 8, 0.30),
+        0 0 0 1.5px rgba(245, 208, 114, 0.58);
+    }
+    #modal-play-lobby .lobby-back-btn:active {
+      transform: scale(0.96);
+    }
+    #modal-play-lobby .lobby-back-ico {
+      width: clamp(14px, 2.4vh, 18px);
+      height: clamp(14px, 2.4vh, 18px);
+      flex-shrink: 0;
+    }
+    #modal-play-lobby .lobby-page-title {
+      margin: 0;
+      font-size: clamp(18px, 4.1vh, 30px);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #704c24;
+      line-height: 1.1;
+      white-space: nowrap;
+      text-shadow:
+        0 0 16px rgba(255, 251, 238, 0.96),
+        0 0 7px rgba(255, 248, 226, 0.90),
+        0 1px 2px rgba(255, 255, 255, 0.84);
+    }
+    #modal-play-lobby .lobby-profile-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: clamp(7px, 1.3vh, 11px);
+      height: clamp(34px, 7.6vh, 48px);
+      padding: clamp(3px, 0.7vh, 5px) clamp(14px, 2vw, 21px) clamp(3px, 0.7vh, 5px) clamp(4px, 0.8vh, 6px);
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.88);
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.90) 0%, rgba(243, 236, 224, 0.82) 100%);
+      backdrop-filter: blur(12px) saturate(1.2);
+      -webkit-backdrop-filter: blur(12px) saturate(1.2);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        0 6px 16px rgba(32, 20, 8, 0.24),
+        0 1px 3px rgba(0, 0, 0, 0.14);
+      color: #3a2414;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.13s ease, box-shadow 0.14s ease;
+    }
+    #modal-play-lobby .lobby-profile-pill:hover {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 8px 20px rgba(32, 20, 8, 0.30),
+        0 0 0 1.5px rgba(245, 208, 114, 0.62);
+    }
+    #modal-play-lobby .lobby-profile-pill:active {
+      transform: scale(0.96);
+    }
+    #modal-play-lobby .lobby-profile-avatar {
+      width: clamp(26px, 5.8vh, 38px);
+      height: clamp(26px, 5.8vh, 38px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 36% 28%, #faf6ee 0%, #ede4d4 72%, #dcd0bb 100%);
+      border: 1.5px solid #d7b670;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.92),
+        0 1.5px 4px rgba(36, 22, 10, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #modal-play-lobby .lobby-avatar-tile {
+      width: 66%;
+      height: 78%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #modal-play-lobby .lobby-avatar-tile .tile-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #modal-play-lobby .lobby-profile-name {
+      font-size: clamp(12.5px, 2.35vh, 17px);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: #3a2414;
+      max-width: clamp(88px, 16vw, 165px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    /* Main Centered Two-Column Stage (v28 Physical Horizontal Centering) */
+    #modal-play-lobby .lobby-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        clamp(4px, 1.2vh, 14px)
+        calc(max(var(--safe-l), var(--safe-r)) + max(14px, calc(var(--sw) * 0.03)))
+        max(12px, calc(var(--sab) + 8px), calc(var(--sh) * 0.045))
+        calc(max(var(--safe-l), var(--safe-r)) + max(14px, calc(var(--sw) * 0.03)));
+    }
+    #modal-play-lobby .lobby-grid {
+      width: min(100%, 840px);
+      height: min(100%, 448px);
+      max-height: 100%;
+      display: grid;
+      grid-template-columns: 36.5% minmax(0, 1fr);
+      gap: clamp(12px, 2.1vw, 22px);
+      align-items: stretch;
+    }
+
+    /* Left Column: Solo AI Emerald Card + Create/Join Group Buttons */
+    #modal-play-lobby .lobby-left-col {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(7px, 1.5vh, 12px);
+      min-height: 0;
+    }
+    #modal-play-lobby .lobby-ai-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      border-radius: clamp(13px, 2.2vh, 18px);
+      border: 1.6px solid #dcb86c;
+      background:
+        radial-gradient(ellipse 84% 58% at 50% 18%, rgba(86, 204, 158, 0.24) 0%, rgba(28, 108, 80, 0) 70%),
+        linear-gradient(175deg, #217357 0%, #15533e 54%, #0d3a2b 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 240, 198, 0.26),
+        0 12px 28px rgba(8, 22, 14, 0.44),
+        0 2px 6px rgba(0, 0, 0, 0.22);
+      padding: clamp(10px, 2vh, 18px) clamp(12px, 1.7vw, 18px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(4px, 1.05vh, 9px);
+      text-align: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    }
+    #modal-play-lobby .lobby-ai-card:hover {
+      filter: brightness(1.05);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 244, 208, 0.42),
+        0 14px 32px rgba(8, 22, 14, 0.50),
+        0 0 20px rgba(235, 196, 108, 0.24);
+    }
+    #modal-play-lobby .lobby-ai-card:active {
+      transform: scale(0.98);
+    }
+    #modal-play-lobby .lobby-ai-card:focus-visible {
+      outline: 2px solid #fde68a;
+      outline-offset: 2px;
+    }
+    #modal-play-lobby .lobby-ai-inner-frame {
+      position: absolute;
+      inset: 5px;
+      border-radius: clamp(9px, 1.6vh, 13px);
+      border: 1px solid rgba(230, 198, 126, 0.44);
+      pointer-events: none;
+    }
+    #modal-play-lobby .lobby-ai-corner {
+      position: absolute;
+      width: clamp(18px, 3.6vh, 28px);
+      height: clamp(18px, 3.6vh, 28px);
+      color: #e6c67a;
+      opacity: 0.72;
+      pointer-events: none;
+    }
+    #modal-play-lobby .lobby-ai-corner.tl { top: 6px; left: 6px; }
+    #modal-play-lobby .lobby-ai-corner.tr { top: 6px; right: 6px; transform: rotate(90deg); }
+    #modal-play-lobby .lobby-ai-corner.br { bottom: 6px; right: 6px; transform: rotate(180deg); }
+    #modal-play-lobby .lobby-ai-corner.bl { bottom: 6px; left: 6px; transform: rotate(270deg); }
+
+    #modal-play-lobby .lobby-ai-emblem {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: clamp(1px, 0.5vh, 4px);
+      flex-shrink: 0;
+    }
+    #modal-play-lobby .lobby-ai-tile {
+      width: clamp(32px, 7.6vh, 52px);
+      height: clamp(42px, 10vh, 68px);
+      border-radius: clamp(5px, 1.05vh, 8px);
+      padding: clamp(2px, 0.5vh, 4px);
+      background: linear-gradient(168deg, #fffef9 0%, #f6efe0 62%, #e6dac0 100%);
+      border: 1.2px solid rgba(255, 253, 245, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: rotate(15deg);
+      box-shadow:
+        -2px 3px 0 #d8ccb0,
+        -3.5px 5px 0 #216f49,
+        -4.5px 6.5px 0 #134a2f,
+        -2px 10px 16px rgba(4, 18, 10, 0.48);
+    }
+    #modal-play-lobby .lobby-ai-tile .tile-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #modal-play-lobby .lobby-ai-bot {
+      position: absolute;
+      right: clamp(-14px, -2.1vh, -10px);
+      bottom: clamp(-4px, -0.6vh, -2px);
+      width: clamp(24px, 5.2vh, 36px);
+      height: clamp(24px, 5.2vh, 36px);
+      filter: drop-shadow(0 3px 6px rgba(4, 20, 12, 0.48));
+      pointer-events: none;
+    }
+    #modal-play-lobby .lobby-ai-title {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(16px, 3.6vh, 25px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #fffbf0;
+      line-height: 1.15;
+      text-shadow: 0 2px 6px rgba(4, 24, 14, 0.52);
+    }
+    #modal-play-lobby .lobby-ai-sub {
+      position: relative;
+      z-index: 1;
+      font-size: clamp(9.5px, 1.75vh, 12.5px);
+      font-weight: 600;
+      color: rgba(232, 248, 238, 0.88);
+      line-height: 1.3;
+    }
+    #modal-play-lobby .lobby-ai-cta {
+      position: relative;
+      z-index: 1;
+      margin-top: clamp(2px, 0.8vh, 7px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: clamp(5.5px, 1.25vh, 9.5px) clamp(18px, 2.6vw, 28px);
+      border-radius: 999px;
+      border: 1.2px solid #fff3c8;
+      background: linear-gradient(180deg, #fae39e 0%, #e4bc66 54%, #c9973e 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 252, 238, 0.84),
+        0 4px 12px rgba(6, 26, 15, 0.44);
+      color: #3b230c;
+      font-size: clamp(12px, 2.3vh, 16px);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+    #modal-play-lobby .lobby-ai-card:hover .lobby-ai-cta {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    #modal-play-lobby .lobby-brown-btn {
+      flex-shrink: 0;
+      width: 100%;
+      border-radius: clamp(11px, 1.8vh, 14px);
+      border: 1.3px solid rgba(226, 192, 118, 0.76);
+      background: linear-gradient(180deg, rgba(64, 49, 29, 0.80) 0%, rgba(42, 31, 18, 0.88) 100%);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 238, 196, 0.22),
+        0 6px 16px rgba(14, 10, 4, 0.34);
+      color: #fff6df;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: clamp(7px, 1.45vh, 12px) 12px;
+      transition: transform 0.13s ease, filter 0.14s ease, border-color 0.14s ease;
+    }
+    #modal-play-lobby .lobby-brown-btn:hover {
+      filter: brightness(1.09);
+      border-color: rgba(246, 215, 142, 0.92);
+    }
+    #modal-play-lobby .lobby-brown-btn:active {
+      transform: scale(0.97);
+    }
+    #modal-play-lobby .lobby-brown-btn.join {
+      flex-direction: row;
+      gap: 7px;
+      padding: clamp(8px, 1.65vh, 13px) 12px;
+    }
+    #modal-play-lobby .lobby-brown-main {
+      font-size: clamp(13px, 2.4vh, 17px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fff7e2;
+      line-height: 1.2;
+    }
+    #modal-play-lobby .lobby-brown-sub {
+      font-size: clamp(9.5px, 1.65vh, 12px);
+      font-weight: 600;
+      color: rgba(242, 224, 186, 0.80);
+      line-height: 1.2;
+    }
+    #modal-play-lobby .lobby-join-ico {
+      width: clamp(15px, 2.6vh, 19px);
+      height: clamp(15px, 2.6vh, 19px);
+      color: #f3d796;
+      flex-shrink: 0;
+    }
+
+    /* Right Column: Warm Ivory Frosted Glass '我的麻將群組' Panel */
+    #modal-play-lobby .lobby-groups-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border-radius: clamp(14px, 2.2vh, 18px);
+      border: 1.2px solid rgba(255, 250, 238, 0.78);
+      background: linear-gradient(180deg, rgba(248, 244, 236, 0.80) 0%, rgba(236, 230, 218, 0.74) 100%);
+      backdrop-filter: blur(18px) saturate(1.15);
+      -webkit-backdrop-filter: blur(18px) saturate(1.15);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.88),
+        0 16px 40px rgba(16, 14, 8, 0.30),
+        0 3px 10px rgba(16, 14, 8, 0.14);
+      overflow: hidden;
+      color: #36291c;
+    }
+    #modal-play-lobby .lobby-groups-hdr {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: clamp(9px, 1.8vh, 15px) clamp(14px, 2vw, 20px) clamp(7px, 1.3vh, 11px);
+      border-bottom: 1px solid rgba(182, 164, 134, 0.34);
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.42) 0%, rgba(255, 254, 250, 0) 100%);
+    }
+    #modal-play-lobby .lobby-groups-ico {
+      width: clamp(16px, 2.7vh, 21px);
+      height: clamp(16px, 2.7vh, 21px);
+      color: #1f4f3c;
+      flex-shrink: 0;
+    }
+    #modal-play-lobby .lobby-groups-title {
+      margin: 0;
+      font-size: clamp(14.5px, 2.7vh, 20px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #2b2219;
+      line-height: 1.15;
+    }
+    #modal-play-lobby .lobby-groups-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5px 9px;
+      border-radius: 999px;
+      background: rgba(112, 104, 92, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      color: #4b4136;
+      font-size: clamp(11px, 1.9vh, 13.5px);
+      font-weight: 800;
+      line-height: 1.25;
+    }
+    #modal-play-lobby .groups-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(8px, 1.6vh, 13px);
+      padding: clamp(9px, 1.6vh, 14px) clamp(12px, 1.8vw, 18px);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(146, 126, 94, 0.48) transparent;
+    }
+    #modal-play-lobby .groups-list::-webkit-scrollbar { width: 5px; }
+    #modal-play-lobby .groups-list::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    #modal-play-lobby .groups-list::-webkit-scrollbar-track { background: transparent; }
+    #modal-play-lobby .groups-list::-webkit-scrollbar-thumb {
+      background: rgba(146, 126, 94, 0.44);
+      border-radius: 999px;
+    }
+    #modal-play-lobby .groups-list::-webkit-scrollbar-thumb:hover {
+      background: rgba(124, 104, 72, 0.65);
+    }
+    #modal-play-lobby .grp-card {
+      background: linear-gradient(180deg, rgba(255, 254, 252, 0.96) 0%, rgba(248, 244, 237, 0.93) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: clamp(11px, 1.8vh, 15px);
+      padding: clamp(9px, 1.75vh, 15px) clamp(12px, 1.9vw, 18px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        0 4px 14px rgba(34, 26, 16, 0.11),
+        0 1px 2px rgba(34, 26, 16, 0.06);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.13s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    #modal-play-lobby .grp-card:hover {
+      border-color: rgba(214, 180, 106, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 6px 18px rgba(34, 26, 16, 0.16),
+        0 1px 3px rgba(34, 26, 16, 0.08);
+    }
+    #modal-play-lobby .grp-card:active {
+      transform: scale(0.99);
+    }
+    #modal-play-lobby .grp-meta {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(3px, 0.7vh, 6px);
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    #modal-play-lobby .grp-name {
+      font-size: clamp(14px, 2.5vh, 18px);
+      font-weight: 900;
+      color: #261e16;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #modal-play-lobby .grp-code-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #modal-play-lobby .lobby-code-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(208, 169, 86, 0.68);
+      background: linear-gradient(180deg, #fae8b8 0%, #f0d797 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 252, 238, 0.80);
+      color: #5d3c11;
+      font-family: inherit;
+      font-size: clamp(10.5px, 1.8vh, 12.5px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+      cursor: pointer;
+      transition: filter 0.12s ease, transform 0.12s ease;
+    }
+    #modal-play-lobby .lobby-code-pill:hover {
+      filter: brightness(1.04);
+    }
+    #modal-play-lobby .lobby-code-pill:active {
+      transform: scale(0.95);
+    }
+    #modal-play-lobby .lobby-saved-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(217, 146, 46, 0.45);
+      background: rgba(251, 191, 36, 0.18);
+      color: #8a4b08;
+      font-size: clamp(10px, 1.7vh, 11.5px);
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    #modal-play-lobby .grp-sub {
+      font-size: clamp(10.5px, 1.85vh, 13px);
+      font-weight: 600;
+      color: #5b5247;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #modal-play-lobby .grp-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    #modal-play-lobby .lobby-enter-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: clamp(6px, 1.2vh, 9px) clamp(14px, 2vw, 21px);
+      border-radius: 999px;
+      border: 1px solid rgba(132, 214, 174, 0.45);
+      background: linear-gradient(180deg, #2d9569 0%, #1d7550 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 4px 10px rgba(18, 76, 48, 0.26);
+      color: #ffffff;
+      font-size: clamp(12px, 2.1vh, 15px);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      transition: filter 0.13s ease, transform 0.12s ease;
+    }
+    #modal-play-lobby .grp-card:hover .lobby-enter-btn {
+      filter: brightness(1.06);
+    }
+    #modal-play-lobby .lobby-groups-empty {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px 18px;
+      text-align: center;
+      color: #665b4e;
+    }
+    #modal-play-lobby .lobby-groups-empty-ico {
+      width: 34px;
+      height: 34px;
+      color: #8f7b5d;
+      opacity: 0.7;
+    }
+    #modal-play-lobby .lobby-groups-empty-txt {
+      max-width: 290px;
+      font-size: clamp(12px, 2.1vh, 14px);
+      font-weight: 700;
+      line-height: 1.55;
+      color: #5b4f41;
+    }
+    #modal-play-lobby .lobby-groups-footer {
+      flex-shrink: 0;
+      padding: clamp(6px, 1.2vh, 10px) 14px;
+      background: rgba(68, 59, 48, 0.56);
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      text-align: center;
+      font-size: clamp(10px, 1.7vh, 12.5px);
+      font-weight: 600;
+      color: rgba(252, 246, 234, 0.92);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Compact Landscape Phone Refinements (375px–430px height) */
+    @media (max-height: 430px) {
+      #modal-play-lobby .lobby-topbar {
+        padding-top: max(8px, var(--sat));
+        padding-bottom: 6px;
+      }
+      #modal-play-lobby .lobby-stage {
+        padding-top: 2px;
+        padding-bottom: max(9px, calc(var(--sab) + 6px));
+      }
+      #modal-play-lobby .lobby-grid {
+        gap: clamp(10px, 1.8vw, 16px);
+      }
+      #modal-play-lobby .lobby-left-col {
+        gap: 6.5px;
+      }
+      #modal-play-lobby .lobby-ai-card {
+        padding: 8px 10px;
+        gap: 3.5px;
+      }
+      #modal-play-lobby .lobby-ai-cta {
+        margin-top: 2px;
+      }
+      #modal-play-lobby .lobby-brown-btn {
+        padding: 6px 10px;
+      }
+      #modal-play-lobby .lobby-brown-btn.join {
+        padding: 7.5px 10px;
+      }
+      #modal-play-lobby .lobby-groups-hdr {
+        padding: 8px 13px 7px;
+      }
+      #modal-play-lobby .groups-list {
+        padding: 8px 11px;
+        gap: 7.5px;
+      }
+      #modal-play-lobby .grp-card {
+        padding: 8.5px 12px;
+        gap: 10px;
+      }
+      #modal-play-lobby .lobby-groups-footer {
+        padding: 5.5px 10px;
+      }
+    }
+    @media (max-width: 700px) {
+      #modal-play-lobby .lobby-grid {
+        grid-template-columns: 37.5% minmax(0, 1fr);
+      }
+      #modal-play-lobby .lobby-enter-btn {
+        padding: 6px 12px;
+      }
+    }
+
     #modal-profile { z-index: 96; }
 
-    /* Shared Groups List & Badges (used in Transitional Play Lobby & Group Hub) */
-    .groups-list {
-      flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
-      display: flex; flex-direction: column; gap: 7px; padding-right: 2px;
-    }
-    .grp-card {
-      background: rgba(0,0,0,0.34);
-      border: 1px solid rgba(245,197,66,0.34);
-      border-radius: 11px;
-      padding: 9px 11px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      cursor: pointer;
-      transition: border-color 0.14s ease, background 0.14s ease;
-    }
-    .grp-card:hover { border-color: var(--gold); background: rgba(245,197,66,0.1); }
-    .grp-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .grp-name { font-size: 14px; font-weight: 900; color: #fef08a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .grp-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .grp-badges { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    /* Shared Badges (used in Group Hub & Waiting Room) */
     .badge-pill {
       padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 900;
       background: rgba(22,163,74,0.35); border: 1px solid rgba(134,239,172,0.45); color: #bbf7d0;
@@ -4101,22 +4726,97 @@
   </div>
 </div>
 
-<!-- ==================== MODAL: TRANSITIONAL PLAY LOBBY ('開局') ==================== -->
-<div id="modal-play-lobby" class="modal-bg hidden">
-  <div class="play-lobby-card">
-    <div class="play-lobby-bar">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <button type="button" id="btn-close-play-lobby" class="btn xs">← 返回主頁</button>
-        <span style="font-size:14.5px;font-weight:900;color:#fde68a;">🀄 開局大廳・群組與單機</span>
-      </div>
-      <div class="play-lobby-quick">
-        <button type="button" id="btn-home-solo-ai" class="btn gold xs">🤖 單機打 AI</button>
-        <button type="button" id="btn-home-join-room" class="btn green xs">🌐 加入麻將群組</button>
-        <button type="button" id="btn-open-create-group" class="btn gold-outline xs">＋ 建立新群組</button>
-      </div>
+<!-- ==================== MODAL: FULL-SCREEN LION ROCK PLAY LOBBY ('開局大廳') ==================== -->
+<div id="modal-play-lobby" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="lobby-modal-title">
+  <header class="lobby-topbar">
+    <div class="lobby-topbar-left">
+      <button type="button" id="btn-close-play-lobby" class="lobby-back-btn" aria-label="返回主頁">
+        <svg class="lobby-back-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"/>
+          <path d="M11 6l-6 6 6 6"/>
+        </svg>
+        <span>返回主頁</span>
+      </button>
+      <h2 id="lobby-modal-title" class="lobby-page-title">開局大廳</h2>
     </div>
-    <div style="font-size:11.5px;font-weight:800;color:#bbf7d0;flex-shrink:0;">我的麻將群組（點擊進入群組開桌或續戰）</div>
-    <div id="home-groups-list" class="groups-list"></div>
+    <button type="button" id="btn-lobby-profile" class="lobby-profile-pill" aria-label="修改玩家暱稱">
+      <span class="lobby-profile-avatar" aria-hidden="true">
+        <span class="lobby-avatar-tile" id="lobby-avatar-tile"></span>
+      </span>
+      <span class="lobby-profile-name" id="lobby-profile-name">雀友_阿發</span>
+    </button>
+  </header>
+
+  <div class="lobby-stage">
+    <div class="lobby-grid">
+      <!-- Left Column: Solo AI Emerald Card + Create/Join Group Actions -->
+      <div class="lobby-left-col">
+        <div id="btn-home-solo-ai" class="lobby-ai-card" role="button" tabindex="0" aria-label="單機打 AI，立即開局">
+          <div class="lobby-ai-inner-frame" aria-hidden="true"></div>
+          <svg class="lobby-ai-corner tl" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+            <path d="M3 28V3H28M8 22V8H22M13 17V13H17"/>
+          </svg>
+          <svg class="lobby-ai-corner tr" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+            <path d="M3 28V3H28M8 22V8H22M13 17V13H17"/>
+          </svg>
+          <svg class="lobby-ai-corner br" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+            <path d="M3 28V3H28M8 22V8H22M13 17V13H17"/>
+          </svg>
+          <svg class="lobby-ai-corner bl" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+            <path d="M3 28V3H28M8 22V8H22M13 17V13H17"/>
+          </svg>
+
+          <div class="lobby-ai-emblem" aria-hidden="true">
+            <div class="lobby-ai-tile" id="lobby-ai-tile"></div>
+            <svg class="lobby-ai-bot" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line x1="22" y1="6.5" x2="22" y2="12.5" stroke="#eef7f3" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="22" cy="5" r="2.6" fill="#fffdf6" stroke="#184d3a" stroke-width="1"/>
+              <rect x="4.5" y="19" width="4" height="10" rx="2" fill="#d9eae3" stroke="#164635" stroke-width="1.2"/>
+              <rect x="35.5" y="19" width="4" height="10" rx="2" fill="#d9eae3" stroke="#164635" stroke-width="1.2"/>
+              <rect x="8" y="12" width="28" height="23" rx="8.5" fill="#f7fbf9" stroke="#174a38" stroke-width="1.6"/>
+              <rect x="12.5" y="16.5" width="19" height="11.5" rx="4.2" fill="#173e30"/>
+              <circle cx="18.2" cy="22.2" r="2.2" fill="#7ff2cb"/>
+              <circle cx="25.8" cy="22.2" r="2.2" fill="#7ff2cb"/>
+              <path d="M18.2 31.2H25.8" stroke="#1d5943" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="lobby-ai-title">單機打 AI</div>
+          <div class="lobby-ai-sub">無須聯網・隨時開桌・智能對戰練習</div>
+          <span class="lobby-ai-cta">立即開局 →</span>
+        </div>
+
+        <button type="button" id="btn-open-create-group" class="lobby-brown-btn create">
+          <span class="lobby-brown-main">＋ 建立新群組</span>
+          <span class="lobby-brown-sub">自訂番數與規則</span>
+        </button>
+
+        <button type="button" id="btn-home-join-room" class="lobby-brown-btn join">
+          <svg class="lobby-join-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+            <polyline points="10 17 15 12 10 7"/>
+            <line x1="15" y1="12" x2="3" y2="12"/>
+          </svg>
+          <span class="lobby-brown-main">加入麻將群組</span>
+        </button>
+      </div>
+
+      <!-- Right Column: Warm Ivory Frosted Glass '我的麻將群組' Panel -->
+      <section class="lobby-groups-panel" aria-labelledby="lobby-groups-heading">
+        <div class="lobby-groups-hdr">
+          <svg class="lobby-groups-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="3" y="3" width="8" height="8" rx="2"/>
+            <rect x="13" y="3" width="8" height="8" rx="2"/>
+            <rect x="3" y="13" width="8" height="8" rx="2"/>
+            <rect x="13" y="13" width="8" height="8" rx="2"/>
+          </svg>
+          <h3 id="lobby-groups-heading" class="lobby-groups-title">我的麻將群組</h3>
+          <span class="lobby-groups-count" id="lobby-groups-count">(0)</span>
+        </div>
+        <div id="home-groups-list" class="groups-list"></div>
+        <div class="lobby-groups-footer">點擊「進入」查看群組戰績與開桌・群組資料自動保存</div>
+      </section>
+    </div>
   </div>
 </div>
 
@@ -6166,13 +6866,27 @@ function runAITurn(seatIdx) {
 // ============================================================
 const DEFAULT_HOME_NICKNAME = '雀友_阿發';
 
+function escapeLobbyHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function syncHomeProfileUI() {
   const saved = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
     ? window.HKNet.getSavedPlayerName().trim() : '';
+  const displayName = saved || DEFAULT_HOME_NICKNAME;
   const nameEl = document.getElementById('home-profile-name');
-  if (nameEl) nameEl.textContent = saved || DEFAULT_HOME_NICKNAME;
+  if (nameEl) nameEl.textContent = displayName;
+  const lobbyNameEl = document.getElementById('lobby-profile-name');
+  if (lobbyNameEl) lobbyNameEl.textContent = displayName;
   const avTile = document.getElementById('home-avatar-tile');
   if (avTile && !avTile.hasChildNodes()) avTile.innerHTML = tileFaceHTML(31);
+  const lobbyAvTile = document.getElementById('lobby-avatar-tile');
+  if (lobbyAvTile && !lobbyAvTile.hasChildNodes()) lobbyAvTile.innerHTML = tileFaceHTML(31);
   const modalAvTile = document.getElementById('modal-profile-avatar-tile');
   if (modalAvTile && !modalAvTile.hasChildNodes()) modalAvTile.innerHTML = tileFaceHTML(31);
 }
@@ -6182,12 +6896,21 @@ function setHomePlayLobbyOpen(open) {
   const homeEl = document.getElementById('screen-home');
   if (!lobby) return;
   if (open) {
+    const aiTile = document.getElementById('lobby-ai-tile');
+    if (aiTile && !aiTile.hasChildNodes()) aiTile.innerHTML = tileFaceHTML(7);
+    syncHomeProfileUI();
     renderHomeGroupsList();
     lobby.classList.remove('hidden');
-    if (homeEl) homeEl.classList.add('home-anim-paused');
+    if (homeEl) {
+      homeEl.classList.add('home-anim-paused');
+      homeEl.classList.add('home-lobby-open');
+    }
   } else {
     lobby.classList.add('hidden');
-    if (homeEl && app.screen === 'home') homeEl.classList.remove('home-anim-paused');
+    if (homeEl) {
+      homeEl.classList.remove('home-lobby-open');
+      if (app.screen === 'home') homeEl.classList.remove('home-anim-paused');
+    }
   }
 }
 
@@ -6276,25 +6999,61 @@ function renderHomeGroupsList() {
   const listEl = document.getElementById('home-groups-list');
   if (!listEl) return;
   const groups = window.HKGroups.getGroups();
+  const countEl = document.getElementById('lobby-groups-count');
+  if (countEl) countEl.textContent = `(${groups.length})`;
+
+  if (!groups.length) {
+    listEl.innerHTML = `
+      <div class="lobby-groups-empty">
+        <svg class="lobby-groups-empty-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/>
+          <rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/>
+          <rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/>
+          <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/>
+        </svg>
+        <div class="lobby-groups-empty-txt">尚未加入任何麻將群組，可由左側建立新群組或輸入群碼加入</div>
+      </div>
+    `;
+    return;
+  }
+
   listEl.innerHTML = groups.map(g => {
     const lb = window.HKGroups.getLeaderboard(g.id);
     const leader = lb[0];
     const topStr = leader && leader.tablesPlayed > 0
-      ? `榜首：${leader.name} (${leader.totalScore >= 0 ? '+' : ''}${leader.totalScore})`
+      ? `榜首：${escapeLobbyHtml(leader.name)} (${leader.totalScore >= 0 ? '+' : ''}${leader.totalScore})`
       : `起糊 ${g.defaultConfig.minFan}番・上限 ${g.defaultConfig.maxFan}番`;
+    const code = escapeLobbyHtml(g.syncCode || '------');
     return `
-      <div class="grp-card" data-open-grp="${g.id}">
+      <div class="grp-card" data-open-grp="${escapeLobbyHtml(g.id)}">
         <div class="grp-meta">
-          <div class="grp-name">${g.name}</div>
-          <div class="grp-sub">群碼 ${g.syncCode || '------'}・${g.members.length} 位玩家・已結算 ${g.history.length} 桌・${topStr}</div>
+          <div class="grp-name">${escapeLobbyHtml(g.name)}</div>
+          <div class="grp-code-row">
+            <button type="button" class="lobby-code-pill" data-copy-code="${code}" title="點擊複製群組碼">群碼 ${code}</button>
+            ${g.savedTables.length ? `<span class="lobby-saved-pill">💾 ${g.savedTables.length} 桌</span>` : ''}
+          </div>
+          <div class="grp-sub">${g.members.length} 位玩家・已結算 ${g.history.length} 桌・${topStr}</div>
         </div>
         <div class="grp-badges">
-          ${g.savedTables.length ? `<span class="badge-pill amber">💾 ${g.savedTables.length} 桌</span>` : ''}
-          <span class="btn gold xs">進入 →</span>
+          <span class="lobby-enter-btn">進入 →</span>
         </div>
       </div>
     `;
   }).join('');
+
+  listEl.querySelectorAll('[data-copy-code]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const code = btn.dataset.copyCode;
+      if (!code || code === '------') return;
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(() => {});
+        }
+      } catch (_) {}
+      showToast(`已複製群組碼 ${code}`);
+    });
+  });
 
   listEl.querySelectorAll('[data-open-grp]').forEach(card => {
     card.addEventListener('click', () => { tryLockLandscape(); openGroup(card.dataset.openGrp); });
@@ -6309,6 +7068,8 @@ function renderHome() {
       `<div class="home-hero-tile t-mid" aria-label="青發">${tileFaceHTML(32)}</div>` +
       `<div class="home-hero-tile t-right" aria-label="白板">${tileFaceHTML(33)}</div>`;
   }
+  const lobbyAiTileEl = document.getElementById('lobby-ai-tile');
+  if (lobbyAiTileEl && !lobbyAiTileEl.hasChildNodes()) lobbyAiTileEl.innerHTML = tileFaceHTML(7);
   syncHomeProfileUI();
   renderHomeGroupsList();
 }
@@ -8100,10 +8861,15 @@ const _btnHomePlay = document.getElementById('btn-home-play');
 if (_btnHomePlay) _btnHomePlay.onclick = () => { tryLockLandscape(); setHomePlayLobbyOpen(true); };
 const _btnClosePlayLobby = document.getElementById('btn-close-play-lobby');
 if (_btnClosePlayLobby) _btnClosePlayLobby.onclick = () => setHomePlayLobbyOpen(false);
-const _playLobbyBg = document.getElementById('modal-play-lobby');
-if (_playLobbyBg) {
-  _playLobbyBg.addEventListener('click', (e) => {
-    if (e.target === _playLobbyBg) setHomePlayLobbyOpen(false);
+const _btnLobbyProfile = document.getElementById('btn-lobby-profile');
+if (_btnLobbyProfile) _btnLobbyProfile.onclick = openProfileModal;
+const _btnSoloAiCard = document.getElementById('btn-home-solo-ai');
+if (_btnSoloAiCard) {
+  _btnSoloAiCard.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      _btnSoloAiCard.click();
+    }
   });
 }
 const _btnHomeSettings = document.getElementById('btn-home-settings');

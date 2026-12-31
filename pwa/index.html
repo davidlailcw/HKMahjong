@@ -2911,6 +2911,541 @@
       #modal-rules .ft-tab { padding: 8px 7.5px; font-size: 10.5px; letter-spacing: -0.015em; white-space: nowrap; }
     }
 
+    /* ========== #modal-settings: Warm Ivory Frosted Glass & Grouped Two-Column Theme ========== */
+    #modal-settings.modal-bg {
+      background: rgba(15, 22, 18, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      /* v28: physical horizontal centering aligned to Home Indicator while avoiding Dynamic Island on either side */
+      padding:
+        max(10px, var(--sat))
+        calc(max(var(--safe-l), var(--safe-r)) + 12px)
+        max(10px, var(--sab))
+        calc(max(var(--safe-l), var(--safe-r)) + 12px);
+    }
+    #modal-settings .settings-card {
+      width: min(100%, 736px);
+      max-width: 736px;
+      max-height: 100%;
+      padding: 0;
+      gap: 0;
+      border-radius: 18px;
+      border: 1.2px solid rgba(204, 181, 134, 0.68);
+      background: rgba(252, 248, 240, 0.92);
+      backdrop-filter: blur(18px) saturate(1.15);
+      -webkit-backdrop-filter: blur(18px) saturate(1.15);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        0 20px 52px rgba(18, 16, 10, 0.34),
+        0 4px 14px rgba(18, 16, 10, 0.14);
+      color: #3d3022;
+      overflow: hidden;
+    }
+    #modal-settings .settings-hdr {
+      padding: 11px 16px 10px 18px;
+      border-bottom: 1px solid rgba(196, 173, 130, 0.48);
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.72) 0%, rgba(250, 244, 232, 0.32) 100%);
+      gap: 10px;
+    }
+    #modal-settings .settings-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    #modal-settings .settings-title-ico {
+      width: 21px;
+      height: 21px;
+      color: #9b7334;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 1px rgba(120, 82, 24, 0.18));
+    }
+    #modal-settings .settings-title-ico svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #modal-settings .settings-title {
+      margin: 0;
+      font-size: clamp(14.5px, 2.2vw, 18px);
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      color: #5b401f;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #modal-settings .settings-hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    #modal-settings .settings-done-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 15px;
+      border-radius: 10px;
+      border: 1.3px solid #d7b66b;
+      background: linear-gradient(180deg, #2e9366 0%, #1d704a 100%);
+      box-shadow:
+        inset 0 0 0 1.4px rgba(255, 244, 206, 0.30),
+        inset 0 1px 0 rgba(255, 255, 255, 0.36),
+        0 3px 10px rgba(20, 82, 52, 0.26);
+      color: #fffef9;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-shadow: 0 1px 2px rgba(10, 44, 28, 0.36);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: filter 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+    }
+    #modal-settings .settings-done-btn:hover {
+      filter: brightness(1.05);
+      box-shadow:
+        inset 0 0 0 1.4px rgba(255, 246, 214, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.44),
+        0 4px 12px rgba(20, 82, 52, 0.32);
+    }
+    #modal-settings .settings-done-btn:active {
+      transform: scale(0.96);
+    }
+    #modal-settings .settings-done-ico {
+      width: 15px;
+      height: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #modal-settings .settings-done-ico svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #modal-settings .settings-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(186, 164, 128, 0.72);
+      background: rgba(255, 253, 248, 0.78);
+      color: #6b563c;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+    #modal-settings .settings-close-btn svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+    #modal-settings .settings-close-btn:hover {
+      background: #ffffff;
+      border-color: #b4935c;
+      color: #3d2a16;
+    }
+    #modal-settings .settings-close-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Scrollable grouped content area (fits on 1 screen on standard landscape phones, scrolls gracefully if very short or expanded) */
+    #modal-settings .settings-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 12px 18px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      background: rgba(253, 250, 243, 0.42);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(130, 115, 94, 0.30) transparent;
+    }
+    #modal-settings .settings-body::-webkit-scrollbar { width: 5px; }
+    #modal-settings .settings-body::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+    #modal-settings .settings-body::-webkit-scrollbar-track { background: transparent; }
+    #modal-settings .settings-body::-webkit-scrollbar-thumb {
+      background: rgba(130, 115, 94, 0.28);
+      border-radius: 999px;
+    }
+    #modal-settings .settings-body::-webkit-scrollbar-thumb:hover {
+      background: rgba(130, 115, 94, 0.46);
+    }
+
+    #modal-settings .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #modal-settings .settings-group-title {
+      font-size: 12.5px;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      color: #4d3924;
+      padding: 0 2px;
+      line-height: 1.25;
+    }
+    #modal-settings .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    #modal-settings .settings-opt {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 46px;
+      padding: 7px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(206, 190, 164, 0.64);
+      background: rgba(255, 254, 250, 0.90);
+      box-shadow:
+        0 2px 7px rgba(68, 52, 28, 0.055),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+    }
+    #modal-settings .settings-opt.settings-toggle {
+      cursor: pointer;
+    }
+    #modal-settings .settings-opt.settings-toggle:hover {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: rgba(188, 162, 114, 0.82);
+    }
+    #modal-settings .settings-opt.settings-toggle:active {
+      transform: scale(0.99);
+    }
+    #modal-settings .settings-opt-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: #36281b;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Native <select> styled with warm ivory double-gold frame + bronze-gold chevron */
+    #modal-settings .settings-select {
+      flex: 0 0 auto;
+      width: 152px;
+      max-width: 60%;
+      height: 32px;
+      padding: 0 28px 0 11px;
+      border-radius: 9px;
+      border: 1.25px solid #c7a663;
+      background-color: #fcf7eb;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23997338' d='M2.2 4.1a.65.65 0 0 1 .92 0L6 6.98l2.88-2.88a.65.65 0 1 1 .92.92L6.46 8.36a.65.65 0 0 1-.92 0L2.2 5.02a.65.65 0 0 1 0-.92Z'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, #fffdf7 0%, #f6ede0 100%);
+      background-repeat: no-repeat, no-repeat;
+      background-position: right 9px center, 0 0;
+      background-size: 11px 11px, 100% 100%;
+      box-shadow:
+        inset 0 0 0 1.4px rgba(255, 253, 246, 0.92),
+        inset 0 0 0 2.4px rgba(204, 174, 114, 0.44),
+        0 1px 2px rgba(68, 50, 24, 0.08);
+      color: #2f2317;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.2;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      outline: none;
+      text-overflow: ellipsis;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    #modal-settings .settings-select:hover:not(:disabled) {
+      border-color: #b48d44;
+    }
+    #modal-settings .settings-select:focus-visible {
+      border-color: #268257;
+      box-shadow:
+        inset 0 0 0 1.4px rgba(255, 253, 246, 0.95),
+        0 0 0 2.5px rgba(38, 130, 87, 0.24);
+    }
+    #modal-settings .settings-select:disabled {
+      opacity: 0.56;
+      cursor: not-allowed;
+      border-color: rgba(182, 168, 144, 0.72);
+      color: #7b6c5a;
+    }
+
+    /* Custom jade rounded-square checkbox + pure-CSS synced status label */
+    #modal-settings .settings-check-ctrl {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    #modal-settings .settings-check-input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      pointer-events: none;
+    }
+    #modal-settings .settings-check-box {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1.35px solid #c3a56a;
+      background: linear-gradient(180deg, #fffdf8 0%, #f3ead8 100%);
+      box-shadow:
+        inset 0 1px 2px rgba(72, 54, 28, 0.10),
+        0 1px 2px rgba(68, 50, 24, 0.06);
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #modal-settings .settings-check-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.35 6.5 11.4 12.6 4.8' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+      opacity: 0;
+      transform: scale(0.72);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    #modal-settings .settings-check-input:checked + .settings-check-box {
+      border-color: #d3b165;
+      background: linear-gradient(180deg, #2e9366 0%, #1d704a 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 248, 222, 0.42),
+        0 2px 6px rgba(24, 96, 62, 0.28);
+    }
+    #modal-settings .settings-check-input:checked + .settings-check-box::after {
+      opacity: 1;
+      transform: scale(1);
+    }
+    #modal-settings .settings-check-input:focus-visible + .settings-check-box {
+      box-shadow: 0 0 0 2.5px rgba(38, 130, 87, 0.30);
+    }
+    #modal-settings .settings-check-state {
+      font-size: 12.5px;
+      font-weight: 800;
+      min-width: 28px;
+      text-align: right;
+      white-space: nowrap;
+      color: #847361;
+      transition: color 0.14s ease;
+    }
+    #modal-settings .settings-check-state::after {
+      content: '關閉';
+    }
+    #modal-settings .settings-check-input:checked ~ .settings-check-state {
+      color: #1d6f49;
+    }
+    #modal-settings .settings-check-input:checked ~ .settings-check-state::after {
+      content: '開啟';
+    }
+
+    /* Conditional in-game action bar & early-settle confirm card (warm ivory harmonized) */
+    #modal-settings .settings-ingame-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      padding-top: 2px;
+    }
+    #modal-settings .settings-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+    }
+    #modal-settings .settings-action-btn:active {
+      transform: scale(0.98);
+    }
+    #modal-settings .settings-action-btn.save {
+      border: 1.2px solid #cfa95e;
+      background: linear-gradient(180deg, #fffdf7 0%, #f6ebd4 100%);
+      color: #6b4712;
+      box-shadow: 0 2px 6px rgba(96, 68, 22, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    }
+    #modal-settings .settings-action-btn.save:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #faefda 100%);
+      border-color: #b98e3d;
+    }
+    #modal-settings .settings-action-btn.danger {
+      border: 1.2px solid rgba(206, 98, 92, 0.68);
+      background: linear-gradient(180deg, #fff7f6 0%, #fce8e6 100%);
+      color: #a62626;
+      box-shadow: 0 2px 6px rgba(148, 42, 38, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    #modal-settings .settings-action-btn.danger:hover {
+      background: linear-gradient(180deg, #fffafa 0%, #f9dcd9 100%);
+      border-color: #c94a44;
+    }
+    #modal-settings .settings-early-confirm {
+      background: rgba(255, 245, 243, 0.94);
+      border: 1.2px solid rgba(208, 114, 108, 0.62);
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 2px 8px rgba(138, 38, 34, 0.08);
+    }
+    #modal-settings .settings-early-title {
+      font-size: 12px;
+      font-weight: 900;
+      color: #8f2424;
+      line-height: 1.35;
+    }
+    #modal-settings .settings-early-preview {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 5px;
+      font-size: 11.5px;
+    }
+    #modal-settings .settings-early-note {
+      grid-column: 1 / -1;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 7px;
+    }
+    #modal-settings .settings-early-note.warn {
+      background: rgba(246, 220, 152, 0.45);
+      color: #854d0e;
+    }
+    #modal-settings .settings-early-note.info {
+      background: rgba(212, 240, 224, 0.72);
+      color: #166534;
+    }
+    #modal-settings .settings-early-row {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(214, 188, 172, 0.56);
+      color: #3a2b1e;
+      padding: 4.5px 8px;
+      border-radius: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+    #modal-settings .res-delta-pos { color: #15803d; }
+    #modal-settings .res-delta-neg { color: #b91c1c; }
+    #modal-settings .settings-early-btns {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    #modal-settings .settings-early-cancel {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(186, 164, 128, 0.76);
+      background: rgba(255, 253, 248, 0.92);
+      color: #5a4632;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #modal-settings .settings-early-ok {
+      padding: 5px 13px;
+      border-radius: 8px;
+      border: 1px solid #c99736;
+      background: linear-gradient(180deg, #e7b54a 0%, #c88b1e 100%);
+      color: #2b1a04;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(154, 102, 16, 0.24);
+    }
+
+    /* Bottom fixed hint bar */
+    #modal-settings .settings-footer {
+      flex-shrink: 0;
+      border-top: 1px solid rgba(196, 173, 130, 0.42);
+      background: linear-gradient(180deg, rgba(249, 244, 234, 0.88) 0%, rgba(244, 237, 224, 0.96) 100%);
+      padding: 7px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #6b5946;
+      text-align: center;
+    }
+    #modal-settings .settings-footer-ico {
+      width: 13px;
+      height: 13px;
+      color: #c28e30;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #modal-settings .settings-footer-ico svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Compact adjustments for landscape mobile viewports (height 375-430px) to fit 1 screen cleanly */
+    @media (max-height: 430px) {
+      #modal-settings.modal-bg {
+        padding:
+          max(7px, var(--sat))
+          calc(max(var(--safe-l), var(--safe-r)) + 10px)
+          max(7px, var(--sab))
+          calc(max(var(--safe-l), var(--safe-r)) + 10px);
+      }
+      #modal-settings .settings-card { border-radius: 15px; }
+      #modal-settings .settings-hdr { padding: 7.5px 13px 7px 15px; }
+      #modal-settings .settings-title-ico { width: 18px; height: 18px; }
+      #modal-settings .settings-done-btn { height: 28px; padding: 0 12px; font-size: 12px; border-radius: 9px; }
+      #modal-settings .settings-done-ico { width: 13.5px; height: 13.5px; }
+      #modal-settings .settings-close-btn { width: 27px; height: 27px; }
+      #modal-settings .settings-body { padding: 8px 14px 9px; gap: 7.5px; }
+      #modal-settings .settings-group { gap: 4.5px; }
+      #modal-settings .settings-group-title { font-size: 11.5px; }
+      #modal-settings .settings-grid { gap: 8px; }
+      #modal-settings .settings-opt { min-height: 38px; padding: 5px 11px; border-radius: 10px; gap: 8px; }
+      #modal-settings .settings-opt-label { font-size: 12px; }
+      #modal-settings .settings-select { width: 136px; height: 28px; font-size: 11.5px; padding: 0 25px 0 9px; border-radius: 8px; }
+      #modal-settings .settings-check-box { width: 20px; height: 20px; border-radius: 5.5px; }
+      #modal-settings .settings-check-state { font-size: 12px; }
+      #modal-settings .settings-ingame-actions { gap: 8px; }
+      #modal-settings .settings-action-btn { min-height: 33px; padding: 6px 10px; font-size: 11.5px; border-radius: 9px; }
+      #modal-settings .settings-footer { padding: 5.5px 12px; font-size: 10.5px; }
+    }
+    @media (max-width: 680px) {
+      #modal-settings .settings-opt { padding: 6px 10px; gap: 6px; }
+      #modal-settings .settings-opt-label { font-size: 12px; }
+      #modal-settings .settings-select { width: 128px; font-size: 11.5px; padding: 0 24px 0 8px; }
+    }
+
     /* Toast Notification */
     #toast-bar {
       position: absolute; top: max(10px, calc(var(--sat) + 6px)); left: 50%; transform: translateX(-50%); z-index: 120;
@@ -3444,66 +3979,124 @@
 </div>
 
 <!-- ==================== MODAL: IN-GAME / HOME SETTINGS ==================== -->
-<div id="modal-settings" class="modal-bg hidden">
-  <div class="modal-card" style="max-width:460px;">
-    <div class="modal-hdr">
-      <h3 id="settings-modal-title" style="margin:0;font-size:14px;font-weight:900;color:#fcd34d;">⚙ 牌局設定與保存／中途算分</h3>
-      <button type="button" id="btn-close-settings" class="btn xs">繼續遊戲</button>
+<div id="modal-settings" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+  <div class="modal-card settings-card">
+    <div class="modal-hdr settings-hdr">
+      <div class="settings-title-wrap">
+        <span class="settings-title-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.2"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </span>
+        <h3 id="settings-modal-title" class="settings-title">遊戲設定</h3>
+      </div>
+      <div class="settings-hdr-actions">
+        <button type="button" id="btn-close-settings" class="settings-done-btn">
+          <span class="settings-done-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M8.5 12.2l2.4 2.4 4.8-5.1"/>
+            </svg>
+          </span>
+          <span id="settings-close-label">完成</span>
+        </button>
+        <button type="button" id="btn-close-settings-x" class="settings-close-btn" aria-label="關閉設定">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
     </div>
-    <div class="modal-scroll">
-      <div class="rules-mini-grid">
-        <div class="lobby-opt">
-          <span>最少起糊番數</span>
-          <select id="set-min-fan" class="sel">
-            <option value="0">0 番（雞糊）</option><option value="1">1 番</option><option value="2">2 番</option>
-            <option value="3">3 番</option><option value="4">4 番</option><option value="5">5 番</option>
-          </select>
+
+    <div class="settings-body">
+      <div class="settings-group">
+        <div class="settings-group-title">番數規則</div>
+        <div class="settings-grid">
+          <div class="settings-opt">
+            <label class="settings-opt-label" for="set-min-fan">最少起糊番數</label>
+            <select id="set-min-fan" class="settings-select">
+              <option value="0">0 番（雞糊）</option><option value="1">1 番</option><option value="2">2 番</option>
+              <option value="3">3 番</option><option value="4">4 番</option><option value="5">5 番</option>
+            </select>
+          </div>
+          <div class="settings-opt">
+            <label class="settings-opt-label" for="set-max-fan">最大番數</label>
+            <select id="set-max-fan" class="settings-select">
+              <option value="8">8 番</option><option value="10">10 番</option><option value="13">13 番</option>
+            </select>
+          </div>
         </div>
-        <div class="lobby-opt">
-          <span>最大番數</span>
-          <select id="set-max-fan" class="sel">
-            <option value="8">8 番</option><option value="10">10 番</option><option value="13">13 番</option>
-          </select>
-        </div>
-        <div class="lobby-opt">
-          <span>思考時間</span>
-          <select id="set-turn-time" class="sel">
-            <option value="10">10 秒（快節奏）</option>
-            <option value="30" selected>30 秒（標準）</option>
-            <option value="60">1 分鐘（60 秒）</option>
-            <option value="0">不限時（練習）</option>
-          </select>
-        </div>
-        <div class="lobby-opt">
-          <span>彈出時間</span>
-          <select id="set-popup-speed" class="sel">
-            <option value="short">短（快節奏）</option>
-            <option value="medium" selected>中（柔和標準）</option>
-            <option value="long">長（慢賞清晰）</option>
-          </select>
-        </div>
-        <label class="lobby-opt">
-          <span>音效開關</span>
-          <input id="set-sound" type="checkbox" checked />
-        </label>
-        <label class="lobby-opt">
-          <span>顯示 3D 牌牆</span>
-          <input id="set-show-walls" type="checkbox" checked />
-        </label>
       </div>
 
-      <div id="settings-ingame-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
-        <button type="button" id="btn-set-save-exit" class="btn gold-outline" style="padding:10px;font-size:12.5px;">💾 保存對局（原位原圈續戰）</button>
-        <button type="button" id="btn-set-early-settle" class="btn danger" style="padding:10px;font-size:12.5px;">🏁 中途結束算分（計入積分榜）</button>
-      </div>
-      <div id="early-settle-confirm" class="hidden" style="background:rgba(153,27,27,0.38);border:1.5px solid rgba(252,165,165,0.65);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
-        <div style="font-size:12px;font-weight:900;color:#fde68a;">確認中途結束並把以下本桌淨分數累計到群組積分榜？</div>
-        <div id="early-settle-preview" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11.5px;"></div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;">
-          <button type="button" id="btn-cancel-early" class="btn xs">取消</button>
-          <button type="button" id="btn-confirm-early" class="btn gold xs">確認結束並記分</button>
+      <div class="settings-group">
+        <div class="settings-group-title">時間節奏</div>
+        <div class="settings-grid">
+          <div class="settings-opt">
+            <label class="settings-opt-label" for="set-turn-time">思考時間</label>
+            <select id="set-turn-time" class="settings-select">
+              <option value="10">10 秒（快節奏）</option>
+              <option value="30" selected>30 秒（標準）</option>
+              <option value="60">1 分鐘（60 秒）</option>
+              <option value="0">不限時（練習）</option>
+            </select>
+          </div>
+          <div class="settings-opt">
+            <label class="settings-opt-label" for="set-popup-speed">彈出時間</label>
+            <select id="set-popup-speed" class="settings-select">
+              <option value="short">短（快節奏）</option>
+              <option value="medium" selected>中（柔和標準）</option>
+              <option value="long">長（慢賞清晰）</option>
+            </select>
+          </div>
         </div>
       </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">影音與顯示</div>
+        <div class="settings-grid">
+          <label class="settings-opt settings-toggle" for="set-sound">
+            <span class="settings-opt-label">音效開關</span>
+            <span class="settings-check-ctrl">
+              <input id="set-sound" class="settings-check-input" type="checkbox" checked />
+              <span class="settings-check-box" aria-hidden="true"></span>
+              <span class="settings-check-state" aria-hidden="true"></span>
+            </span>
+          </label>
+          <label class="settings-opt settings-toggle" for="set-show-walls">
+            <span class="settings-opt-label">顯示 3D 牌牆</span>
+            <span class="settings-check-ctrl">
+              <input id="set-show-walls" class="settings-check-input" type="checkbox" checked />
+              <span class="settings-check-box" aria-hidden="true"></span>
+              <span class="settings-check-state" aria-hidden="true"></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div id="settings-ingame-actions" class="settings-ingame-actions hidden">
+        <button type="button" id="btn-set-save-exit" class="settings-action-btn save">💾 保存對局（原位原圈續戰）</button>
+        <button type="button" id="btn-set-early-settle" class="settings-action-btn danger">🏁 中途結束算分（計入積分榜）</button>
+      </div>
+      <div id="early-settle-confirm" class="settings-early-confirm hidden">
+        <div class="settings-early-title">確認中途結束並把以下本桌淨分數累計到群組積分榜？</div>
+        <div id="early-settle-preview" class="settings-early-preview"></div>
+        <div class="settings-early-btns">
+          <button type="button" id="btn-cancel-early" class="settings-early-cancel">取消</button>
+          <button type="button" id="btn-confirm-early" class="settings-early-ok">確認結束並記分</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-footer">
+      <span class="settings-footer-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 18h6"/>
+          <path d="M10 22h4"/>
+          <path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1.1 2h5.8c.1-.8.5-1.5 1.1-2A7 7 0 0 0 12 2z"/>
+        </svg>
+      </span>
+      <span id="settings-footer-hint">所有設定變更即時生效・時間與牌牆偏好將自動保存</span>
     </div>
   </div>
 </div>
@@ -6074,11 +6667,20 @@ function applySeatCardAnchors(metrics) {
 function openSettingsModal(context) {
   const isHomeCtx = context === 'home' || (context !== 'game' && app.screen !== 'game');
   const titleEl = document.getElementById('settings-modal-title');
+  const closeLabelEl = document.getElementById('settings-close-label');
   const closeBtn = document.getElementById('btn-close-settings');
   const ingameWrap = document.getElementById('settings-ingame-actions');
-  if (titleEl) titleEl.textContent = isHomeCtx ? '⚙ 遊戲設定' : '⚙ 牌局設定與保存／中途算分';
-  if (closeBtn) closeBtn.textContent = isHomeCtx ? '完成' : '繼續遊戲';
+  const hintEl = document.getElementById('settings-footer-hint');
+  if (titleEl) titleEl.textContent = isHomeCtx ? '遊戲設定' : '牌局設定與保存／中途算分';
+  if (closeLabelEl) closeLabelEl.textContent = isHomeCtx ? '完成' : '繼續遊戲';
+  else if (closeBtn) closeBtn.textContent = isHomeCtx ? '完成' : '繼續遊戲';
   if (ingameWrap) ingameWrap.classList.toggle('hidden', isHomeCtx);
+  if (hintEl) {
+    const isGuestInGame = !isHomeCtx && mp.mode === 'guest';
+    hintEl.textContent = isGuestInGame
+      ? '番數規則由桌主控制・其餘設定變更即時生效'
+      : '所有設定變更即時生效・時間與牌牆偏好將自動保存';
+  }
 
   const minEl = document.getElementById('set-min-fan');
   const maxEl = document.getElementById('set-max-fan');
@@ -6097,6 +6699,8 @@ function openSettingsModal(context) {
   const swEl = document.getElementById('set-show-walls');
   if (swEl) swEl.checked = showWalls3D;
   document.getElementById('early-settle-confirm').classList.add('hidden');
+  const bodyEl = document.querySelector('#modal-settings .settings-body');
+  if (bodyEl) bodyEl.scrollTop = 0;
   document.getElementById('modal-settings').classList.remove('hidden');
 }
 
@@ -6107,8 +6711,8 @@ function showEarlySettlePreview() {
   const isMixedAI = humanCount < 4;
   const note = state.groupId
     ? (humanCount <= 1
-      ? '<div style="grid-column:1/-1;font-size:10px;color:#fde68a;">🛡 僅 1 位真人混 AI：入榜分為 0（防刷分）</div>'
-      : (isMixedAI ? '<div style="grid-column:1/-1;font-size:10px;color:#86efac;">⚖️ 混 AI 桌將依「真人相對差額」零和入榜</div>' : ''))
+      ? '<div class="settings-early-note warn">🛡 僅 1 位真人混 AI：入榜分為 0（防刷分）</div>'
+      : (isMixedAI ? '<div class="settings-early-note info">⚖️ 混 AI 桌將依「真人相對差額」零和入榜</div>' : ''))
     : '';
   preview.innerHTML = note + state.seats.map((s, idx) => {
     const d = (s.score || 0) - STARTING_CHIPS;
@@ -6116,12 +6720,14 @@ function showEarlySettlePreview() {
     const lb = relDeltas[idx];
     const cls = d > 0 ? 'res-delta-pos' : (d < 0 ? 'res-delta-neg' : '');
     const lbCls = lb > 0 ? 'res-delta-pos' : (lb < 0 ? 'res-delta-neg' : '');
-    return `<div style="background:rgba(0,0,0,0.34);padding:4px 7px;border-radius:6px;display:flex;justify-content:space-between;gap:6px;">
+    return `<div class="settings-early-row">
       <span>${s.name}${isAIFiller ? '(AI)' : ''}</span>
       <span><b class="${cls}">${d > 0 ? '+' : ''}${d}</b>${(state.groupId && isMixedAI && !isAIFiller) ? ` → 榜<b class="${lbCls}">${lb > 0 ? '+' : ''}${lb}</b>` : ''}</span>
     </div>`;
   }).join('');
-  document.getElementById('early-settle-confirm').classList.remove('hidden');
+  const confirmEl = document.getElementById('early-settle-confirm');
+  confirmEl.classList.remove('hidden');
+  if (confirmEl.scrollIntoView) confirmEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function renderRotatedTileHTML(kind, size, rotDeg = 0, extraClass = '', isBack = false) {
@@ -7674,10 +8280,19 @@ document.getElementById('btn-game-settings').onclick = () => {
   document.getElementById('btn-set-save-exit').textContent = isSolo ? '← 返回主頁' : (isGuest ? '← 離開牌桌' : '💾 保存對局（原位原圈續戰）');
   document.getElementById('btn-set-early-settle').classList.toggle('hidden', isGuest || isSolo);
 };
-document.getElementById('btn-close-settings').onclick = () => {
+function closeSettingsModal() {
   document.getElementById('modal-settings').classList.add('hidden');
   if (app.screen === 'game') renderGame();
-};
+}
+document.getElementById('btn-close-settings').onclick = closeSettingsModal;
+const _btnCloseSettingsX = document.getElementById('btn-close-settings-x');
+if (_btnCloseSettingsX) _btnCloseSettingsX.onclick = closeSettingsModal;
+const _settingsModalBg = document.getElementById('modal-settings');
+if (_settingsModalBg) {
+  _settingsModalBg.addEventListener('click', (e) => {
+    if (e.target === _settingsModalBg) closeSettingsModal();
+  });
+}
 document.getElementById('btn-set-early-settle').onclick = showEarlySettlePreview;
 document.getElementById('btn-cancel-early').onclick = () => document.getElementById('early-settle-confirm').classList.add('hidden');
 document.getElementById('btn-confirm-early').onclick = () => {

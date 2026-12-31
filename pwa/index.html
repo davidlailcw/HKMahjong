@@ -60,11 +60,10 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 100vw;
+      width: 100%;
+      height: 100%;
       height: 100dvh;
       overflow: hidden;
-      position: fixed;
-      inset: 0;
       background: #0d2807;
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans CJK HK", "Noto Sans TC", "Heiti TC", sans-serif;
@@ -74,8 +73,28 @@
       user-select: none;
       -webkit-text-size-adjust: 100%;
     }
+    /* iOS Standalone PWA (viewport-fit=cover + black-translucent):
+       Use 100vh instead of 100dvh so WebKit expands portrait viewport to full physical height
+       (WebKit Bug 254868) instead of clipping content one status-bar height above the bottom edge. */
+    @media (display-mode: standalone), (display-mode: fullscreen) {
+      :root {
+        --sh: calc(100vh - var(--sat) - var(--sab));
+      }
+      html, body {
+        height: 100vh;
+        min-height: 100vh;
+      }
+    }
+    html[data-standalone="1"] {
+      --sh: calc(100vh - var(--sat) - var(--sab));
+    }
+    html[data-standalone="1"],
+    html[data-standalone="1"] body {
+      height: 100vh;
+      min-height: 100vh;
+    }
 
-    /* ========== FULL-BLEED LANDSCAPE STAGE (DYNAMIC ISLAND SIDE BLURRED, NON-NOTCH & BOTTOM FULL BLEED) ========== */
+    /* ========== FULL-BLEED LANDSCAPE STAGE (FULL PHYSICAL SCREEN CRISP BLEED) ========== */
     #app-stage {
       position: fixed;
       inset: 0;
@@ -94,10 +113,6 @@
     html[data-notch-side="portrait"],
     html[data-notch-side="portrait"] body {
       background: #120c08;
-      bottom: auto;
-      height: var(--portrait-full-h, max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab))));
-      min-height: var(--portrait-full-h, max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab))));
-      overflow: visible;
     }
     html[data-notch-side="portrait"] #app-stage {
       pointer-events: none;
@@ -105,22 +120,13 @@
     html[data-notch-side="portrait"] #screen-home * {
       animation-play-state: paused !important;
     }
-    html[data-notch-side="portrait"] .home-bg-ext,
-    html[data-notch-side="portrait"] .home-notch-tint,
-    html[data-notch-side="portrait"] .screen-notch-veil {
-      display: none !important;
-    }
 
     #portrait-rotate-guard {
       display: none;
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: auto;
+      inset: 0;
       width: 100%;
-      height: var(--portrait-full-h, max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab))));
-      min-height: var(--portrait-full-h, max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab))));
+      height: 100%;
       z-index: 9999;
       overflow: hidden;
       background: #120c08;
@@ -129,6 +135,14 @@
       user-select: none;
       -webkit-user-select: none;
     }
+    @media (display-mode: standalone), (display-mode: fullscreen) {
+      #portrait-rotate-guard {
+        min-height: 100vh;
+      }
+    }
+    html[data-standalone="1"] #portrait-rotate-guard {
+      min-height: 100vh;
+    }
     html[data-notch-side="portrait"] #portrait-rotate-guard {
       display: block;
     }
@@ -136,10 +150,6 @@
       html:not([data-notch-side]),
       html:not([data-notch-side]) body {
         background: #120c08;
-        bottom: auto;
-        height: max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab)));
-        min-height: max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab)));
-        overflow: visible;
       }
       html:not([data-notch-side]) #portrait-rotate-guard {
         display: block;
@@ -161,6 +171,7 @@
       inset: -2px;
       pointer-events: none;
       background:
+        linear-gradient(180deg, rgba(18, 12, 8, 0) 0%, rgba(18, 12, 8, 0) 84%, rgba(18, 12, 8, 0.72) 95%, #120c08 100%),
         radial-gradient(ellipse 78% 54% at 50% 34%, rgba(255, 198, 112, 0.24) 0%, rgba(168, 92, 42, 0.12) 44%, rgba(14, 10, 8, 0) 76%),
         radial-gradient(ellipse 100% 90% at 50% 50%, rgba(18, 12, 8, 0.22) 0%, rgba(12, 9, 7, 0.68) 72%, rgba(8, 6, 5, 0.86) 100%);
     }
@@ -168,7 +179,7 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      height: var(--portrait-vis-h, 100dvh);
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -270,55 +281,6 @@
       position: relative;
     }
 
-    /* Feathered Dynamic Island Side Veil for Group / Room / 3D Table (Zero overhead when no notch) */
-    .screen-notch-veil {
-      display: none;
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      z-index: 2;
-      pointer-events: none;
-    }
-    html[data-has-notch="1"][data-notch-side="left"] .screen-notch-veil {
-      display: block;
-      left: 0;
-      width: calc(var(--notch-l) + 28px);
-      background: linear-gradient(to right, rgba(7, 22, 5, 0.56) 0%, rgba(10, 30, 7, 0.30) 60%, rgba(10, 30, 7, 0) 100%);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      -webkit-mask-image: linear-gradient(to right, #000 0%, #000 62%, transparent 100%);
-      mask-image: linear-gradient(to right, #000 0%, #000 62%, transparent 100%);
-    }
-    html[data-has-notch="1"][data-notch-side="right"] .screen-notch-veil {
-      display: block;
-      right: 0;
-      width: calc(var(--notch-r) + 28px);
-      background: linear-gradient(to left, rgba(7, 22, 5, 0.56) 0%, rgba(10, 30, 7, 0.30) 60%, rgba(10, 30, 7, 0) 100%);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      -webkit-mask-image: linear-gradient(to left, #000 0%, #000 62%, transparent 100%);
-      mask-image: linear-gradient(to left, #000 0%, #000 62%, transparent 100%);
-    }
-    /* 3D Table: Zero backdrop-filter over 60fps WebGL canvas (low-cost pure CSS feathered walnut gradient veil) */
-    #screen-game > .screen-notch-veil {
-      z-index: 15;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      -webkit-mask-image: none;
-      mask-image: none;
-    }
-    html[data-has-notch="1"][data-notch-side="left"] #screen-game > .screen-notch-veil {
-      background: linear-gradient(to right, rgba(16, 7, 3, 0.64) 0%, rgba(22, 10, 5, 0.34) 56%, rgba(22, 10, 5, 0) 100%);
-    }
-    html[data-has-notch="1"][data-notch-side="right"] #screen-game > .screen-notch-veil {
-      background: linear-gradient(to left, rgba(16, 7, 3, 0.64) 0%, rgba(22, 10, 5, 0.34) 56%, rgba(22, 10, 5, 0) 100%);
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .screen-notch-veil {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-      }
-    }
     .hidden { display: none !important; }
 
     /* ========== BUTTONS & INPUTS ========== */
@@ -602,7 +564,7 @@
       background: linear-gradient(155deg, #f8d899 0%, #eca55d 26%, #946b4d 54%, #2d4728 80%, #172614 100%);
     }
 
-    /* Background Panorama Layer (Extend Blur under Dynamic Island + Full-Bleed Crisp on Non-Notch & Bottom) */
+    /* Background Panorama Layer (Full-Bleed Crisp across Entire Physical Screen) */
     .home-bg-layer {
       position: absolute;
       inset: 0;
@@ -611,65 +573,16 @@
       overflow: hidden;
     }
     .home-bg-img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: center center;
       display: block;
     }
-    .home-bg-ext {
-      display: none;
-      position: absolute;
-      inset: 0;
-      z-index: 0;
-      transform: scale(1.08) translateZ(0);
-      filter: blur(18px) saturate(1.12) brightness(0.88);
-    }
-    .home-bg-main-wrap {
-      position: absolute;
-      inset: 0;
-      z-index: 1;
-      overflow: hidden;
-    }
-    .home-notch-tint {
-      display: none;
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      z-index: 2;
-      pointer-events: none;
-    }
-    html[data-has-notch="1"][data-notch-side="left"] .home-bg-ext,
-    html[data-has-notch="1"][data-notch-side="right"] .home-bg-ext {
-      display: block;
-    }
-    html[data-has-notch="1"][data-notch-side="left"] .home-bg-main-wrap {
-      left: max(0px, calc(var(--notch-l) - 22px));
-      right: 0;
-      -webkit-mask-image: linear-gradient(to right, transparent 0px, rgba(0, 0, 0, 0.45) 14px, #000 36px);
-      mask-image: linear-gradient(to right, transparent 0px, rgba(0, 0, 0, 0.45) 14px, #000 36px);
-    }
-    html[data-has-notch="1"][data-notch-side="right"] .home-bg-main-wrap {
-      left: 0;
-      right: max(0px, calc(var(--notch-r) - 22px));
-      -webkit-mask-image: linear-gradient(to left, transparent 0px, rgba(0, 0, 0, 0.45) 14px, #000 36px);
-      mask-image: linear-gradient(to left, transparent 0px, rgba(0, 0, 0, 0.45) 14px, #000 36px);
-    }
-    html[data-has-notch="1"][data-notch-side="left"] .home-notch-tint {
-      display: block;
-      left: 0;
-      width: calc(var(--notch-l) + 20px);
-      background: linear-gradient(to right, rgba(16, 11, 6, 0.28) 0%, rgba(16, 11, 6, 0.10) 62%, rgba(16, 11, 6, 0) 100%);
-    }
-    html[data-has-notch="1"][data-notch-side="right"] .home-notch-tint {
-      display: block;
-      right: 0;
-      width: calc(var(--notch-r) + 20px);
-      background: linear-gradient(to left, rgba(16, 11, 6, 0.28) 0%, rgba(16, 11, 6, 0.10) 62%, rgba(16, 11, 6, 0) 100%);
-    }
     @media (min-aspect-ratio: 19/10) {
-      .home-bg-main,
-      .home-bg-ext {
+      .home-bg-main {
         object-position: 50% 54%;
       }
     }
@@ -809,7 +722,7 @@
       text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
     }
 
-    /* Center Poster Content Stack (centered within effective visible width excluding Dynamic Island) */
+    /* Center Poster Content Stack (horizontally centered across full physical screen width) */
     .home-poster-stack {
       position: relative;
       z-index: 4;
@@ -821,9 +734,9 @@
       justify-content: flex-start;
       padding:
         max(18px, calc(var(--sh) * 0.275))
-        calc(var(--safe-r) + var(--edge-pad-r))
+        var(--edge-pad-r)
         max(16px, calc(var(--sh) * 0.118), calc(var(--sab) + 10px))
-        calc(var(--safe-l) + var(--edge-pad-l));
+        var(--edge-pad-l);
       pointer-events: none;
     }
 
@@ -1206,11 +1119,6 @@
         max(7px, var(--sab))
         calc(var(--safe-l) + var(--edge-pad-l));
       gap: 7px;
-    }
-    #screen-group > :not(.screen-notch-veil),
-    #screen-room > :not(.screen-notch-veil) {
-      position: relative;
-      z-index: 3;
     }
     .hub-hdr {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
@@ -1809,7 +1717,7 @@
     }
     #screen-game .discard-line-cue {
       position: absolute;
-      left: calc(var(--safe-l) + var(--sw) / 2);
+      left: 50%;
       transform: translateX(-50%);
       bottom: calc(var(--sab) + 24%);
       width: min(56vw, 440px);
@@ -2306,7 +2214,7 @@
     /* ========== SOFT SILKY CENTER POP-UP -> GLIDE-BACK FX STAGE ========== */
     #fx-stage { position: absolute; inset: 0; z-index: 70; pointer-events: none; overflow: hidden; }
     .fx-actor {
-      position: absolute; left: calc(var(--safe-l) + var(--sw) / 2); top: 44%;
+      position: absolute; left: 50%; top: 44%;
       transform: translate(-50%, calc(-50% + 10px)) scale(0.76);
       opacity: 0;
       padding: 14px;
@@ -3005,7 +2913,7 @@
 
     /* Toast Notification */
     #toast-bar {
-      position: absolute; top: max(10px, calc(var(--sat) + 6px)); left: calc(var(--safe-l) + var(--sw) / 2); transform: translateX(-50%); z-index: 120;
+      position: absolute; top: max(10px, calc(var(--sat) + 6px)); left: 50%; transform: translateX(-50%); z-index: 120;
       padding: 6px 16px; border-radius: 999px; background: rgba(0,0,0,0.88);
       border: 1.5px solid var(--gold); color: #fef08a; font-size: 12px; font-weight: 900;
       pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,0.6);
@@ -3018,13 +2926,9 @@
 
 <!-- ==================== SCREEN 1: POSTER-STYLE MINIMALIST HOME ==================== -->
 <section id="screen-home" class="screen">
-  <!-- Layer 0: Lion Rock Sunset Panorama Background (Extend Blur under Dynamic Island + Crisp Full-Bleed Main) -->
+  <!-- Layer 0: Lion Rock Sunset Panorama Background (Full-Bleed Crisp across Entire Physical Screen) -->
   <div class="home-bg-layer" aria-hidden="true">
-    <img class="home-bg-img home-bg-ext" src="assets/home-bg.webp" alt="" decoding="async" onerror="this.style.display='none'" />
-    <div class="home-bg-main-wrap">
-      <img class="home-bg-img home-bg-main" src="assets/home-bg.webp" alt="" decoding="async" onerror="this.style.display='none'" />
-    </div>
-    <div class="home-notch-tint"></div>
+    <img class="home-bg-img home-bg-main" src="assets/home-bg.webp" alt="" decoding="async" onerror="this.style.display='none'" />
   </div>
 
   <!-- Layer 1: Warm Sunset Breathing Glow & Soft Sunbeam -->
@@ -3129,7 +3033,6 @@
 
 <!-- ==================== SCREEN 2: GROUP HUB (CLEAN STREAMLINED UI) ==================== -->
 <section id="screen-group" class="screen hidden">
-  <div class="screen-notch-veil" aria-hidden="true"></div>
   <div class="hub-hdr">
     <div style="display:flex;align-items:center;gap:6px;min-width:0;">
       <button type="button" id="btn-group-back" class="btn xs">← 群組</button>
@@ -3189,7 +3092,6 @@
 
 <!-- ==================== SCREEN 4: ONLINE WAITING ROOM LOBBY ==================== -->
 <section id="screen-room" class="screen hidden">
-  <div class="screen-notch-veil" aria-hidden="true"></div>
   <div class="hub-hdr">
     <div style="display:flex;align-items:center;gap:7px;min-width:0;">
       <button type="button" id="btn-room-leave" class="btn xs danger">← 返回群組</button>
@@ -3237,7 +3139,6 @@
 <!-- ==================== SCREEN 3: TRUE 3D WEBGL MAHJONG TABLE ==================== -->
 <section id="screen-game" class="screen hidden">
   <div id="webgl-table-root"></div>
-  <div class="screen-notch-veil" aria-hidden="true"></div>
 
   <!-- Top-Left Compact Rule/Round Card + Single Collapsible Utility Menu (Top-Right corner completely cleared!) -->
   <div class="hud-tl-wrap">
@@ -3699,7 +3600,7 @@
 <script src="assets/tactile.js?v=25"></script>
 <script src="assets/table3d.js?v=17"></script>
 <script src="assets/three.vendor.js?v=17"></script>
-<script src="assets/table_three.js?v=25"></script>
+<script src="assets/table_three.js?v=28"></script>
 <script src="assets/net.js?v=17"></script>
 <script>
 // Strictly lock zoom & request landscape orientation where supported
@@ -3739,8 +3640,18 @@ window.HKViewportSafeArea = HKViewportSafeArea;
   let probe = null;
   let settleTimer = null;
   let settleTimer2 = null;
+  let settleTimer3 = null;
   let lastSig = '';
   let wasPortrait = false;
+
+  const isStandaloneApp = window.navigator.standalone === true ||
+    (window.matchMedia && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches
+    ));
+  if (isStandaloneApp) {
+    root.setAttribute('data-standalone', '1');
+  }
 
   if (guardEl) {
     guardEl.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
@@ -3753,18 +3664,6 @@ window.HKViewportSafeArea = HKViewportSafeArea;
     probe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal);';
     if (document.body) document.body.appendChild(probe);
     return probe;
-  }
-
-  function isIOSStandaloneFullscreen(vw) {
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
-      (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
-    const isStandalone = window.navigator.standalone === true ||
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
-    if (!isIOS || !isStandalone) return false;
-    const sw = window.screen ? (window.screen.width || 0) : 0;
-    const sh = window.screen ? (window.screen.height || 0) : 0;
-    const shortEdge = Math.min(sw, sh);
-    return shortEdge > 0 ? Math.abs(vw - shortEdge) <= 4 : true;
   }
 
   function detectNotchSide() {
@@ -3800,25 +3699,8 @@ window.HKViewportSafeArea = HKViewportSafeArea;
     let hasNotch = false;
     if (isPortrait) {
       safeT = 0; safeR = 0; safeB = 0; safeL = 0;
-      const vvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : vh;
-      if (isIOSStandaloneFullscreen(vw)) {
-        const screenPortraitH = Math.round(Math.max(
-          window.screen ? (window.screen.width || 0) : 0,
-          window.screen ? (window.screen.height || 0) : 0
-        ));
-        const visH = Math.max(vh, screenPortraitH);
-        const fullH = Math.max(visH, Math.ceil(vh + rawT + rawB));
-        root.style.setProperty('--portrait-full-h', `${fullH}px`);
-        root.style.setProperty('--portrait-vis-h', `${visH}px`);
-      } else {
-        const fullH = Math.max(vh, vvH, Math.ceil(vh + rawT + rawB));
-        root.style.setProperty('--portrait-full-h', `max(100lvh, ${fullH}px)`);
-        root.style.setProperty('--portrait-vis-h', `${vh}px`);
-      }
       if (themeColorMeta) themeColorMeta.setAttribute('content', PORTRAIT_THEME_COLOR);
     } else {
-      root.style.removeProperty('--portrait-full-h');
-      root.style.removeProperty('--portrait-vis-h');
       if (themeColorMeta) themeColorMeta.setAttribute('content', LANDSCAPE_THEME_COLOR);
       if (side === 'left') {
         safeL = rawL;
@@ -3876,8 +3758,10 @@ window.HKViewportSafeArea = HKViewportSafeArea;
     requestAnimationFrame(syncNotchOrientation);
     clearTimeout(settleTimer);
     clearTimeout(settleTimer2);
+    clearTimeout(settleTimer3);
     settleTimer = setTimeout(syncNotchOrientation, 120);
-    settleTimer2 = setTimeout(syncNotchOrientation, 320);
+    settleTimer2 = setTimeout(syncNotchOrientation, 360);
+    settleTimer3 = setTimeout(syncNotchOrientation, 800);
   }
 
   window.syncDynamicIslandLayout = syncNotchOrientation;

@@ -831,17 +831,11 @@
     function applyAdaptiveCamera(w, h) {
       const fullW = Math.max(10, w || 1280);
       const fullH = Math.max(10, h || 720);
-      const si = getActiveSafeInsets(fullW, fullH);
-      const effW = Math.max(120, fullW - si.left - si.right);
-      const safeAspect = Math.max(1.1, effW / fullH);
-      const baseFov = safeAspect > 1.9 ? Math.max(28.5, 30 - (safeAspect - 1.9) * 3.5) : 30;
+      const fullAspect = Math.max(1.1, fullW / fullH);
+      const baseFov = fullAspect > 1.9 ? Math.max(28.5, 30 - (fullAspect - 1.9) * 3.5) : 30;
       camera.fov = baseFov;
-      camera.aspect = safeAspect;
-      if (si.left > 0.5 || si.right > 0.5) {
-        camera.setViewOffset(effW, fullH, -si.left, 0, fullW, fullH);
-      } else {
-        camera.clearViewOffset();
-      }
+      camera.aspect = fullAspect;
+      camera.clearViewOffset();
       const distScale = baseFov < 30 ? (30 / baseFov) * 0.985 : 1.0;
       camera.position.set(0, 26.8 * distScale, 24.4 * distScale);
       camera.lookAt(0, 0, 2.05);

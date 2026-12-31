@@ -364,33 +364,532 @@
     }
 
 
-    /* ========== SCREEN 1: MAHJONG GROUPS HOME (LANDSCAPE) ========== */
+    /* ========== SCREEN 1: POSTER-STYLE MINIMALIST LANDSCAPE HOME ========== */
     #screen-home {
-      padding: 10px 18px;
-      display: grid;
-      grid-template-columns: 0.85fr 1.35fr;
-      gap: 16px;
+      padding: 0;
+      position: relative;
+      display: flex;
+      flex-direction: column;
       align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: linear-gradient(155deg, #f8d899 0%, #eca55d 26%, #946b4d 54%, #2d4728 80%, #172614 100%);
     }
-    .home-hero {
-      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+
+    /* Background Panorama Layer (no bottom mist mask; preserves foreground rocks & tiles) */
+    .home-bg-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
     }
-    .hero-tiles { display: flex; gap: 8px; }
-    .hero-title {
-      margin: 0; font-size: clamp(26px, 4vw, 38px); font-weight: 900; letter-spacing: 3px;
-      color: #fde68a; text-shadow: 0 3px 10px rgba(0,0,0,0.55);
+    .home-bg-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
     }
-    .hero-sub { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
-    .home-actions { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
-    .groups-panel {
-      height: 100%; max-height: calc(var(--sh) - 24px);
-      background: rgba(8, 28, 5, 0.56);
-      border: 1.5px solid var(--gold-dim);
+
+    /* Warm Sunset Breathing Glow & Soft Diagonal Sunbeam (GPU composited) */
+    .home-sun-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .home-sun-glow {
+      position: absolute;
+      left: -10%;
+      top: -20%;
+      width: 68%;
+      height: 88%;
+      background: radial-gradient(
+        ellipse at 32% 38%,
+        rgba(255, 226, 152, 0.94) 0%,
+        rgba(255, 182, 86, 0.56) 32%,
+        rgba(255, 148, 62, 0.20) 58%,
+        rgba(255, 138, 48, 0) 78%
+      );
+      mix-blend-mode: screen;
+      will-change: transform, opacity;
+      transform-origin: 32% 38%;
+      animation: homeSunBreathe 7.2s ease-in-out infinite;
+    }
+    .home-sun-beam {
+      position: absolute;
+      left: -14%;
+      top: -26%;
+      width: 82%;
+      height: 120%;
+      background: linear-gradient(
+        130deg,
+        rgba(255, 232, 172, 0.34) 0%,
+        rgba(255, 196, 110, 0.14) 36%,
+        rgba(255, 174, 82, 0) 64%
+      );
+      mix-blend-mode: screen;
+      will-change: transform, opacity;
+      transform-origin: 20% 20%;
+      animation: homeSunBeam 8.8s ease-in-out -2.2s infinite;
+    }
+    @keyframes homeSunBreathe {
+      0%, 100% {
+        opacity: 0.26;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        opacity: 0.54;
+        transform: translate3d(1.2%, 0.8%, 0) scale(1.08);
+      }
+    }
+    @keyframes homeSunBeam {
+      0%, 100% {
+        opacity: 0.13;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        opacity: 0.28;
+        transform: translate3d(1.5%, 1%, 0) scale(1.04);
+      }
+    }
+
+    /* Top-Left Compact Frosted Player Profile Capsule (Top-Right stays completely clean) */
+    .home-profile-pill {
+      position: absolute;
+      z-index: 6;
+      top: max(10px, calc(var(--sh) * 0.044), env(safe-area-inset-top, 0px));
+      left: max(12px, calc(var(--sw) * 0.025), env(safe-area-inset-left, 0px));
+      display: inline-flex;
+      align-items: center;
+      gap: clamp(8px, 1.5vh, 13px);
+      padding: clamp(4px, 0.9vh, 7px) clamp(15px, 2.2vw, 24px) clamp(4px, 0.9vh, 7px) clamp(5px, 1vh, 8px);
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.86);
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.90) 0%, rgba(243, 236, 224, 0.82) 100%);
+      backdrop-filter: blur(12px) saturate(1.2);
+      -webkit-backdrop-filter: blur(12px) saturate(1.2);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 6px 18px rgba(32, 20, 8, 0.28),
+        0 1px 3px rgba(0, 0, 0, 0.16);
+      cursor: pointer;
+      color: #3a2414;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .home-profile-pill:hover {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 8px 22px rgba(32, 20, 8, 0.34),
+        0 0 0 1.5px rgba(245, 208, 114, 0.65);
+    }
+    .home-profile-pill:active { transform: scale(0.96); }
+    .home-profile-avatar {
+      width: clamp(30px, 7.2vh, 52px);
+      height: clamp(30px, 7.2vh, 52px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 36% 28%, #856134 0%, #52371b 66%, #35220f 100%);
+      border: 2px solid #d9b56c;
+      box-shadow:
+        inset 0 1px 3px rgba(255, 245, 205, 0.45),
+        0 2px 5px rgba(0, 0, 0, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .home-avatar-tile {
+      width: 56%;
+      height: 74%;
+      border-radius: 3px;
+      background: linear-gradient(175deg, #fffef9 0%, #f5edd9 72%, #e6d8b9 100%);
+      border: 0.8px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 1.5px 0 #1f6944,
+        0 2.5px 4px rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px;
+    }
+    .home-avatar-tile .tile-svg { width: 100%; height: 100%; }
+    .home-profile-name {
+      font-size: clamp(13px, 2.7vh, 20px);
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: #3a2414;
+      max-width: clamp(96px, 17vw, 180px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    /* Center Poster Content Stack (leaves Lion Rock summit prominently visible above hero tiles) */
+    .home-poster-stack {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding:
+        max(18px, calc(var(--sh) * 0.275))
+        max(16px, env(safe-area-inset-right, 0px))
+        max(16px, calc(var(--sh) * 0.118), env(safe-area-inset-bottom, 0px))
+        max(16px, env(safe-area-inset-left, 0px));
+      pointer-events: none;
+    }
+
+    /* Upper-Center Hero: 3D Arc Tiles (中・發・白) + Warm Gold Auspicious Clouds */
+    .home-hero-visual {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .home-cloud {
+      width: clamp(50px, 10.6vh, 102px);
+      height: clamp(24px, 5.1vh, 49px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 4px 8px rgba(34, 22, 6, 0.44));
+      will-change: transform;
+      position: relative;
+      z-index: 1;
+      margin-bottom: clamp(-2px, 0.1vh, 2px);
+    }
+    .home-cloud svg { width: 100%; height: 100%; display: block; overflow: visible; }
+    .home-cloud.left {
+      margin-right: clamp(-10px, -0.9vw, -3px);
+      animation: homeCloudFloatL 5.0s ease-in-out -0.6s infinite;
+    }
+    .home-cloud.right {
+      margin-left: clamp(-10px, -0.9vw, -3px);
+      animation: homeCloudFloatR 5.4s ease-in-out -2.7s infinite;
+    }
+    @keyframes homeCloudFloatL {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50%      { transform: translate3d(-2px, -3.5px, 0); }
+    }
+    @keyframes homeCloudFloatR {
+      0%, 100% { transform: translate3d(0, 0, 0) scaleX(-1); }
+      50%      { transform: translate3d(2px, -3.5px, 0) scaleX(-1); }
+    }
+
+    .home-hero-tiles {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(6px, 1.3vw, 15px);
+      position: relative;
+      z-index: 2;
+    }
+    .home-hero-tile {
+      position: relative;
+      width: clamp(36px, 9.8vh, 72px);
+      height: clamp(48px, 13.1vh, 96px);
+      border-radius: clamp(6px, 1.3vh, 11px);
+      padding: clamp(3px, 0.65vh, 6px);
+      background: linear-gradient(166deg, #fffef9 0%, #f8f1df 60%, #e9dec2 100%);
+      border: 1.4px solid rgba(255, 253, 245, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+      transform: translate3d(0, var(--ty, 0px), 0) rotate(var(--rot, 0deg));
+    }
+    .home-hero-tile::after {
+      content: '';
+      position: absolute;
+      inset: 1.5px;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.92),
+        inset 0 -3px 5px rgba(176, 154, 110, 0.30);
+    }
+    .home-hero-tile .tile-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.65));
+    }
+    .home-hero-tile.t-left {
+      --rot: -12deg;
+      --ty: 5px;
+      box-shadow:
+        -2.5px 3.5px 0 #dcd0b2,
+        -4.5px 6px 0 #1f6d48,
+        -5.5px 7.5px 0 #12482e,
+        -3px 13px 20px rgba(12, 20, 10, 0.48);
+      animation: homeTileFloatA 3.85s ease-in-out 0s infinite;
+    }
+    .home-hero-tile.t-mid {
+      --rot: 0deg;
+      --ty: -4px;
+      z-index: 3;
+      box-shadow:
+        0 4px 0 #dcd0b2,
+        0 7px 0 #1f6d48,
+        0 8.5px 0 #12482e,
+        0 14px 24px rgba(12, 20, 10, 0.50);
+      animation: homeTileFloatB 4.25s ease-in-out -1.35s infinite;
+    }
+    .home-hero-tile.t-right {
+      --rot: 12deg;
+      --ty: 5px;
+      box-shadow:
+        2.5px 3.5px 0 #dcd0b2,
+        4.5px 6px 0 #1f6d48,
+        5.5px 7.5px 0 #12482e,
+        3px 13px 20px rgba(12, 20, 10, 0.48);
+      animation: homeTileFloatC 3.65s ease-in-out -2.45s infinite;
+    }
+    @keyframes homeTileFloatA {
+      0%, 100% { transform: translate3d(0, 5px, 0) rotate(-12deg); }
+      50%      { transform: translate3d(0, 0px, 0) rotate(-12deg); }
+    }
+    @keyframes homeTileFloatB {
+      0%, 100% { transform: translate3d(0, -4px, 0) rotate(0deg); }
+      50%      { transform: translate3d(0, -9.5px, 0) rotate(0deg); }
+    }
+    @keyframes homeTileFloatC {
+      0%, 100% { transform: translate3d(0, 5px, 0) rotate(12deg); }
+      50%      { transform: translate3d(0, 0.5px, 0) rotate(12deg); }
+    }
+
+    /* Gold-Ivory 3D Beveled Title (prominent hero scale matching composite preview) */
+    .home-title-wrap {
+      position: relative;
+      display: inline-block;
+      margin-top: clamp(6px, 2vh, 18px);
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .home-title-shadow,
+    .home-title {
+      margin: 0;
+      font-family: "PingFang HK", "Hiragino Sans CNS", "Noto Sans CJK HK", "Noto Sans TC", "Heiti TC", -apple-system, sans-serif;
+      font-size: clamp(34px, 11.4vh, 90px);
+      font-weight: 900;
+      line-height: 1.08;
+      letter-spacing: 0.03em;
+      padding-left: 0.03em;
+      white-space: nowrap;
+    }
+    .home-title-shadow {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      color: #6b4512;
+      -webkit-text-stroke: clamp(2.2px, 0.48vh, 4.2px) rgba(74, 46, 10, 0.94);
+      text-shadow:
+        0 2px 0 #5b370b,
+        0 4.5px 0 rgba(48, 28, 6, 0.90),
+        0 8px 18px rgba(10, 6, 2, 0.84),
+        0 14px 30px rgba(8, 5, 2, 0.56);
+      user-select: none;
+      pointer-events: none;
+    }
+    .home-title {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(180deg, #fffef4 0%, #fff2be 24%, #f4d278 56%, #d6a240 84%, #b57e22 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Flexible Poster Spacer */
+    .home-poster-spacer {
+      flex: 1 1 auto;
+      min-height: clamp(8px, 2.5vh, 24px);
+    }
+
+    /* Lower-Center Floating Action Bar (教學 / 開局 / 設置) */
+    .home-dock-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 2.5vw, 32px);
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+    .home-btn-glass {
+      position: relative;
+      min-width: clamp(104px, 15.2vw, 200px);
+      height: clamp(38px, 10.4vh, 74px);
+      padding: 0 clamp(16px, 2.4vw, 30px);
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.82);
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.92) 0%, rgba(235, 227, 210, 0.84) 100%);
+      backdrop-filter: blur(12px) saturate(1.2);
+      -webkit-backdrop-filter: blur(12px) saturate(1.2);
+      box-shadow:
+        0 0 0 3px rgba(245, 240, 228, 0.34),
+        inset 0 0 0 2px rgba(210, 196, 170, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        0 10px 24px rgba(14, 12, 6, 0.40);
+      color: #3d2817;
+      font-size: clamp(15px, 3.2vh, 25px);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(7px, 1vw, 12px);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      white-space: nowrap;
+    }
+    .home-btn-glass:hover {
+      filter: brightness(1.03);
+      box-shadow:
+        0 0 0 3.5px rgba(255, 245, 215, 0.48),
+        inset 0 0 0 2px rgba(215, 192, 145, 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 12px 28px rgba(14, 12, 6, 0.46);
+    }
+    .home-btn-glass:active { transform: scale(0.95); }
+    .home-btn-ico {
+      width: clamp(17px, 3.4vh, 27px);
+      height: clamp(17px, 3.4vh, 27px);
+      color: #226a4b;
+      flex-shrink: 0;
+    }
+
+    /* Enlarged Centerpiece Jade & Gold '開局' Button */
+    .home-btn-play {
+      position: relative;
+      min-width: clamp(164px, 26vw, 344px);
+      height: clamp(48px, 14vh, 100px);
+      padding: 0 clamp(26px, 3.8vw, 48px);
+      border-radius: clamp(12px, 2.4vh, 20px);
+      border: 2.5px solid #e9c770;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 240, 175, 0.24) 0%, rgba(255, 240, 175, 0) 58%),
+        linear-gradient(180deg, #1d9265 0%, #10704c 52%, #084a31 100%);
+      box-shadow:
+        inset 0 0 0 2.5px rgba(255, 238, 175, 0.36),
+        inset 0 2px 8px rgba(155, 255, 215, 0.28),
+        inset 0 -5px 10px rgba(4, 28, 16, 0.52),
+        0 12px 30px rgba(6, 26, 14, 0.60),
+        0 0 24px rgba(248, 210, 112, 0.34);
+      color: #feefc2;
+      font-size: clamp(22px, 5.2vh, 42px);
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(10px, 1.4vw, 18px);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      white-space: nowrap;
+      text-shadow: 0 2px 5px rgba(5, 28, 16, 0.78);
+    }
+    .home-btn-play::before,
+    .home-btn-play::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: clamp(10px, 2.2vh, 18px);
+      height: clamp(10px, 2.2vh, 18px);
+      background: linear-gradient(135deg, #fff3c2 0%, #d7a846 60%, #9a6c1c 100%);
+      border: 1.2px solid rgba(255, 248, 210, 0.88);
+      transform: translateY(-50%) rotate(45deg);
+      border-radius: 2.5px;
+      pointer-events: none;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, 0.42);
+    }
+    .home-btn-play::before { left: clamp(-7px, -1.2vh, -6px); }
+    .home-btn-play::after  { right: clamp(-7px, -1.2vh, -6px); }
+    .home-btn-play:hover {
+      filter: brightness(1.06);
+      box-shadow:
+        inset 0 0 0 2.5px rgba(255, 244, 192, 0.50),
+        inset 0 2px 8px rgba(165, 255, 220, 0.34),
+        inset 0 -5px 10px rgba(4, 28, 16, 0.52),
+        0 14px 34px rgba(6, 26, 14, 0.66),
+        0 0 30px rgba(252, 218, 124, 0.48);
+    }
+    .home-btn-play:active { transform: scale(0.95); }
+    .home-play-corner {
+      position: absolute;
+      width: clamp(24px, 5.2vh, 42px);
+      height: clamp(24px, 5.2vh, 42px);
+      pointer-events: none;
+      opacity: 0.24;
+    }
+    .home-play-corner.tl { top: 4px; left: 6px; }
+    .home-play-corner.br { bottom: 4px; right: 6px; transform: rotate(180deg); }
+    .home-play-tile-ico {
+      width: clamp(22px, 4.8vh, 38px);
+      height: clamp(28px, 6.1vh, 48px);
+      flex-shrink: 0;
+      filter: drop-shadow(0 3px 6px rgba(4, 24, 12, 0.58));
+    }
+
+    /* Performance & Accessibility Guards for Home Animations */
+    #screen-home.hidden *,
+    #screen-home.home-anim-paused * {
+      animation-play-state: paused !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #screen-home .home-sun-glow,
+      #screen-home .home-sun-beam,
+      #screen-home .home-hero-tile,
+      #screen-home .home-cloud {
+        animation: none !important;
+      }
+    }
+
+    /* Transitional Frosted '開局' Lobby Overlay & Profile Modal */
+    #modal-play-lobby {
+      z-index: 90;
+      background: rgba(8, 18, 10, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .play-lobby-card {
+      width: 100%;
+      max-width: 720px;
+      height: 88%;
+      max-height: 92%;
+      background: linear-gradient(175deg, rgba(16, 46, 20, 0.90) 0%, rgba(10, 28, 12, 0.93) 100%);
+      border: 1.5px solid rgba(235, 198, 106, 0.72);
       border-radius: 16px;
-      padding: 11px 13px;
-      display: flex; flex-direction: column; gap: 8px; overflow: hidden;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
     }
-    .panel-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; }
+    .play-lobby-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .play-lobby-quick {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    #modal-profile { z-index: 96; }
+
+    /* Shared Groups List & Badges (used in Transitional Play Lobby & Group Hub) */
     .groups-list {
       flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
       display: flex; flex-direction: column; gap: 7px; padding-right: 2px;
@@ -1680,26 +2179,110 @@
 <body>
 <div id="app-stage">
 
-<!-- ==================== SCREEN 1: MAHJONG GROUPS HOME ==================== -->
+<!-- ==================== SCREEN 1: POSTER-STYLE MINIMALIST HOME ==================== -->
 <section id="screen-home" class="screen">
-  <div class="home-hero">
-    <div class="hero-tiles" id="home-hero-tiles"></div>
-    <h1 class="hero-title">港式麻雀</h1>
-    <p class="hero-sub">連結邀請進群・群內任意開桌・全員準備自動倒數開局<br/>3D 實體牌桌・自動摸牌動畫・強制橫屏</p>
-    <div class="home-actions">
-      <button type="button" id="btn-home-solo-ai" class="btn gold xs">🤖 單機打 AI</button>
-      <button type="button" id="btn-home-join-room" class="btn green xs">🌐 加入麻將群組</button>
-      <button type="button" id="btn-home-rules" class="btn gold-outline xs">📖 番數表（0→13番）</button>
-      <button type="button" id="btn-home-sound" class="btn xs">🔊 音效：開</button>
-    </div>
+  <!-- Layer 0: Lion Rock Sunset Panorama Background (warm gradient fallback on #screen-home) -->
+  <div class="home-bg-layer" aria-hidden="true">
+    <img class="home-bg-img" src="assets/home-bg.webp" alt="" decoding="async" onerror="this.style.display='none'" />
   </div>
 
-  <div class="groups-panel">
-    <div class="panel-hdr">
-      <span style="font-size:14px;font-weight:900;color:#fde68a;">🀄 我的麻將群組</span>
-      <button type="button" id="btn-open-create-group" class="btn gold xs">＋ 建立新群組</button>
+  <!-- Layer 1: Warm Sunset Breathing Glow & Soft Sunbeam -->
+  <div class="home-sun-layer" aria-hidden="true">
+    <div class="home-sun-glow"></div>
+    <div class="home-sun-beam"></div>
+  </div>
+
+  <!-- Top-Left Compact Player Profile Capsule (Top-Right stays completely clean) -->
+  <button type="button" id="btn-home-profile" class="home-profile-pill" aria-label="修改玩家暱稱">
+    <span class="home-profile-avatar" aria-hidden="true">
+      <span class="home-avatar-tile" id="home-avatar-tile"></span>
+    </span>
+    <span class="home-profile-name" id="home-profile-name">雀友_阿發</span>
+  </button>
+
+  <!-- Center Poster Stack -->
+  <div class="home-poster-stack">
+    <!-- Upper-Center Hero: Golden Auspicious Clouds + 3D 中・發・白 Tiles -->
+    <div class="home-hero-visual">
+      <div class="home-cloud left" aria-hidden="true">
+        <svg viewBox="0 0 140 70" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cloudGoldL" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fff2be"/>
+              <stop offset="48%" stop-color="#dfba68"/>
+              <stop offset="100%" stop-color="#a87c2d"/>
+            </linearGradient>
+          </defs>
+          <path d="M8 50 C18 49,26 42,32 34 C38 25,47 22,55 26 C59 13,72 6,85 11 C96 15,101 26,99 36 C108 32,120 35,127 44 C132 49,135 52,138 53 C124 59,108 58,96 52 C88 61,72 64,59 57 C47 61,32 59,20 54 C14 52,10 51,8 50 Z" fill="url(#cloudGoldL)" stroke="#fff6d4" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M68 29 C68 21,79 18,84 24 C88 29,83 37,76 36 C71 35,70 30,74 27 M41 44 C41 37,50 35,54 40 C57 44,53 50,47 49 M98 46 C101 41,109 41,111 46 C113 50,108 53,104 51" fill="none" stroke="#8a601c" stroke-width="2.1" stroke-linecap="round" opacity="0.65"/>
+        </svg>
+      </div>
+
+      <div class="home-hero-tiles" id="home-hero-tiles" aria-label="中發白主題麻雀牌"></div>
+
+      <div class="home-cloud right" aria-hidden="true">
+        <svg viewBox="0 0 140 70" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="cloudGoldR" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fff2be"/>
+              <stop offset="48%" stop-color="#dfba68"/>
+              <stop offset="100%" stop-color="#a87c2d"/>
+            </linearGradient>
+          </defs>
+          <path d="M8 50 C18 49,26 42,32 34 C38 25,47 22,55 26 C59 13,72 6,85 11 C96 15,101 26,99 36 C108 32,120 35,127 44 C132 49,135 52,138 53 C124 59,108 58,96 52 C88 61,72 64,59 57 C47 61,32 59,20 54 C14 52,10 51,8 50 Z" fill="url(#cloudGoldR)" stroke="#fff6d4" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M68 29 C68 21,79 18,84 24 C88 29,83 37,76 36 C71 35,70 30,74 27 M41 44 C41 37,50 35,54 40 C57 44,53 50,47 49 M98 46 C101 41,109 41,111 46 C113 50,108 53,104 51" fill="none" stroke="#8a601c" stroke-width="2.1" stroke-linecap="round" opacity="0.65"/>
+        </svg>
+      </div>
     </div>
-    <div id="home-groups-list" class="groups-list"></div>
+
+    <!-- Gold-Ivory 3D Title (No Box Background) -->
+    <div class="home-title-wrap">
+      <span class="home-title-shadow" aria-hidden="true">香港清章麻雀</span>
+      <h1 class="home-title">香港清章麻雀</h1>
+    </div>
+
+    <div class="home-poster-spacer"></div>
+
+    <!-- Lower-Center Floating 3-Button Dock -->
+    <div class="home-dock-actions">
+      <button type="button" id="btn-home-rules" class="home-btn-glass">
+        <svg class="home-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H11v16H5.5A2.5 2.5 0 0 0 3 21V5.5Zm10-2.5h5.5A2.5 2.5 0 0 1 21 5.5V21a2.5 2.5 0 0 0-2.5-2H13V3Z"/>
+        </svg>
+        <span>教學</span>
+      </button>
+
+      <button type="button" id="btn-home-play" class="home-btn-play">
+        <svg class="home-play-corner tl" viewBox="0 0 40 40" fill="none" stroke="#c8f7df" stroke-width="1.6" aria-hidden="true">
+          <path d="M3 28 V8 Q3 3 8 3 H28 M8 20 V11 Q8 8 11 8 H20 M13 15 V12 H16"/>
+        </svg>
+        <svg class="home-play-corner br" viewBox="0 0 40 40" fill="none" stroke="#c8f7df" stroke-width="1.6" aria-hidden="true">
+          <path d="M3 28 V8 Q3 3 8 3 H28 M8 20 V11 Q8 8 11 8 H20 M13 15 V12 H16"/>
+        </svg>
+        <span>開局</span>
+        <svg class="home-play-tile-ico" viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="playTileFace" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff8df"/>
+              <stop offset="55%" stop-color="#f0d592"/>
+              <stop offset="100%" stop-color="#c99c47"/>
+            </linearGradient>
+          </defs>
+          <g transform="rotate(14 16 20)">
+            <rect x="6" y="4" width="21" height="31" rx="4.5" fill="#7c5718"/>
+            <rect x="4" y="2" width="21" height="30" rx="4.5" fill="url(#playTileFace)" stroke="#fff8e0" stroke-width="1.2"/>
+            <rect x="7" y="5" width="15" height="24" rx="2.5" fill="none" stroke="#b68731" stroke-width="1.1" opacity="0.55"/>
+          </g>
+        </svg>
+      </button>
+
+      <button type="button" id="btn-home-settings" class="home-btn-glass">
+        <svg class="home-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/>
+        </svg>
+        <span>設置</span>
+      </button>
+    </div>
   </div>
 </section>
 
@@ -2093,11 +2676,11 @@
   </div>
 </div>
 
-<!-- ==================== MODAL: IN-GAME SETTINGS ('設' BUTTON) ==================== -->
+<!-- ==================== MODAL: IN-GAME / HOME SETTINGS ==================== -->
 <div id="modal-settings" class="modal-bg hidden">
   <div class="modal-card" style="max-width:460px;">
     <div class="modal-hdr">
-      <h3 style="margin:0;font-size:14px;font-weight:900;color:#fcd34d;">⚙ 牌局設定與保存／中途算分</h3>
+      <h3 id="settings-modal-title" style="margin:0;font-size:14px;font-weight:900;color:#fcd34d;">⚙ 牌局設定與保存／中途算分</h3>
       <button type="button" id="btn-close-settings" class="btn xs">繼續遊戲</button>
     </div>
     <div class="modal-scroll">
@@ -2142,7 +2725,7 @@
         </label>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+      <div id="settings-ingame-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
         <button type="button" id="btn-set-save-exit" class="btn gold-outline" style="padding:10px;font-size:12.5px;">💾 保存對局（原位原圈續戰）</button>
         <button type="button" id="btn-set-early-settle" class="btn danger" style="padding:10px;font-size:12.5px;">🏁 中途結束算分（計入積分榜）</button>
       </div>
@@ -2154,6 +2737,48 @@
           <button type="button" id="btn-confirm-early" class="btn gold xs">確認結束並記分</button>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: TRANSITIONAL PLAY LOBBY ('開局') ==================== -->
+<div id="modal-play-lobby" class="modal-bg hidden">
+  <div class="play-lobby-card">
+    <div class="play-lobby-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button type="button" id="btn-close-play-lobby" class="btn xs">← 返回主頁</button>
+        <span style="font-size:14.5px;font-weight:900;color:#fde68a;">🀄 開局大廳・群組與單機</span>
+      </div>
+      <div class="play-lobby-quick">
+        <button type="button" id="btn-home-solo-ai" class="btn gold xs">🤖 單機打 AI</button>
+        <button type="button" id="btn-home-join-room" class="btn green xs">🌐 加入麻將群組</button>
+        <button type="button" id="btn-open-create-group" class="btn gold-outline xs">＋ 建立新群組</button>
+      </div>
+    </div>
+    <div style="font-size:11.5px;font-weight:800;color:#bbf7d0;flex-shrink:0;">我的麻將群組（點擊進入群組開桌或續戰）</div>
+    <div id="home-groups-list" class="groups-list"></div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: QUICK PLAYER NICKNAME PROFILE ==================== -->
+<div id="modal-profile" class="modal-bg hidden">
+  <div class="modal-card" style="max-width:360px;">
+    <div class="modal-hdr">
+      <h3 style="margin:0;font-size:14px;font-weight:900;color:#fcd34d;">🀄 玩家資料設定</h3>
+      <button type="button" id="btn-close-profile" class="btn xs">取消</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;padding:4px 0;">
+      <div class="home-profile-avatar" style="width:48px;height:48px;" aria-hidden="true">
+        <span class="home-avatar-tile" id="modal-profile-avatar-tile"></span>
+      </div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+        <label for="inp-profile-name" style="font-size:11.5px;font-weight:800;color:var(--muted);">玩家暱稱（最多 12 字，開局與進群將自動帶入）</label>
+        <input id="inp-profile-name" class="inp" type="text" maxlength="12" placeholder="例如：雀友_阿發" />
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:2px;">
+      <button type="button" id="btn-cancel-profile" class="btn xs">取消</button>
+      <button type="button" id="btn-save-profile" class="btn gold xs" style="padding:6px 14px;">✅ 儲存暱稱</button>
     </div>
   </div>
 </div>
@@ -3989,10 +4614,81 @@ function runAITurn(seatIdx) {
 // ============================================================
 // 10. UI RENDERING (HOME -> GROUP HUB -> TRUE 3D TABLE -> SETTLEMENT)
 // ============================================================
+const DEFAULT_HOME_NICKNAME = '雀友_阿發';
+
+function syncHomeProfileUI() {
+  const saved = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
+    ? window.HKNet.getSavedPlayerName().trim() : '';
+  const nameEl = document.getElementById('home-profile-name');
+  if (nameEl) nameEl.textContent = saved || DEFAULT_HOME_NICKNAME;
+  const avTile = document.getElementById('home-avatar-tile');
+  if (avTile && !avTile.hasChildNodes()) avTile.innerHTML = tileFaceHTML(31);
+  const modalAvTile = document.getElementById('modal-profile-avatar-tile');
+  if (modalAvTile && !modalAvTile.hasChildNodes()) modalAvTile.innerHTML = tileFaceHTML(31);
+}
+
+function setHomePlayLobbyOpen(open) {
+  const lobby = document.getElementById('modal-play-lobby');
+  const homeEl = document.getElementById('screen-home');
+  if (!lobby) return;
+  if (open) {
+    renderHomeGroupsList();
+    lobby.classList.remove('hidden');
+    if (homeEl) homeEl.classList.add('home-anim-paused');
+  } else {
+    lobby.classList.add('hidden');
+    if (homeEl && app.screen === 'home') homeEl.classList.remove('home-anim-paused');
+  }
+}
+
+function openProfileModal() {
+  syncHomeProfileUI();
+  const modal = document.getElementById('modal-profile');
+  const inp = document.getElementById('inp-profile-name');
+  if (!modal || !inp) return;
+  const saved = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
+    ? window.HKNet.getSavedPlayerName().trim() : '';
+  inp.value = saved;
+  modal.classList.remove('hidden');
+  setTimeout(() => { try { inp.focus(); inp.select(); } catch (_) {} }, 40);
+}
+
+function closeProfileModal() {
+  const modal = document.getElementById('modal-profile');
+  if (modal) modal.classList.add('hidden');
+}
+
+function saveProfileNickname() {
+  const inp = document.getElementById('inp-profile-name');
+  if (!inp) return;
+  const clean = inp.value.trim().slice(0, 12);
+  if (!clean) {
+    showToast('請輸入玩家暱稱（至少 1 個字）');
+    inp.focus();
+    return;
+  }
+  if (window.HKNet && typeof window.HKNet.savePlayerName === 'function') {
+    window.HKNet.savePlayerName(clean);
+  }
+  const cgHost = document.getElementById('cg-host');
+  if (cgHost) cgHost.value = clean;
+  const jrName = document.getElementById('jr-name');
+  if (jrName) jrName.value = clean;
+  syncHomeProfileUI();
+  closeProfileModal();
+  showToast(`已儲存暱稱「${clean}」`);
+}
+
 function switchScreen(name) {
   app.screen = name;
   if (name !== 'game') stopTurnCountdown();
-  document.getElementById('screen-home').classList.toggle('hidden', name !== 'home');
+  const homeEl = document.getElementById('screen-home');
+  if (homeEl) {
+    homeEl.classList.toggle('hidden', name !== 'home');
+    homeEl.classList.toggle('home-anim-paused', name !== 'home');
+  }
+  setHomePlayLobbyOpen(false);
+  closeProfileModal();
   document.getElementById('screen-group').classList.toggle('hidden', name !== 'group');
   const roomEl = document.getElementById('screen-room');
   if (roomEl) roomEl.classList.toggle('hidden', name !== 'room');
@@ -4025,12 +4721,10 @@ function openGroup(groupId) {
   if (typeof connectGroupBus === 'function') connectGroupBus(g.id);
 }
 
-function renderHome() {
-  document.getElementById('home-hero-tiles').innerHTML = tileDiv(31, 'lg') + tileDiv(32, 'lg') + tileDiv(33, 'lg');
-  document.getElementById('btn-home-sound').textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
-
-  const groups = window.HKGroups.getGroups();
+function renderHomeGroupsList() {
   const listEl = document.getElementById('home-groups-list');
+  if (!listEl) return;
+  const groups = window.HKGroups.getGroups();
   listEl.innerHTML = groups.map(g => {
     const lb = window.HKGroups.getLeaderboard(g.id);
     const leader = lb[0];
@@ -4054,6 +4748,18 @@ function renderHome() {
   listEl.querySelectorAll('[data-open-grp]').forEach(card => {
     card.addEventListener('click', () => { tryLockLandscape(); openGroup(card.dataset.openGrp); });
   });
+}
+
+function renderHome() {
+  const heroTilesEl = document.getElementById('home-hero-tiles');
+  if (heroTilesEl && !heroTilesEl.hasChildNodes()) {
+    heroTilesEl.innerHTML =
+      `<div class="home-hero-tile t-left" aria-label="紅中">${tileFaceHTML(31)}</div>` +
+      `<div class="home-hero-tile t-mid" aria-label="青發">${tileFaceHTML(32)}</div>` +
+      `<div class="home-hero-tile t-right" aria-label="白板">${tileFaceHTML(33)}</div>`;
+  }
+  syncHomeProfileUI();
+  renderHomeGroupsList();
 }
 
 function renderGroupHub() {
@@ -4293,9 +4999,25 @@ function applySeatCardAnchors(metrics) {
   }
 }
 
-function openSettingsModal() {
-  document.getElementById('set-min-fan').value = String(state.config.minFan);
-  document.getElementById('set-max-fan').value = String(state.config.maxFan);
+function openSettingsModal(context) {
+  const isHomeCtx = context === 'home' || (context !== 'game' && app.screen !== 'game');
+  const titleEl = document.getElementById('settings-modal-title');
+  const closeBtn = document.getElementById('btn-close-settings');
+  const ingameWrap = document.getElementById('settings-ingame-actions');
+  if (titleEl) titleEl.textContent = isHomeCtx ? '⚙ 遊戲設定' : '⚙ 牌局設定與保存／中途算分';
+  if (closeBtn) closeBtn.textContent = isHomeCtx ? '完成' : '繼續遊戲';
+  if (ingameWrap) ingameWrap.classList.toggle('hidden', isHomeCtx);
+
+  const minEl = document.getElementById('set-min-fan');
+  const maxEl = document.getElementById('set-max-fan');
+  if (minEl) {
+    minEl.value = String(state.config.minFan);
+    if (isHomeCtx) minEl.disabled = false;
+  }
+  if (maxEl) {
+    maxEl.value = String(state.config.maxFan);
+    if (isHomeCtx) maxEl.disabled = false;
+  }
   document.getElementById('set-popup-speed').value = state.config.popupSpeed || 'medium';
   const ttEl = document.getElementById('set-turn-time');
   if (ttEl) ttEl.value = String(state.config.turnTimeSec != null ? state.config.turnTimeSec : 30);
@@ -5670,7 +6392,8 @@ function closeTopLeftMenu() {
 function setSound(val) {
   soundEnabled = !!val;
   if (window.HKTactile) window.HKTactile.setSoundEnabled(soundEnabled);
-  document.getElementById('btn-home-sound').textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+  const homeSndBtn = document.getElementById('btn-home-sound');
+  if (homeSndBtn) homeSndBtn.textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
   const sndIco = document.getElementById('tl-sound-ico');
   if (sndIco) sndIco.textContent = soundEnabled ? '🔊' : '🔇';
   const sndSt = document.getElementById('tl-sound-state');
@@ -5682,13 +6405,48 @@ function setSound(val) {
   const optSnd = document.getElementById('opt-sound');
   if (optSnd) optSnd.checked = soundEnabled;
 }
-document.getElementById('btn-home-sound').onclick = () => setSound(!soundEnabled);
+const _btnHomeSnd = document.getElementById('btn-home-sound');
+if (_btnHomeSnd) _btnHomeSnd.onclick = () => setSound(!soundEnabled);
 document.getElementById('btn-game-sound').onclick = () => setSound(!soundEnabled);
 document.getElementById('set-sound').onchange = e => setSound(e.target.checked);
 const optSndEl = document.getElementById('opt-sound');
 if (optSndEl) optSndEl.onchange = e => setSound(e.target.checked);
 
+// Minimalist Home Poster Entry Points (教學 / 開局 / 設置 / 玩家資料膠囊)
 document.getElementById('btn-home-rules').onclick = openRulesModal;
+const _btnHomePlay = document.getElementById('btn-home-play');
+if (_btnHomePlay) _btnHomePlay.onclick = () => { tryLockLandscape(); setHomePlayLobbyOpen(true); };
+const _btnClosePlayLobby = document.getElementById('btn-close-play-lobby');
+if (_btnClosePlayLobby) _btnClosePlayLobby.onclick = () => setHomePlayLobbyOpen(false);
+const _playLobbyBg = document.getElementById('modal-play-lobby');
+if (_playLobbyBg) {
+  _playLobbyBg.addEventListener('click', (e) => {
+    if (e.target === _playLobbyBg) setHomePlayLobbyOpen(false);
+  });
+}
+const _btnHomeSettings = document.getElementById('btn-home-settings');
+if (_btnHomeSettings) _btnHomeSettings.onclick = () => openSettingsModal('home');
+const _btnHomeProfile = document.getElementById('btn-home-profile');
+if (_btnHomeProfile) _btnHomeProfile.onclick = openProfileModal;
+const _btnCloseProfile = document.getElementById('btn-close-profile');
+if (_btnCloseProfile) _btnCloseProfile.onclick = closeProfileModal;
+const _btnCancelProfile = document.getElementById('btn-cancel-profile');
+if (_btnCancelProfile) _btnCancelProfile.onclick = closeProfileModal;
+const _btnSaveProfile = document.getElementById('btn-save-profile');
+if (_btnSaveProfile) _btnSaveProfile.onclick = saveProfileNickname;
+const _inpProfileName = document.getElementById('inp-profile-name');
+if (_inpProfileName) {
+  _inpProfileName.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); saveProfileNickname(); }
+  });
+}
+const _profileModalBg = document.getElementById('modal-profile');
+if (_profileModalBg) {
+  _profileModalBg.addEventListener('click', (e) => {
+    if (e.target === _profileModalBg) closeProfileModal();
+  });
+}
+
 document.getElementById('btn-hub-rules').onclick = openRulesModal;
 document.getElementById('btn-game-rules').onclick = () => { closeTopLeftMenu(); openRulesModal(); };
 document.getElementById('btn-close-rules').onclick = () => document.getElementById('modal-rules').classList.add('hidden');
@@ -5826,7 +6584,7 @@ document.getElementById('btn-res-save-exit').onclick = saveAndReturnToGroup;
 
 document.getElementById('btn-game-settings').onclick = () => {
   closeTopLeftMenu();
-  openSettingsModal();
+  openSettingsModal('game');
   const isGuest = mp.mode === 'guest';
   const isSolo = !state.groupId;
   document.getElementById('set-min-fan').disabled = isGuest;
@@ -5834,7 +6592,10 @@ document.getElementById('btn-game-settings').onclick = () => {
   document.getElementById('btn-set-save-exit').textContent = isSolo ? '← 返回主頁' : (isGuest ? '← 離開牌桌' : '💾 保存對局（原位原圈續戰）');
   document.getElementById('btn-set-early-settle').classList.toggle('hidden', isGuest || isSolo);
 };
-document.getElementById('btn-close-settings').onclick = () => { document.getElementById('modal-settings').classList.add('hidden'); renderGame(); };
+document.getElementById('btn-close-settings').onclick = () => {
+  document.getElementById('modal-settings').classList.add('hidden');
+  if (app.screen === 'game') renderGame();
+};
 document.getElementById('btn-set-early-settle').onclick = showEarlySettlePreview;
 document.getElementById('btn-cancel-early').onclick = () => document.getElementById('early-settle-confirm').classList.add('hidden');
 document.getElementById('btn-confirm-early').onclick = () => {
@@ -5843,7 +6604,7 @@ document.getElementById('btn-confirm-early').onclick = () => {
 };
 document.getElementById('btn-res-early-settle').onclick = () => {
   document.getElementById('modal-result').classList.add('hidden');
-  openSettingsModal();
+  openSettingsModal('game');
   showEarlySettlePreview();
 };
 
@@ -7228,7 +7989,7 @@ function openJoinModal(mode = 'group', prefillCode = '', previewName = '') {
 
   document.getElementById('jr-code').value = prefillCode ? window.HKNet.extractCode(prefillCode) : '';
   const savedName = window.HKNet.getSavedPlayerName();
-  if (savedName && !document.getElementById('jr-name').value) document.getElementById('jr-name').value = savedName;
+  if (savedName) document.getElementById('jr-name').value = savedName;
   document.getElementById('jr-status').textContent = '';
   document.getElementById('modal-join-room').classList.remove('hidden');
 }

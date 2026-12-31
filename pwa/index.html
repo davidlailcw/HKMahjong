@@ -91,6 +91,14 @@
       --notch-l: 0px;
       --notch-r: 0px;
     }
+    html[data-notch-side="portrait"],
+    html[data-notch-side="portrait"] body {
+      background: #120c08;
+      bottom: auto;
+      height: var(--portrait-full-h, max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab))));
+      min-height: var(--portrait-full-h, max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab))));
+      overflow: visible;
+    }
     html[data-notch-side="portrait"] #app-stage {
       pointer-events: none;
     }
@@ -106,49 +114,67 @@
     #portrait-rotate-guard {
       display: none;
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: auto;
       width: 100%;
-      height: 100%;
+      height: var(--portrait-full-h, max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab))));
+      min-height: var(--portrait-full-h, max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab))));
       z-index: 9999;
       overflow: hidden;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(160deg, #f0c27b 0%, #b86c36 28%, #52311f 58%, #1d2617 84%, #10170d 100%);
+      background: #120c08;
       touch-action: none;
       overscroll-behavior: none;
       user-select: none;
       -webkit-user-select: none;
     }
     html[data-notch-side="portrait"] #portrait-rotate-guard {
-      display: flex;
+      display: block;
     }
     @media (orientation: portrait) {
+      html:not([data-notch-side]),
+      html:not([data-notch-side]) body {
+        background: #120c08;
+        bottom: auto;
+        height: max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab)));
+        min-height: max(100lvh, 100dvh, calc(100vh + var(--sat) + var(--sab)));
+        overflow: visible;
+      }
       html:not([data-notch-side]) #portrait-rotate-guard {
-        display: flex;
+        display: block;
       }
     }
     .portrait-guard-bg {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      inset: -40px;
+      width: calc(100% + 80px);
+      height: calc(100% + 80px);
       object-fit: cover;
       object-position: 52% 46%;
-      transform: scale(1.12) translateZ(0);
+      transform: scale(1.16) translateZ(0);
       filter: blur(12px) saturate(1.08) brightness(0.72);
       pointer-events: none;
     }
     .portrait-guard-vignette {
       position: absolute;
-      inset: 0;
+      inset: -2px;
       pointer-events: none;
       background:
         radial-gradient(ellipse 78% 54% at 50% 34%, rgba(255, 198, 112, 0.24) 0%, rgba(168, 92, 42, 0.12) 44%, rgba(14, 10, 8, 0) 76%),
         radial-gradient(ellipse 100% 90% at 50% 50%, rgba(18, 12, 8, 0.22) 0%, rgba(12, 9, 7, 0.68) 72%, rgba(8, 6, 5, 0.86) 100%);
     }
-    .portrait-guard-content {
+    .portrait-guard-stage {
       position: relative;
       z-index: 2;
+      width: 100%;
+      height: var(--portrait-vis-h, 100dvh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .portrait-guard-content {
+      position: relative;
       width: min(86vw, 340px);
       padding: calc(var(--sat) + 28px) 22px calc(var(--sab) + 28px);
       display: flex;
@@ -3087,39 +3113,41 @@
 <div id="portrait-rotate-guard" role="dialog" aria-modal="true" aria-labelledby="portrait-guard-title" aria-hidden="true">
   <img class="portrait-guard-bg" src="assets/home-bg.webp" alt="" decoding="async" onerror="this.style.display='none'" />
   <div class="portrait-guard-vignette" aria-hidden="true"></div>
-  <div class="portrait-guard-content">
-    <div class="portrait-guard-icon-wrap" aria-hidden="true">
-      <svg class="portrait-guard-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="hkGuardGold" x1="20" y1="16" x2="100" y2="104" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#fff8df" />
-            <stop offset="52%" stop-color="#f8d27d" />
-            <stop offset="100%" stop-color="#d4933b" />
-          </linearGradient>
-          <linearGradient id="hkGuardScreen" x1="42" y1="28" x2="78" y2="92" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="rgba(255, 222, 146, 0.28)" />
-            <stop offset="55%" stop-color="rgba(222, 134, 58, 0.12)" />
-            <stop offset="100%" stop-color="rgba(28, 46, 26, 0.24)" />
-          </linearGradient>
-        </defs>
-        <!-- Dashed landscape target outline -->
-        <rect x="24" y="38" width="72" height="44" rx="10" stroke="rgba(253, 231, 176, 0.26)" stroke-width="1.6" stroke-dasharray="4 4" />
-        <!-- Curved rotation cue arrow -->
-        <g class="portrait-guard-arc">
-          <path d="M 52 14 A 46 46 0 0 0 14 52" stroke="url(#hkGuardGold)" stroke-width="2.4" stroke-linecap="round" />
-          <path d="M 8.5 44.5 L 14.2 53.2 L 22.5 47.6" stroke="url(#hkGuardGold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-        </g>
-        <!-- Rotating iPhone silhouette -->
-        <g class="portrait-guard-phone">
-          <rect x="38" y="24" width="44" height="72" rx="10" fill="rgba(20, 14, 9, 0.76)" stroke="url(#hkGuardGold)" stroke-width="2.6" />
-          <rect x="42.5" y="28.5" width="35" height="63" rx="6.5" fill="url(#hkGuardScreen)" stroke="rgba(255, 236, 186, 0.16)" stroke-width="1" />
-          <rect x="53" y="31.5" width="14" height="3.6" rx="1.8" fill="rgba(255, 240, 200, 0.85)" />
-          <rect x="52" y="86.5" width="16" height="2.2" rx="1.1" fill="rgba(255, 236, 186, 0.55)" />
-        </g>
-      </svg>
+  <div class="portrait-guard-stage">
+    <div class="portrait-guard-content">
+      <div class="portrait-guard-icon-wrap" aria-hidden="true">
+        <svg class="portrait-guard-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hkGuardGold" x1="20" y1="16" x2="100" y2="104" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fff8df" />
+              <stop offset="52%" stop-color="#f8d27d" />
+              <stop offset="100%" stop-color="#d4933b" />
+            </linearGradient>
+            <linearGradient id="hkGuardScreen" x1="42" y1="28" x2="78" y2="92" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="rgba(255, 222, 146, 0.28)" />
+              <stop offset="55%" stop-color="rgba(222, 134, 58, 0.12)" />
+              <stop offset="100%" stop-color="rgba(28, 46, 26, 0.24)" />
+            </linearGradient>
+          </defs>
+          <!-- Dashed landscape target outline -->
+          <rect x="24" y="38" width="72" height="44" rx="10" stroke="rgba(253, 231, 176, 0.26)" stroke-width="1.6" stroke-dasharray="4 4" />
+          <!-- Curved rotation cue arrow -->
+          <g class="portrait-guard-arc">
+            <path d="M 52 14 A 46 46 0 0 0 14 52" stroke="url(#hkGuardGold)" stroke-width="2.4" stroke-linecap="round" />
+            <path d="M 8.5 44.5 L 14.2 53.2 L 22.5 47.6" stroke="url(#hkGuardGold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+          </g>
+          <!-- Rotating iPhone silhouette -->
+          <g class="portrait-guard-phone">
+            <rect x="38" y="24" width="44" height="72" rx="10" fill="rgba(20, 14, 9, 0.76)" stroke="url(#hkGuardGold)" stroke-width="2.6" />
+            <rect x="42.5" y="28.5" width="35" height="63" rx="6.5" fill="url(#hkGuardScreen)" stroke="rgba(255, 236, 186, 0.16)" stroke-width="1" />
+            <rect x="53" y="31.5" width="14" height="3.6" rx="1.8" fill="rgba(255, 240, 200, 0.85)" />
+            <rect x="52" y="86.5" width="16" height="2.2" rx="1.1" fill="rgba(255, 236, 186, 0.55)" />
+          </g>
+        </svg>
+      </div>
+      <h2 id="portrait-guard-title" class="portrait-guard-title">請將手機橫放</h2>
+      <p class="portrait-guard-tip">如畫面未自動旋轉，請於控制中心關閉「直向鎖定」</p>
     </div>
-    <h2 id="portrait-guard-title" class="portrait-guard-title">請將手機橫放</h2>
-    <p class="portrait-guard-tip">如畫面未自動旋轉，請於控制中心關閉「直向鎖定」</p>
   </div>
 </div>
 
@@ -3163,9 +3191,14 @@ window.HKViewportSafeArea = HKViewportSafeArea;
   const root = document.documentElement;
   const stageEl = document.getElementById('app-stage');
   const guardEl = document.getElementById('portrait-rotate-guard');
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+  const LANDSCAPE_THEME_COLOR = '#0d2807';
+  const PORTRAIT_THEME_COLOR = '#120c08';
   let probe = null;
   let settleTimer = null;
+  let settleTimer2 = null;
   let lastSig = '';
+  let wasPortrait = false;
 
   if (guardEl) {
     guardEl.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
@@ -3178,6 +3211,18 @@ window.HKViewportSafeArea = HKViewportSafeArea;
     probe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal);';
     if (document.body) document.body.appendChild(probe);
     return probe;
+  }
+
+  function isIOSStandaloneFullscreen(vw) {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+      (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+    const isStandalone = window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if (!isIOS || !isStandalone) return false;
+    const sw = window.screen ? (window.screen.width || 0) : 0;
+    const sh = window.screen ? (window.screen.height || 0) : 0;
+    const shortEdge = Math.min(sw, sh);
+    return shortEdge > 0 ? Math.abs(vw - shortEdge) <= 4 : true;
   }
 
   function detectNotchSide() {
@@ -3206,24 +3251,51 @@ window.HKViewportSafeArea = HKViewportSafeArea;
     const rawL = cs ? (parseFloat(cs.paddingLeft) || 0) : 0;
     const side = detectNotchSide();
     const isPortrait = side === 'portrait';
+    const vw = Math.round(window.innerWidth || 0);
+    const vh = Math.round(window.innerHeight || 0);
 
     let safeT = rawT, safeR = rawR, safeB = rawB, safeL = rawL;
     let hasNotch = false;
     if (isPortrait) {
       safeT = 0; safeR = 0; safeB = 0; safeL = 0;
-    } else if (side === 'left') {
-      safeL = rawL;
-      safeR = 0;
-      hasNotch = rawL > 1;
-    } else if (side === 'right') {
-      safeL = 0;
-      safeR = rawR;
-      hasNotch = rawR > 1;
+      const vvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : vh;
+      if (isIOSStandaloneFullscreen(vw)) {
+        const screenPortraitH = Math.round(Math.max(
+          window.screen ? (window.screen.width || 0) : 0,
+          window.screen ? (window.screen.height || 0) : 0
+        ));
+        const visH = Math.max(vh, screenPortraitH);
+        const fullH = Math.max(visH, Math.ceil(vh + rawT + rawB));
+        root.style.setProperty('--portrait-full-h', `${fullH}px`);
+        root.style.setProperty('--portrait-vis-h', `${visH}px`);
+      } else {
+        const fullH = Math.max(vh, vvH, Math.ceil(vh + rawT + rawB));
+        root.style.setProperty('--portrait-full-h', `max(100lvh, ${fullH}px)`);
+        root.style.setProperty('--portrait-vis-h', `${vh}px`);
+      }
+      if (themeColorMeta) themeColorMeta.setAttribute('content', PORTRAIT_THEME_COLOR);
     } else {
-      safeL = rawL;
-      safeR = rawR;
-      hasNotch = false;
+      root.style.removeProperty('--portrait-full-h');
+      root.style.removeProperty('--portrait-vis-h');
+      if (themeColorMeta) themeColorMeta.setAttribute('content', LANDSCAPE_THEME_COLOR);
+      if (side === 'left') {
+        safeL = rawL;
+        safeR = 0;
+        hasNotch = rawL > 1;
+      } else if (side === 'right') {
+        safeL = 0;
+        safeR = rawR;
+        hasNotch = rawR > 1;
+      } else {
+        safeL = rawL;
+        safeR = rawR;
+        hasNotch = false;
+      }
+      if (wasPortrait) {
+        try { window.scrollTo(0, 0); } catch (_) {}
+      }
     }
+    wasPortrait = isPortrait;
 
     root.setAttribute('data-notch-side', side);
     root.setAttribute('data-has-notch', hasNotch ? '1' : '0');
@@ -3236,8 +3308,6 @@ window.HKViewportSafeArea = HKViewportSafeArea;
       rawTop: rawT, rawRight: rawR, rawBottom: rawB, rawLeft: rawL,
     });
 
-    const vw = Math.round(window.innerWidth || 0);
-    const vh = Math.round(window.innerHeight || 0);
     const sig = `${side}|${hasNotch ? 1 : 0}|${vw}x${vh}|${Math.round(safeT)},${Math.round(safeR)},${Math.round(safeB)},${Math.round(safeL)}`;
     if (sig !== lastSig) {
       lastSig = sig;
@@ -3263,7 +3333,9 @@ window.HKViewportSafeArea = HKViewportSafeArea;
     syncNotchOrientation();
     requestAnimationFrame(syncNotchOrientation);
     clearTimeout(settleTimer);
+    clearTimeout(settleTimer2);
     settleTimer = setTimeout(syncNotchOrientation, 120);
+    settleTimer2 = setTimeout(syncNotchOrientation, 320);
   }
 
   window.syncDynamicIslandLayout = syncNotchOrientation;
@@ -3274,6 +3346,7 @@ window.HKViewportSafeArea = HKViewportSafeArea;
   }
   window.addEventListener('orientationchange', scheduleSync);
   window.addEventListener('resize', scheduleSync);
+  window.addEventListener('pageshow', scheduleSync);
   if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
     window.visualViewport.addEventListener('resize', scheduleSync);
   }

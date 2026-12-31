@@ -802,20 +802,57 @@
     const w0 = containerEl.clientWidth || 1280;
     const h0 = containerEl.clientHeight || 720;
 
+    let safeInsets = {
+      top: (opts.safeAreaInsets && opts.safeAreaInsets.top) || 0,
+      right: (opts.safeAreaInsets && opts.safeAreaInsets.right) || 0,
+      bottom: (opts.safeAreaInsets && opts.safeAreaInsets.bottom) || 0,
+      left: (opts.safeAreaInsets && opts.safeAreaInsets.left) || 0,
+      hasNotch: !!(opts.safeAreaInsets && opts.safeAreaInsets.hasNotch),
+      side: (opts.safeAreaInsets && opts.safeAreaInsets.side) || 'both',
+    };
+
+    function isPortraitRotatedInit() {
+      return !!(opts.supportPortraitRotation && window.innerHeight > window.innerWidth);
+    }
+
+    function getActiveSafeInsets(w, h) {
+      if (isPortraitRotatedInit()) {
+        return { top: 0, right: 0, bottom: 0, left: 0, hasNotch: false, side: 'portrait' };
+      }
+      const src = (global && global.HKViewportSafeArea) ? global.HKViewportSafeArea : safeInsets;
+      return {
+        top: Math.max(0, Math.min(h * 0.15, Number(src.top) || 0)),
+        right: Math.max(0, Math.min(w * 0.22, Number(src.right) || 0)),
+        bottom: Math.max(0, Math.min(h * 0.15, Number(src.bottom) || 0)),
+        left: Math.max(0, Math.min(w * 0.22, Number(src.left) || 0)),
+        hasNotch: !!src.hasNotch,
+        side: src.side || 'both',
+      };
+    }
+
     const camera = new THREE.PerspectiveCamera(30, w0 / h0, 0.5, 140);
 
-    function applyAdaptiveCamera(aspect) {
-      const safeAspect = Math.max(1.1, aspect || 1.78);
+    function applyAdaptiveCamera(w, h) {
+      const fullW = Math.max(10, w || 1280);
+      const fullH = Math.max(10, h || 720);
+      const si = getActiveSafeInsets(fullW, fullH);
+      const effW = Math.max(120, fullW - si.left - si.right);
+      const safeAspect = Math.max(1.1, effW / fullH);
       const baseFov = safeAspect > 1.9 ? Math.max(28.5, 30 - (safeAspect - 1.9) * 3.5) : 30;
       camera.fov = baseFov;
       camera.aspect = safeAspect;
+      if (si.left > 0.5 || si.right > 0.5) {
+        camera.setViewOffset(effW, fullH, -si.left, 0, fullW, fullH);
+      } else {
+        camera.clearViewOffset();
+      }
       const distScale = baseFov < 30 ? (30 / baseFov) * 0.985 : 1.0;
       camera.position.set(0, 26.8 * distScale, 24.4 * distScale);
       camera.lookAt(0, 0, 2.05);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     }
-    applyAdaptiveCamera(w0 / h0);
+    applyAdaptiveCamera(w0, h0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -922,10 +959,16 @@
       m.position.set(x, 0.30, 0);
       scene.add(m);
     }
-    const apronVGeo = new THREE.BoxGeometry(12.0, 0.42, 34.0);
-    for (const x of [-(FELT_HALF_X + 7.9), FELT_HALF_X + 7.9]) {
+    const apronVGeo = new THREE.BoxGeometry(18.0, 0.42, 42.0);
+    for (const x of [-(FELT_HALF_X + 10.9), FELT_HALF_X + 10.9]) {
       const a = new THREE.Mesh(apronVGeo, outerDeckMat);
       a.position.set(x, 0.21, 0);
+      scene.add(a);
+    }
+    const apronHGeo = new THREE.BoxGeometry(FELT_HALF_X * 2 + 24.0, 0.42, 9.0);
+    for (const z of [-(FELT_HALF_Z + 6.4), FELT_HALF_Z + 6.4]) {
+      const a = new THREE.Mesh(apronHGeo, outerDeckMat);
+      a.position.set(0, 0.21, z);
       scene.add(a);
     }
     // Understated dark recessed inner bevel molding separating mahogany frame from sunken felt
@@ -1270,6 +1313,8 @@
     }
 
     function positionSelfHandAnchor() {
+      const { w, h } = stageSizePx();
+      const si = getActiveSafeInsets(w, h);
       const baseD = 20.6;
       const tanHalfV = Math.tan((camera.fov * Math.PI) / 360);
       const halfH = baseD * tanHalfV;
@@ -1282,7 +1327,9 @@
       const yFB = -(TILE_H / 2) * Math.cos(tilt) - (TILE_D / 2) * Math.sin(tilt);
       const zFB = -(TILE_H / 2) * Math.sin(tilt) + (TILE_D / 2) * Math.cos(tilt);
       const depthFB = effD - zFB;
-      const flushNdcY = -1.002;
+      // Lift bottom edge of foreground hand clear of iOS Home Indicator while 3D table fills full physical height
+      const bottomLiftNdc = (si.bottom > 0 && h > 10) ? Math.min(0.24, (si.bottom / h) * 2.0) : 0;
+      const flushNdcY = -1.002 + bottomLiftNdc;
       const anchorY = flushNdcY * depthFB * tanHalfV - yFB;
 
       selfHandAnchor.position.set(0, anchorY, -effD);
@@ -1329,6 +1376,12 @@
       if (w < 10 || h < 10) return null;
       if (selfHandAnchor.position.z === 0) positionSelfHandAnchor();
       camera.updateMatrixWorld(true);
+      const si = getActiveSafeInsets(w, h);
+      const safeLPct = (si.left / w) * 100;
+      const safeRPct = (si.right / w) * 100;
+      const safeTPct = (si.top / h) * 100;
+      const safeBPct = (si.bottom / h) * 100;
+
       const p0 = new THREE.Vector3(0, 0, 0).project(camera);
       const p1 = new THREE.Vector3(1, 0, 0).project(camera);
       const tilePx = Math.abs(p1.x - p0.x) * 0.5 * w;
@@ -1358,10 +1411,11 @@
       const badgeXPct = (badgePadPx / w) * 100;
       const badgeYPct = (badgePadPx / h) * 100;
 
-      // Left-tool-dock safe right edge (left: 0, width clamp(32px, 44px*scale, 48px), top: 39%..~58%)
+      // Left-tool-dock safe right edge (accounts for Dynamic Island left offset when notch is on the left)
       const dockWPx = Math.min(48, Math.max(32, 44 * scale));
-      const dockRightPct = (dockWPx / w) * 100;
-      const minLeftSafe = Math.max(dockRightPct + 1.2 + badgeXPct, 3.0);
+      const dockOffsetPx = (si.hasNotch && si.side === 'left') ? (si.left + 6) : si.left;
+      const dockRightPct = ((dockOffsetPx + dockWPx) / w) * 100;
+      const minLeftSafe = Math.max(dockRightPct + 1.2 + badgeXPct, safeLPct + 3.0);
       const maxLeftClearWall = Math.max(minLeftSafe, pWallLeft.xPct - cardWPct - 1.1);
 
       // Baseline: directly above self hand's leftmost tile (also strictly clears melds at bottom ~10.9%)
@@ -1391,8 +1445,21 @@
       }
 
       // Guarantee #seat-box-0 top edge never reaches up into .left-tool-dock (top: 39%..~58% => bottom: ~42%+)
-      const maxSafeBottomPct = Math.max(22, 40 - cardHPct - badgeYPct);
-      selfBottomPct = clamp(selfBottomPct, 14.0, maxSafeBottomPct);
+      const minSafeBottomPct = Math.max(14.0, safeBPct + 14.0);
+      const maxSafeBottomPct = Math.max(minSafeBottomPct, Math.max(22, 40 - cardHPct - badgeYPct));
+      selfBottomPct = clamp(selfBottomPct, minSafeBottomPct, maxSafeBottomPct);
+
+      // Seat 1 / 2 / 3 Dynamic Island & safe-edge bounds (identical to baseline when safeL/R/T == 0)
+      const rightMin1 = Math.max(1.2, safeRPct + (si.right > 0 ? 1.0 : 1.2));
+      const rightMax1 = Math.min(24.0, safeRPct + 9.5);
+      const leftMin3 = Math.max(1.2, safeLPct + (si.left > 0 ? 1.0 : 1.2));
+      const leftMax3 = Math.min(24.0, safeLPct + 9.5);
+      const topMin2 = Math.max(1.6, safeTPct + 1.6);
+      const topMax2 = Math.max(topMin2, safeTPct + 5.5);
+      const leftMax2 = si.right > 0
+        ? Math.max(58, Math.min(83, 100 - safeRPct - cardWPct - 1.4))
+        : 83;
+      const leftMin2 = Math.min(leftMax2, 64);
 
       const metrics = {
         scale,
@@ -1400,10 +1467,10 @@
         width: w,
         height: h,
         anchors: {
-          0: { leftPct: selfLeftPct,                       bottomPct: selfBottomPct },
-          1: { rightPct: clamp(100 - aRight.xPct, 1.2, 9.5), topPct: clamp(aRight.yPct, 18, 34) },
-          2: { leftPct: clamp(aTopEdge.xPct, 64, 83),      topPct: clamp(aTopEdge.yPct, 1.6, 5.5) },
-          3: { leftPct: clamp(aLeft.xPct, 1.2, 9.5),       topPct: clamp(aLeft.yPct, 18, 34) },
+          0: { leftPct: selfLeftPct,                              bottomPct: selfBottomPct },
+          1: { rightPct: clamp(100 - aRight.xPct, rightMin1, rightMax1), topPct: clamp(aRight.yPct, 18, 34) },
+          2: { leftPct: clamp(aTopEdge.xPct, leftMin2, leftMax2), topPct: clamp(aTopEdge.yPct, topMin2, topMax2) },
+          3: { leftPct: clamp(aLeft.xPct, leftMin3, leftMax3),    topPct: clamp(aLeft.yPct, 18, 34) },
         },
       };
       lastLayoutMetrics = metrics;
@@ -2392,10 +2459,23 @@
       const w = containerEl.clientWidth || 1280;
       const h = containerEl.clientHeight || 720;
       if (w < 10 || h < 10) return;
-      applyAdaptiveCamera(w / h);
+      applyAdaptiveCamera(w, h);
       renderer.setSize(w, h);
       positionSelfHandAnchor();
       emitLayoutMetrics();
+    }
+    function setSafeAreaInsets(next) {
+      if (next && typeof next === 'object') {
+        safeInsets = {
+          top: Number(next.top) || 0,
+          right: Number(next.right) || 0,
+          bottom: Number(next.bottom) || 0,
+          left: Number(next.left) || 0,
+          hasNotch: !!next.hasNotch,
+          side: next.side || 'both',
+        };
+      }
+      resize();
     }
     const ro = new ResizeObserver(resize);
     ro.observe(containerEl);
@@ -2649,6 +2729,7 @@
       animateOpponentHesitation,
       animateOpponentDiscard,
       resize,
+      setSafeAreaInsets,
       selectTile(idx) {
         selectedIdx = idx;
         selectedTileId = (idx >= 0 && handTileNodes[idx] && handTileNodes[idx].userData.tileData)
@@ -2704,7 +2785,7 @@
         if (wallTierAoTex) wallTierAoTex.dispose();
         if (peekBackFaceTex) peekBackFaceTex.dispose();
         if (compassFaceMat.map) compassFaceMat.map.dispose();
-        [tileGeo, wallTierAoGeo, compassInsetAoGeo, compassBaseGeo, compassFaceGeo, railHGeo, railVGeo, apronVGeo, lipHGeo, lipVGeo].forEach(g => g.dispose());
+        [tileGeo, wallTierAoGeo, compassInsetAoGeo, compassBaseGeo, compassFaceGeo, railHGeo, railVGeo, apronVGeo, apronHGeo, lipHGeo, lipVGeo].forEach(g => g.dispose());
         [bodyMat, cyanBodyMat, wallTierAoMat, peekBackFaceMat, feltMat, woodMatH, woodMatV, outerDeckMat, railTrimMat, compassInsetAoMat, compassBaseMat, compassFaceMat].forEach(m => m.dispose());
         renderer.dispose();
       },

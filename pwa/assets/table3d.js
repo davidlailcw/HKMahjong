@@ -14,15 +14,62 @@
    * Head draws consume clockwise: (startTileIdx + headConsumed) % totalTiles
    * Tail draws (kongs / flowers) consume counter-clockwise from dead-wall end: (startTileIdx - 1 - tailConsumed + totalTiles*4) % totalTiles
    */
+  /**
+   * Compute counter-clockwise wall-break target from dealerSeat (0..3) and 3 dice [d1, d2, d3].
+   * Counter-clockwise counting starting at dealer as 1:
+   *   sum % 4 === 1 -> offset 0 (dealer's own wall)
+   *   sum % 4 === 2 -> offset 1 (dealer's right / 下家 wall)
+   *   sum % 4 === 3 -> offset 2 (dealer's opposite / 對家 wall)
+   *   sum % 4 === 0 -> offset 3 (dealer's left / 上家 wall)
+   */
+  function computeDiceBreak(dealerSeat, dice) {
+    const dealer = ((Number(dealerSeat) || 0) % 4 + 4) % 4;
+    const vals = (Array.isArray(dice) && dice.length === 3)
+      ? dice.map(v => Math.max(1, Math.min(6, Math.round(Number(v) || 1))))
+      : [3, 3, 3];
+    const sum = vals[0] + vals[1] + vals[2];
+    const offset = (sum - 1) % 4;
+    const breakSeat = (dealer + offset) % 4;
+    const countSeats = [];
+    for (let i = 0; i < sum; i++) {
+      countSeats.push((dealer + i) % 4);
+    }
+    return { dice: vals, sum, offset, breakSeat, countSeats };
+  }
+
+  /**
+   * Convert physical wallMeta (clockwise ring startTileIdx) into 3D renderer side/stack coordinates.
+   * 3D sideDefs index directly matches local seat index: 0=Bottom(Self), 1=Right, 2=Top, 3=Left.
+   * Ring side order in table3d.js: 0=Top(seat2), 1=Right(seat1), 2=Bottom(seat0), 3=Left(seat3).
+   */
+  function wallMetaTo3DOpen(meta, visualStacksPerSide = 14) {
+    const visS = Math.max(1, Math.floor(Number(visualStacksPerSide) || 14));
+    if (!meta) return { openSide: 2, openStack: Math.min(visS - 1, 5) };
+    if (meta.openSide != null) {
+      return {
+        openSide: ((Number(meta.openSide) || 0) % 4 + 4) % 4,
+        openStack: Math.min(visS - 1, Math.max(0, Math.floor(meta.openStack != null ? meta.openStack : 5))),
+      };
+    }
+    const total = meta.total || meta.totalTiles || 144;
+    const S = Math.max(1, meta.stacksPerSide || Math.floor(total / 8));
+    const tilesPerSide = S * 2;
+    const ringTotal = S * 8;
+    const startIdx = (((Number(meta.startTileIdx) || 0) % ringTotal) + ringTotal) % ringTotal;
+    const ringSide = Math.floor(startIdx / tilesPerSide) % 4;
+    const openSide = (2 - ringSide + 4) % 4;
+    const origStack = Math.floor((startIdx % tilesPerSide) / 2);
+    const openStack = Math.min(visS - 1, Math.max(0, Math.floor((origStack / S) * visS)));
+    return { openSide, openStack };
+  }
+
   function createWallMeta(totalTiles, dealerSeat, dice) {
     const stacksPerSide = Math.floor(totalTiles / 8); // 18 for 144, 17 for 136
-    const sum = (dice || [3, 3, 3]).reduce((a, b) => a + b, 0);
-    // Determine break side (counting counter-clockwise from dealer as in HK Mahjong)
-    const breakSeat = (dealerSeat + ((sum - 1) % 4)) % 4;
+    const brk = computeDiceBreak(dealerSeat, dice);
     // Map seat -> clockwise ring side index: 0=Top(seat2), 1=Right(seat1), 2=Bottom(seat0), 3=Left(seat3)
     const seatToSide = { 2: 0, 1: 1, 0: 2, 3: 3 };
-    const side = seatToSide[breakSeat] != null ? seatToSide[breakSeat] : 0;
-    const stackOffset = Math.min(stacksPerSide - 1, sum % stacksPerSide);
+    const side = seatToSide[brk.breakSeat] != null ? seatToSide[brk.breakSeat] : 0;
+    const stackOffset = Math.min(stacksPerSide - 1, brk.sum % stacksPerSide);
     const startTileIdx = (side * stacksPerSide + stackOffset) * 2;
     return {
       total: totalTiles,
@@ -175,6 +222,8 @@
   }
 
   global.HKTable3D = {
+    computeDiceBreak,
+    wallMetaTo3DOpen,
     createWallMeta,
     computeWallState,
     renderAllWalls,

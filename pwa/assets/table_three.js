@@ -791,6 +791,165 @@
     return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
   }
 
+  function easeInOutCubic(t) {
+    const x = Math.max(0, Math.min(1, t));
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  const DIE_SIZE = 0.78;
+  const PARKED_DIE_SCALE = 0.74;
+
+  // Classic HK Mahjong rounded ivory die face texture (1 & 4 in crimson red, 2/3/5/6 in deep ink)
+  function createDiceFaceTexture(THREE, pips, maxAniso) {
+    const S = 128;
+    const cv = document.createElement('canvas');
+    cv.width = S;
+    cv.height = S;
+    const ctx = cv.getContext('2d');
+
+    // Warm satin ivory base with subtle pillowed shading
+    const bg = ctx.createRadialGradient(S * 0.42, S * 0.36, S * 0.08, S * 0.5, S * 0.5, S * 0.74);
+    bg.addColorStop(0.0, '#F7F1E2');
+    bg.addColorStop(0.68, '#EAE0C9');
+    bg.addColorStop(1.0, '#D4C6AA');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, S, S);
+
+    ctx.strokeStyle = 'rgba(130, 108, 76, 0.24)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, S - 8, S - 8);
+
+    const coordsMap = {
+      1: [[0.50, 0.50]],
+      2: [[0.28, 0.28], [0.72, 0.72]],
+      3: [[0.26, 0.26], [0.50, 0.50], [0.74, 0.74]],
+      4: [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]],
+      5: [[0.26, 0.26], [0.74, 0.26], [0.50, 0.50], [0.26, 0.74], [0.74, 0.74]],
+      6: [[0.28, 0.24], [0.72, 0.24], [0.28, 0.50], [0.72, 0.50], [0.28, 0.76], [0.72, 0.76]],
+    };
+    const isRed = (pips === 1 || pips === 4);
+    const radius = pips === 1 ? S * 0.165 : S * 0.098;
+    const pts = coordsMap[pips] || coordsMap[1];
+
+    for (const [nx, ny] of pts) {
+      const cx = nx * S;
+      const cy = ny * S;
+      // Subtle recessed rim highlight
+      ctx.beginPath();
+      ctx.arc(cx, cy + 1.5, radius * 1.07, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 252, 240, 0.65)';
+      ctx.fill();
+
+      const pg = ctx.createRadialGradient(cx - radius * 0.25, cy - radius * 0.25, radius * 0.1, cx, cy, radius);
+      if (isRed) {
+        pg.addColorStop(0.0, '#E13838');
+        pg.addColorStop(0.7, '#B91C1C');
+        pg.addColorStop(1.0, '#881313');
+      } else {
+        pg.addColorStop(0.0, '#2C3A4F');
+        pg.addColorStop(0.7, '#162030');
+        pg.addColorStop(1.0, '#0B111B');
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = pg;
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAniso || 8;
+    return tex;
+  }
+
+  // Soft golden aura bar for counter-clockwise wall counting & target wall lock
+  function createWallHighlightTexture(THREE) {
+    const W = 512, H = 96;
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+
+    const gx = ctx.createLinearGradient(0, 0, W, 0);
+    gx.addColorStop(0.00, 'rgba(255, 214, 102, 0.00)');
+    gx.addColorStop(0.08, 'rgba(255, 218, 114, 0.85)');
+    gx.addColorStop(0.50, 'rgba(255, 236, 165, 1.00)');
+    gx.addColorStop(0.92, 'rgba(255, 218, 114, 0.85)');
+    gx.addColorStop(1.00, 'rgba(255, 214, 102, 0.00)');
+
+    const gy = ctx.createLinearGradient(0, 0, 0, H);
+    gy.addColorStop(0.00, 'rgba(255, 214, 102, 0.00)');
+    gy.addColorStop(0.28, 'rgba(255, 224, 130, 0.80)');
+    gy.addColorStop(0.50, 'rgba(255, 244, 196, 1.00)');
+    gy.addColorStop(0.72, 'rgba(255, 224, 130, 0.80)');
+    gy.addColorStop(1.00, 'rgba(255, 214, 102, 0.00)');
+
+    ctx.fillStyle = gx;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = gy;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+
+  // Exact quaternion placing die face `pips` (1..6) straight up (+Y) with world yaw `yawY`.
+  // Material face mapping on RoundedBoxGeometry: [+X:3, -X:4, +Y:1, -Y:6, +Z:2, -Z:5].
+  function getDieFaceUpQuaternion(THREE, pips, yawY = 0) {
+    const p = Math.max(1, Math.min(6, Math.round(Number(pips) || 1)));
+    const e = new THREE.Euler(0, 0, 0, 'XYZ');
+    if (p === 1) e.set(0, 0, 0);
+    else if (p === 6) e.set(Math.PI, 0, 0);
+    else if (p === 2) e.set(-Math.PI / 2, 0, 0);
+    else if (p === 5) e.set(Math.PI / 2, 0, 0);
+    else if (p === 3) e.set(0, 0, Math.PI / 2);
+    else if (p === 4) e.set(0, 0, -Math.PI / 2);
+    const qFace = new THREE.Quaternion().setFromEuler(e);
+    const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yawY);
+    return qYaw.multiply(qFace);
+  }
+
+  // Resting 3D positions for 3 parked dice on the dealer's own LEFT side of their flower row
+  // (flowers grow away from these coordinates, so up to 8 flowers never collide with parked dice).
+  function getParkedDiceLayout(seat) {
+    const s = ((Number(seat) || 0) % 4 + 4) % 4;
+    const py = (DIE_SIZE * PARKED_DIE_SCALE) / 2 + 0.004;
+    if (s === 0) {
+      // Bottom (Self): flower row starts at (-11.4, 9.60) growing +X -> park left outside at x≈-12.75
+      return [
+        { x: -12.46, y: py, z: 9.26, yaw: 0.18 },
+        { x: -13.16, y: py, z: 9.56, yaw: -0.24 },
+        { x: -12.50, y: py, z: 9.96, yaw: 0.42 },
+      ];
+    }
+    if (s === 1) {
+      // Right: flower row starts at (9.85, 7.50) growing -Z -> player's left is +Z (z≈8.95)
+      return [
+        { x: 9.54,  y: py, z: 8.60, yaw: 0.25 },
+        { x: 10.18, y: py, z: 8.88, yaw: -0.32 },
+        { x: 9.62,  y: py, z: 9.32, yaw: 0.52 },
+      ];
+    }
+    if (s === 2) {
+      // Top: flower row starts at (8.80, -9.70) growing -X -> park just left/south of flower start, clear of #seat-box-2
+      return [
+        { x: 9.48,  y: py, z: -8.35, yaw: -0.20 },
+        { x: 10.16, y: py, z: -8.12, yaw: 0.30 },
+        { x: 9.72,  y: py, z: -7.62, yaw: -0.45 },
+      ];
+    }
+    // Seat 3 (Left): flower row starts at (-9.85, -10.80) growing +Z -> park in clear upper-left corner beside flower start, well inside viewport top edge
+    return [
+      { x: -8.62, y: py, z: -10.35, yaw: -0.28 },
+      { x: -7.96, y: py, z: -10.12, yaw: 0.22 },
+      { x: -8.46, y: py, z: -9.62,  yaw: -0.50 },
+    ];
+  }
+
   // ---- Main Three.js 3D Table Controller ----
   function createMahjongTable3D(containerEl, opts = {}) {
     const THREE = global.THREE;
@@ -1238,6 +1397,63 @@
     claimHighlightGroup.visible = false;
     scene.add(claimHighlightGroup);
 
+    // ---- Opening Ceremony 3D Groups (Wind Draw, 3D Dice Roll, Wall Count Highlight, Parked Dealer Dice) ----
+    const introGroup = new THREE.Group();
+    scene.add(introGroup);
+
+    const parkedDiceGroup = new THREE.Group();
+    scene.add(parkedDiceGroup);
+
+    const dieGeo = new THREE.RoundedBoxGeometry(DIE_SIZE, DIE_SIZE, DIE_SIZE, 3, 0.14);
+    const diceFaceTexs = [1, 2, 3, 4, 5, 6].map(p => createDiceFaceTexture(THREE, p, maxAniso));
+    // Face slot order on RoundedBoxGeometry: [+X:3, -X:4, +Y:1, -Y:6, +Z:2, -Z:5]
+    const diceMats = [3, 4, 1, 6, 2, 5].map(p => new THREE.MeshStandardMaterial({
+      map: diceFaceTexs[p - 1],
+      roughness: 0.24,
+      metalness: 0.04,
+      envMap: studioEnvTex,
+      envMapIntensity: 0.72,
+    }));
+
+    const wallHighlightTex = createWallHighlightTexture(THREE);
+    const wallHighlightGeo = new THREE.PlaneGeometry(14.6, 2.35);
+    const wallHighlightMat = new THREE.MeshBasicMaterial({
+      map: wallHighlightTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const wallHighlightMesh = new THREE.Mesh(wallHighlightGeo, wallHighlightMat);
+    wallHighlightMesh.rotation.order = 'YXZ';
+    wallHighlightMesh.rotation.x = -Math.PI / 2;
+    wallHighlightMesh.visible = false;
+    wallHighlightMesh.raycast = noopRaycast;
+    scene.add(wallHighlightMesh);
+
+    const wallHighlightTopMat = new THREE.MeshBasicMaterial({
+      map: wallHighlightTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const wallHighlightTopMesh = new THREE.Mesh(wallHighlightGeo, wallHighlightTopMat);
+    wallHighlightTopMesh.rotation.order = 'YXZ';
+    wallHighlightTopMesh.rotation.x = -Math.PI / 2;
+    wallHighlightTopMesh.visible = false;
+    wallHighlightTopMesh.raycast = noopRaycast;
+    scene.add(wallHighlightTopMesh);
+
+    const dealerGlowGeo = new THREE.PlaneGeometry(TILE_W * 1.92, TILE_H * 1.72);
+    const dealerGlowMat = new THREE.MeshBasicMaterial({
+      map: goldBaseMat.map,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+
     // Foreground 3D Self Hand Anchor (attached to camera space, exact 1.0 scale, FLUSH TO BOTTOM)
     const selfHandAnchor = new THREE.Group();
     scene.add(camera);
@@ -1258,6 +1474,10 @@
     let oppRackNodes = { 1: [], 2: [], 3: [] };
     let oppAnim = null;
     let drawFlyAnim = null;
+    let introAnim = null;
+    let introDisposables = [];
+    let lastParkedDiceSig = '';
+    let desiredParkedDice = null;
 
     let hoveredIdx = -1;
     let selectedIdx = -1;
@@ -1569,8 +1789,24 @@
         const scale = totalVisualTiles / Math.max(1, wm.totalTiles || wm.total || 144);
         const headVis = Math.min(totalVisualTiles, Math.round((wm.headConsumed || 0) * scale));
         const tailVis = Math.min(totalVisualTiles - headVis, Math.round((wm.tailConsumed || 0) * scale));
-        const openSide = (wm.openSide != null ? wm.openSide : 2) % 4;
-        const openStack = Math.min(wallStacksPerSide - 1, Math.max(0, wm.openStack != null ? wm.openStack : 5));
+        let openSide = 2;
+        let openStack = 5;
+        if (global.HKTable3D && typeof global.HKTable3D.wallMetaTo3DOpen === 'function') {
+          const resolved = global.HKTable3D.wallMetaTo3DOpen(wm, wallStacksPerSide);
+          openSide = resolved.openSide;
+          openStack = resolved.openStack;
+        } else if (wm.openSide != null) {
+          openSide = ((wm.openSide % 4) + 4) % 4;
+          openStack = Math.min(wallStacksPerSide - 1, Math.max(0, wm.openStack != null ? wm.openStack : 5));
+        } else if (wm.startTileIdx != null) {
+          const tot = wm.total || wm.totalTiles || 144;
+          const origS = Math.max(1, wm.stacksPerSide || Math.floor(tot / 8));
+          const ringTotal = origS * 8;
+          const sIdx = (((wm.startTileIdx % ringTotal) + ringTotal) % ringTotal);
+          const ringSide = Math.floor(sIdx / (origS * 2)) % 4;
+          openSide = (2 - ringSide + 4) % 4;
+          openStack = Math.min(wallStacksPerSide - 1, Math.max(0, Math.floor((Math.floor((sIdx % (origS * 2)) / 2) / origS) * wallStacksPerSide)));
+        }
         const startLinear = openSide * wallStacksPerSide + openStack;
 
         // Record exact 3D coordinates of next & most-recently-consumed head/tail tiles!
@@ -2043,12 +2279,586 @@
       currentHighlightedExcludeIdx = -999;
       syncActiveLookupHighlight();
 
+      // Persistent parked dealer dice (left side of dealer's flower row for the duration of the round)
+      syncParkedDice(data.parkedDice || null);
+
       renderer.shadowMap.needsUpdate = true;
     }
 
     function setWallsVisible(v) {
       wallGroup.visible = !!v;
+      if (wallHighlightTopMesh.visible) {
+        wallHighlightTopMesh.visible = wallGroup.visible && wallHighlightMesh.visible;
+      }
       renderer.shadowMap.needsUpdate = true;
+    }
+
+    // ---- Parked Dealer Dice & Opening Ceremony 3D Animations ----
+    function syncParkedDice(parked) {
+      desiredParkedDice = (parked && Array.isArray(parked.values) && parked.values.length === 3 && parked.seat != null)
+        ? { seat: ((Number(parked.seat) || 0) % 4 + 4) % 4, values: parked.values.slice(0, 3) }
+        : null;
+
+      // While an active dice intro animation is flying, hide static parked dice to avoid duplicates
+      if (introAnim && introAnim.type === 'diceRoll') {
+        parkedDiceGroup.visible = false;
+        return;
+      }
+
+      if (!desiredParkedDice) {
+        if (lastParkedDiceSig !== '') {
+          clearGroup(parkedDiceGroup);
+          lastParkedDiceSig = '';
+        }
+        parkedDiceGroup.visible = false;
+        return;
+      }
+
+      const sig = `${desiredParkedDice.seat}|${desiredParkedDice.values.join(',')}`;
+      if (sig !== lastParkedDiceSig) {
+        clearGroup(parkedDiceGroup);
+        const slots = getParkedDiceLayout(desiredParkedDice.seat);
+        for (let i = 0; i < 3; i++) {
+          const dm = new THREE.Mesh(dieGeo, diceMats);
+          dm.castShadow = true;
+          dm.receiveShadow = true;
+          dm.scale.setScalar(PARKED_DIE_SCALE);
+          dm.position.set(slots[i].x, slots[i].y, slots[i].z);
+          dm.quaternion.copy(getDieFaceUpQuaternion(THREE, desiredParkedDice.values[i], slots[i].yaw));
+          dm.raycast = noopRaycast;
+          parkedDiceGroup.add(dm);
+        }
+        lastParkedDiceSig = sig;
+        renderer.shadowMap.needsUpdate = true;
+      }
+      if (!parkedDiceGroup.visible) {
+        parkedDiceGroup.visible = true;
+        renderer.shadowMap.needsUpdate = true;
+      }
+    }
+
+    function positionWallHighlight(seatIdx, opacity) {
+      if (seatIdx == null || opacity <= 0.004) {
+        wallHighlightMesh.visible = false;
+        wallHighlightTopMesh.visible = false;
+        wallHighlightMat.opacity = 0;
+        wallHighlightTopMat.opacity = 0;
+        return;
+      }
+      const s = ((Number(seatIdx) || 0) % 4 + 4) % 4;
+      const WALL_DIST = 8.00;
+      const specs = [
+        { x: 0,          z: WALL_DIST,  rotY: 0 },
+        { x: WALL_DIST,  z: 0,          rotY: Math.PI / 2 },
+        { x: 0,          z: -WALL_DIST, rotY: Math.PI },
+        { x: -WALL_DIST, z: 0,          rotY: -Math.PI / 2 },
+      ];
+      const sp = specs[s];
+      wallHighlightMesh.position.set(sp.x, 0.032, sp.z);
+      wallHighlightMesh.rotation.y = sp.rotY;
+      wallHighlightMat.opacity = opacity;
+      wallHighlightMesh.visible = true;
+
+      if (wallGroup.visible) {
+        wallHighlightTopMesh.position.set(sp.x, TILE_D * 2 + 0.045, sp.z);
+        wallHighlightTopMesh.rotation.y = sp.rotY;
+        wallHighlightTopMat.opacity = opacity * 0.68;
+        wallHighlightTopMesh.visible = true;
+      } else {
+        wallHighlightTopMesh.visible = false;
+        wallHighlightTopMat.opacity = 0;
+      }
+    }
+
+    function clearIntroMeshes() {
+      clearGroup(introGroup);
+      for (let i = 0; i < introDisposables.length; i++) {
+        try { introDisposables[i].dispose(); } catch (_) {}
+      }
+      introDisposables = [];
+      positionWallHighlight(null, 0);
+      dealerGlowMat.opacity = 0;
+      renderer.shadowMap.needsUpdate = true;
+    }
+
+    function createIntroWindTile(kind) {
+      // Pre-warm shared face texture, then clone materials (kept opaque until fade-out; never dispose shared textures)
+      const grp = buildTileMesh(kind);
+      const mesh = grp.userData.tileMesh;
+      const bmClone = grp.userData.baseBodyMat.clone();
+      const fmClone = grp.userData.baseFaceMat.clone();
+      const bkClone = grp.userData.backSlotMat.clone();
+      bmClone.transparent = false;
+      fmClone.transparent = false;
+      bkClone.transparent = false;
+      bmClone.opacity = 1;
+      fmClone.opacity = 1;
+      bkClone.opacity = 1;
+      mesh.material = [bmClone, bmClone, bmClone, bmClone, fmClone, bkClone];
+      mesh.raycast = noopRaycast;
+      introDisposables.push(bmClone, fmClone, bkClone);
+      grp.userData.fadeMats = [bmClone, fmClone, bkClone];
+      return grp;
+    }
+
+    function playWindDrawIntro(cfg = {}) {
+      clearIntroMeshes();
+      introAnim = null;
+
+      const windBySeat = Array.isArray(cfg.windBySeat) && cfg.windBySeat.length === 4
+        ? cfg.windBySeat.slice()
+        : [0, 1, 2, 3];
+      const dealerSeat = ((Number(cfg.dealerSeat) || 0) % 4 + 4) % 4;
+      const speedScale = Math.max(0.45, Math.min(2.0, Number(cfg.speedScale) || 1.0));
+      const S = (ms) => Math.round(ms * speedScale);
+
+      // Seat landing coordinates inside felt ring (between compass and tile walls)
+      const seatTargets = [
+        new THREE.Vector3(0,    TILE_D / 2,  4.45),
+        new THREE.Vector3(4.55, TILE_D / 2,  0),
+        new THREE.Vector3(0,    TILE_D / 2, -4.45),
+        new THREE.Vector3(-4.55, TILE_D / 2, 0),
+      ];
+
+      const tiles = [];
+      for (let s = 0; s < 4; s++) {
+        const kind = 27 + (((Number(windBySeat[s]) || 0) % 4 + 4) % 4);
+        const tileGrp = createIntroWindTile(kind);
+        tileGrp.rotation.order = 'YXZ';
+        tileGrp.rotation.x = Math.PI / 2; // Face-down initially
+        tileGrp.rotation.y = 0;
+        const baseAngle = s * (Math.PI / 2);
+        tileGrp.position.set(Math.cos(baseAngle) * 1.55, 0.58, Math.sin(baseAngle) * 1.55);
+        introGroup.add(tileGrp);
+        tiles.push({
+          seat: s,
+          wind: windBySeat[s],
+          mesh: tileGrp,
+          baseAngle,
+          shuffleEnd: new THREE.Vector3(),
+          target: seatTargets[s],
+          flippedFired: false,
+        });
+      }
+
+      const dealerGlow = new THREE.Mesh(dealerGlowGeo, dealerGlowMat);
+      dealerGlow.rotation.x = -Math.PI / 2;
+      dealerGlow.position.set(seatTargets[dealerSeat].x, 0.036, seatTargets[dealerSeat].z);
+      dealerGlow.visible = false;
+      dealerGlow.raycast = noopRaycast;
+      introGroup.add(dealerGlow);
+
+      const tShuffleEnd = S(1100);
+      const tDealEnd = S(1700);
+      const flipStagger = S(130);
+      const flipDur = S(300);
+      const tDealerBeat = S(2420);
+      const tFadeStart = S(3500);
+      const tTotal = S(3950);
+
+      introAnim = {
+        type: 'windDraw',
+        start: 0,
+        dealerSeat,
+        tiles,
+        dealerGlow,
+        tShuffleEnd,
+        tDealEnd,
+        flipStagger,
+        flipDur,
+        tDealerBeat,
+        tFadeStart,
+        tTotal,
+        dealFired: false,
+        dealerFired: false,
+        shuffleSnapshotTaken: false,
+        onBeat: typeof cfg.onBeat === 'function' ? cfg.onBeat : null,
+        onDone: typeof cfg.onDone === 'function' ? cfg.onDone : null,
+      };
+      if (introAnim.onBeat) introAnim.onBeat('shuffle', { durMs: tShuffleEnd });
+      renderer.shadowMap.needsUpdate = true;
+      return { totalMs: tTotal };
+    }
+
+    function playDiceIntro(cfg = {}) {
+      clearIntroMeshes();
+      introAnim = null;
+      parkedDiceGroup.visible = false;
+
+      const dealerSeat = ((Number(cfg.dealerSeat) || 0) % 4 + 4) % 4;
+      const diceVals = (Array.isArray(cfg.dice) && cfg.dice.length === 3)
+        ? cfg.dice.map(v => Math.max(1, Math.min(6, Math.round(Number(v) || 1))))
+        : [2, 3, 3];
+      const sum = diceVals[0] + diceVals[1] + diceVals[2];
+      const breakSeat = cfg.breakSeat != null
+        ? ((Number(cfg.breakSeat) || 0) % 4 + 4) % 4
+        : (dealerSeat + ((sum - 1) % 4)) % 4;
+      const countSeats = Array.isArray(cfg.countSeats) && cfg.countSeats.length === sum
+        ? cfg.countSeats.slice()
+        : Array.from({ length: sum }, (_, i) => (dealerSeat + i) % 4);
+      const speedScale = Math.max(0.45, Math.min(2.0, Number(cfg.speedScale) || 1.0));
+      const S = (ms) => Math.round(ms * speedScale);
+
+      // Launch origin from dealer side toward center compass
+      const launchOrigins = [
+        new THREE.Vector3(0,    0.9,  4.9),
+        new THREE.Vector3(4.9,  0.9,  0),
+        new THREE.Vector3(0,    0.9, -4.9),
+        new THREE.Vector3(-4.9, 0.9,  0),
+      ];
+      const originBase = launchOrigins[dealerSeat];
+
+      // Non-overlapping landing positions inside the center compass zone, rotated subtly by dealerSeat
+      const theta = dealerSeat * (Math.PI / 2);
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      const baseLandings = [
+        { x: -1.08, z:  0.54, yaw:  0.22 },
+        { x:  1.02, z:  0.40, yaw: -0.34 },
+        { x: -0.06, z: -0.96, yaw:  0.48 },
+      ];
+      const parkedSlots = getParkedDiceLayout(dealerSeat);
+
+      const spinAxes = [
+        new THREE.Vector3(0.76, 0.35, 0.54).normalize(),
+        new THREE.Vector3(-0.52, 0.42, 0.74).normalize(),
+        new THREE.Vector3(0.44, -0.38, -0.81).normalize(),
+      ];
+
+      const dieObjs = [];
+      for (let i = 0; i < 3; i++) {
+        const mesh = new THREE.Mesh(dieGeo, diceMats);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.raycast = noopRaycast;
+        const bl = baseLandings[i];
+        const lx = bl.x * cosT + bl.z * sinT;
+        const lz = -bl.x * sinT + bl.z * cosT;
+        const startPos = originBase.clone().add(new THREE.Vector3((i - 1) * 0.65, 0.25 * i, (i === 1 ? -0.35 : 0.25)));
+        const landPos = new THREE.Vector3(lx, DIE_SIZE / 2 + 0.004, lz);
+        const parkPos = new THREE.Vector3(parkedSlots[i].x, parkedSlots[i].y, parkedSlots[i].z);
+        const landQuat = getDieFaceUpQuaternion(THREE, diceVals[i], bl.yaw);
+        const parkQuat = getDieFaceUpQuaternion(THREE, diceVals[i], parkedSlots[i].yaw);
+
+        mesh.position.copy(startPos);
+        mesh.quaternion.copy(landQuat);
+        introGroup.add(mesh);
+        dieObjs.push({
+          mesh,
+          value: diceVals[i],
+          delay: S(i * 45),
+          startPos,
+          landPos,
+          parkPos,
+          landQuat,
+          parkQuat,
+          spinAxis: spinAxes[i],
+          totalSpin: Math.PI * (6.2 + i * 1.4),
+          hitFlags: [false, false, false],
+        });
+      }
+
+      const rollDur = S(1050);
+      const tRollEnd = rollDur + S(120);
+      const stepMs = Math.round(Math.max(76, Math.min(205, 1420 / Math.max(1, sum))) * speedScale);
+      const countDur = sum * stepMs;
+      const tCountEnd = tRollEnd + countDur;
+      const tLockEnd = tCountEnd + S(460);
+      const parkDur = S(640);
+      const tTotal = tLockEnd + parkDur;
+
+      introAnim = {
+        type: 'diceRoll',
+        start: 0,
+        dealerSeat,
+        diceVals,
+        sum,
+        breakSeat,
+        countSeats,
+        dieObjs,
+        rollDur,
+        tRollEnd,
+        stepMs,
+        tCountEnd,
+        tLockEnd,
+        parkDur,
+        tTotal,
+        settledFired: false,
+        lastStepIdx: -1,
+        parkFired: false,
+        onBeat: typeof cfg.onBeat === 'function' ? cfg.onBeat : null,
+        onDone: typeof cfg.onDone === 'function' ? cfg.onDone : null,
+      };
+      if (introAnim.onBeat) introAnim.onBeat('diceRoll', { dealerSeat, dice: diceVals.slice() });
+      renderer.shadowMap.needsUpdate = true;
+      return { totalMs: tTotal };
+    }
+
+    function cancelIntro() {
+      introAnim = null;
+      clearIntroMeshes();
+      syncParkedDice(desiredParkedDice);
+    }
+
+    function finishIntro() {
+      if (!introAnim) return;
+      const anim = introAnim;
+      introAnim = null;
+      if (anim.type === 'diceRoll') {
+        desiredParkedDice = { seat: anim.dealerSeat, values: anim.diceVals.slice() };
+      }
+      clearIntroMeshes();
+      syncParkedDice(desiredParkedDice);
+      if (anim.onDone) anim.onDone();
+    }
+
+    const _tmpSpinQuat = new THREE.Quaternion();
+    function stepIntroAnim(now) {
+      if (!introAnim) return;
+      const anim = introAnim;
+      if (!anim.start) anim.start = now;
+      const elapsed = Math.max(0, now - anim.start);
+      renderer.shadowMap.needsUpdate = true;
+
+      if (anim.type === 'windDraw') {
+        if (elapsed < anim.tShuffleEnd) {
+          const p = elapsed / Math.max(1, anim.tShuffleEnd);
+          const orbitAngle = p * Math.PI * 3.5;
+          for (let i = 0; i < anim.tiles.length; i++) {
+            const it = anim.tiles[i];
+            const ang = it.baseAngle + orbitAngle;
+            const rad = 1.55 + 0.55 * Math.sin(p * Math.PI * 3 + i * (Math.PI / 2));
+            const yHop = 0.58 + 0.24 * Math.abs(Math.sin(p * Math.PI * 4 + i * 0.9));
+            it.mesh.position.set(Math.cos(ang) * rad, yHop, Math.sin(ang) * rad);
+            it.mesh.rotation.set(Math.PI / 2, -ang + Math.PI / 2, 0);
+          }
+          return;
+        }
+
+        if (!anim.shuffleSnapshotTaken) {
+          anim.shuffleSnapshotTaken = true;
+          for (let i = 0; i < anim.tiles.length; i++) {
+            anim.tiles[i].shuffleEnd.copy(anim.tiles[i].mesh.position);
+            anim.tiles[i].shuffleEndRotY = anim.tiles[i].mesh.rotation.y;
+          }
+        }
+
+        if (elapsed < anim.tDealEnd) {
+          if (!anim.dealFired) {
+            anim.dealFired = true;
+            if (anim.onBeat) anim.onBeat('deal');
+          }
+          const p = (elapsed - anim.tShuffleEnd) / Math.max(1, anim.tDealEnd - anim.tShuffleEnd);
+          const e = easeOutCubic(p);
+          for (let i = 0; i < anim.tiles.length; i++) {
+            const it = anim.tiles[i];
+            it.mesh.position.lerpVectors(it.shuffleEnd, it.target, e);
+            it.mesh.position.y += Math.sin(p * Math.PI) * 1.65;
+            it.mesh.rotation.x = Math.PI / 2;
+            // Shortest angle interpolation toward upright rotY = 0
+            const startY = ((it.shuffleEndRotY % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+            it.mesh.rotation.y = startY * (1 - e);
+          }
+          return;
+        }
+
+        // Flip reveal + dealer highlight + fade out
+        for (let i = 0; i < anim.tiles.length; i++) {
+          const it = anim.tiles[i];
+          const fStart = anim.tDealEnd + i * anim.flipStagger;
+          if (elapsed >= fStart) {
+            if (!it.flippedFired) {
+              it.flippedFired = true;
+              if (anim.onBeat) anim.onBeat('flip', { seat: it.seat, wind: it.wind });
+            }
+            const fp = Math.min(1, (elapsed - fStart) / Math.max(1, anim.flipDur));
+            const fe = easeInOutCubic(fp);
+            it.mesh.position.set(it.target.x, it.target.y + Math.sin(fp * Math.PI) * 0.92, it.target.z);
+            it.mesh.rotation.set(Math.PI / 2 - Math.PI * fe, 0, 0);
+          } else {
+            it.mesh.position.copy(it.target);
+            it.mesh.rotation.set(Math.PI / 2, 0, 0);
+          }
+        }
+
+        if (elapsed >= anim.tDealerBeat) {
+          if (!anim.dealerFired) {
+            anim.dealerFired = true;
+            anim.dealerGlow.visible = true;
+            if (anim.onBeat) anim.onBeat('dealerReveal', { dealerSeat: anim.dealerSeat });
+          }
+          const dTile = anim.tiles[anim.dealerSeat];
+          const dSince = (elapsed - anim.tDealerBeat) * 0.001;
+          const pulse = 0.5 + 0.5 * Math.sin(dSince * 7.5);
+          const liftP = Math.min(1, (elapsed - anim.tDealerBeat) / 260);
+          const liftE = easeOutCubic(liftP);
+          if (dTile) {
+            dTile.mesh.position.y = dTile.target.y + 0.24 * liftE;
+            dTile.mesh.scale.setScalar(1.0 + 0.13 * liftE);
+          }
+          dealerGlowMat.opacity = (0.68 + 0.30 * pulse) * liftE;
+          const gSc = 0.96 + 0.08 * pulse;
+          anim.dealerGlow.scale.set(gSc, gSc, 1);
+        }
+
+        if (elapsed >= anim.tFadeStart) {
+          const fp = Math.min(1, (elapsed - anim.tFadeStart) / Math.max(1, anim.tTotal - anim.tFadeStart));
+          const alpha = 1 - easeOutCubic(fp);
+          for (let i = 0; i < anim.tiles.length; i++) {
+            const it = anim.tiles[i];
+            if (it.mesh.userData.tileMesh) it.mesh.userData.tileMesh.castShadow = false;
+            const fmats = it.mesh.userData.fadeMats;
+            if (fmats) {
+              for (let m = 0; m < fmats.length; m++) {
+                if (!fmats[m].transparent) { fmats[m].transparent = true; fmats[m].needsUpdate = true; }
+                fmats[m].opacity = alpha;
+              }
+            }
+            it.mesh.scale.setScalar((i === anim.dealerSeat ? 1.13 : 1.0) * (0.82 + 0.18 * alpha));
+          }
+          dealerGlowMat.opacity *= alpha;
+        }
+
+        if (elapsed >= anim.tTotal) {
+          const cb = anim.onDone;
+          introAnim = null;
+          clearIntroMeshes();
+          if (cb) cb();
+        }
+        return;
+      }
+
+      if (anim.type === 'diceRoll') {
+        // Phase 1: Throw & 3-bounce parabolic landing with exact face-up convergence
+        if (elapsed <= anim.tRollEnd) {
+          for (let i = 0; i < anim.dieObjs.length; i++) {
+            const d = anim.dieObjs[i];
+            const localT = (elapsed - d.delay) / Math.max(1, anim.rollDur);
+            if (localT <= 0) {
+              d.mesh.position.copy(d.startPos);
+              continue;
+            }
+            const t = Math.min(1, localT);
+            const horiz = easeOutCubic(t);
+            d.mesh.position.x = d.startPos.x + (d.landPos.x - d.startPos.x) * horiz;
+            d.mesh.position.z = d.startPos.z + (d.landPos.z - d.startPos.z) * horiz;
+
+            // 3 decaying parabolic bounces
+            let bounceH = 0;
+            if (t < 0.52) {
+              const bp = t / 0.52;
+              bounceH = Math.sin(bp * Math.PI) * 3.15 + (1 - bp) * 0.55;
+            } else if (t < 0.78) {
+              if (!d.hitFlags[0]) {
+                d.hitFlags[0] = true;
+                if (anim.onBeat) anim.onBeat('diceHit', { intensity: 0.95, dieIdx: i });
+              }
+              const bp = (t - 0.52) / 0.26;
+              bounceH = Math.sin(bp * Math.PI) * 1.05;
+            } else if (t < 0.94) {
+              if (!d.hitFlags[1]) {
+                d.hitFlags[1] = true;
+                if (anim.onBeat) anim.onBeat('diceHit', { intensity: 0.55, dieIdx: i });
+              }
+              const bp = (t - 0.78) / 0.16;
+              bounceH = Math.sin(bp * Math.PI) * 0.28;
+            } else {
+              if (!d.hitFlags[2]) {
+                d.hitFlags[2] = true;
+                if (anim.onBeat) anim.onBeat('diceHit', { intensity: 0.28, dieIdx: i });
+              }
+              bounceH = 0;
+            }
+            d.mesh.position.y = d.landPos.y + bounceH;
+
+            // Deterministic spin convergence: at t=1, remAngle=0 => quaternion === landQuat EXACTLY
+            const spinEase = 1 - Math.pow(1 - t, 3);
+            const remAngle = d.totalSpin * (1 - spinEase);
+            _tmpSpinQuat.setFromAxisAngle(d.spinAxis, remAngle);
+            d.mesh.quaternion.copy(d.landQuat).multiply(_tmpSpinQuat);
+          }
+          return;
+        }
+
+        // Ensure dice sit cleanly at their settled center pose
+        if (!anim.settledFired) {
+          anim.settledFired = true;
+          for (let i = 0; i < anim.dieObjs.length; i++) {
+            const d = anim.dieObjs[i];
+            d.mesh.position.copy(d.landPos);
+            d.mesh.quaternion.copy(d.landQuat);
+            d.mesh.scale.setScalar(1.0);
+          }
+          if (anim.onBeat) anim.onBeat('diceSettled', { sum: anim.sum, breakSeat: anim.breakSeat });
+        }
+
+        // Phase 2: Counter-clockwise wall counting (1 -> ... -> S)
+        if (elapsed < anim.tCountEnd) {
+          const stepIdx = Math.min(anim.countSeats.length - 1, Math.floor((elapsed - anim.tRollEnd) / Math.max(1, anim.stepMs)));
+          const seatNow = anim.countSeats[stepIdx];
+          if (stepIdx > anim.lastStepIdx) {
+            anim.lastStepIdx = stepIdx;
+            if (anim.onBeat) {
+              anim.onBeat('wallStep', {
+                step: stepIdx,
+                count: stepIdx + 1,
+                total: anim.sum,
+                seat: seatNow,
+                isFinal: stepIdx === anim.countSeats.length - 1,
+              });
+            }
+          }
+          const within = ((elapsed - anim.tRollEnd) - stepIdx * anim.stepMs) / Math.max(1, anim.stepMs);
+          const flashOp = 0.42 + 0.48 * Math.sin(Math.min(1, Math.max(0, within)) * Math.PI);
+          positionWallHighlight(seatNow, flashOp);
+          return;
+        }
+
+        // Phase 3: Lock target wall with steady breathing golden glow
+        if (elapsed < anim.tLockEnd) {
+          if (anim.lastStepIdx < anim.countSeats.length - 1) {
+            anim.lastStepIdx = anim.countSeats.length - 1;
+            if (anim.onBeat) {
+              anim.onBeat('wallStep', {
+                step: anim.countSeats.length - 1,
+                count: anim.sum,
+                total: anim.sum,
+                seat: anim.breakSeat,
+                isFinal: true,
+              });
+            }
+          }
+          const pulse = 0.5 + 0.5 * Math.sin((elapsed - anim.tCountEnd) * 0.012);
+          positionWallHighlight(anim.breakSeat, 0.68 + 0.28 * pulse);
+          return;
+        }
+
+        // Phase 4: Shrink and glide 3 dice smoothly to dealer's flower-row left side
+        if (!anim.parkFired) {
+          anim.parkFired = true;
+          if (anim.onBeat) anim.onBeat('dicePark', { dealerSeat: anim.dealerSeat });
+        }
+        const parkP = Math.min(1, (elapsed - anim.tLockEnd) / Math.max(1, anim.parkDur));
+        const parkE = easeInOutCubic(parkP);
+        positionWallHighlight(anim.breakSeat, Math.max(0, (1 - parkP * 1.35) * 0.78));
+
+        for (let i = 0; i < anim.dieObjs.length; i++) {
+          const d = anim.dieObjs[i];
+          d.mesh.position.lerpVectors(d.landPos, d.parkPos, parkE);
+          d.mesh.position.y += Math.sin(parkP * Math.PI) * 1.55;
+          d.mesh.scale.setScalar(1.0 + (PARKED_DIE_SCALE - 1.0) * parkE);
+          d.mesh.quaternion.copy(d.landQuat).slerp(d.parkQuat, parkE);
+        }
+
+        if (elapsed >= anim.tTotal) {
+          const cb = anim.onDone;
+          desiredParkedDice = { seat: anim.dealerSeat, values: anim.diceVals.slice() };
+          introAnim = null;
+          clearIntroMeshes();
+          syncParkedDice(desiredParkedDice);
+          if (cb) cb();
+        }
+      }
     }
 
     // ---- 3D Gameplay Animations (Head = Normal Draw, Tail = Flower / Kong Replacement) ----
@@ -2500,6 +3310,11 @@
       rafId = requestAnimationFrame(animate);
       const sec = (now - t0) * 0.001;
 
+      // 0. Opening Ceremony 3D Animations (Wind Draw & Dice Roll / Wall Count / Dice Park)
+      if (introAnim) {
+        stepIntroAnim(now);
+      }
+
       // 1. Contextual 3D Claimable Discard Highlight (Breathing Golden Base Frame + Bouncing Golden ▼)
       if (claimHighlightGroup.visible) {
         const pulse = 0.5 + 0.5 * Math.sin(sec * 4.8);
@@ -2739,6 +3554,19 @@
       animateDrawFromWall,
       animateOpponentHesitation,
       animateOpponentDiscard,
+      playWindDrawIntro,
+      playDiceIntro,
+      cancelIntro,
+      finishIntro,
+      isIntroRunning() { return !!introAnim; },
+      getParkedDiceState() {
+        return {
+          visible: parkedDiceGroup.visible,
+          count: parkedDiceGroup.children.length,
+          desired: desiredParkedDice ? { seat: desiredParkedDice.seat, values: desiredParkedDice.values.slice() } : null,
+          positions: parkedDiceGroup.children.map(c => ({ x: +c.position.x.toFixed(2), y: +c.position.y.toFixed(2), z: +c.position.z.toFixed(2) })),
+        };
+      },
       resize,
       setSafeAreaInsets,
       selectTile(idx) {
@@ -2790,6 +3618,7 @@
         isActive = false;
         if (rafId) cancelAnimationFrame(rafId);
         ro.disconnect();
+        clearIntroMeshes();
         for (const mat of faceMatCache.values()) {
           if (mat.map) mat.map.dispose();
           mat.dispose();
@@ -2808,8 +3637,11 @@
         if (wallTierAoTex) wallTierAoTex.dispose();
         if (peekBackFaceTex) peekBackFaceTex.dispose();
         if (compassFaceMat.map) compassFaceMat.map.dispose();
-        [tileGeo, wallTierAoGeo, compassInsetAoGeo, compassBaseGeo, compassFaceGeo, railHGeo, railVGeo, apronVGeo, apronHGeo, lipHGeo, lipVGeo].forEach(g => g.dispose());
-        [bodyMat, cyanBodyMat, wallTierAoMat, peekBackFaceMat, feltMat, woodMatH, woodMatV, outerDeckMat, railTrimMat, compassInsetAoMat, compassBaseMat, compassFaceMat].forEach(m => m.dispose());
+        if (wallHighlightTex) wallHighlightTex.dispose();
+        diceFaceTexs.forEach(t => { if (t) t.dispose(); });
+        diceMats.forEach(m => { if (m) m.dispose(); });
+        [tileGeo, dieGeo, wallHighlightGeo, dealerGlowGeo, wallTierAoGeo, compassInsetAoGeo, compassBaseGeo, compassFaceGeo, railHGeo, railVGeo, apronVGeo, apronHGeo, lipHGeo, lipVGeo].forEach(g => g.dispose());
+        [bodyMat, cyanBodyMat, wallHighlightMat, wallHighlightTopMat, dealerGlowMat, wallTierAoMat, peekBackFaceMat, feltMat, woodMatH, woodMatV, outerDeckMat, railTrimMat, compassInsetAoMat, compassBaseMat, compassFaceMat].forEach(m => m.dispose());
         renderer.dispose();
       },
     };

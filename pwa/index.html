@@ -2454,6 +2454,54 @@
       width: min(56vw, 440px);
       z-index: 25;
     }
+    .opening-banner {
+      position: absolute;
+      left: 50%;
+      top: calc(var(--sat) + 18%);
+      transform: translate(-50%, -6px);
+      z-index: 32;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 9px 22px;
+      max-width: min(82vw, 460px);
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(14, 34, 28, 0.88) 0%, rgba(9, 22, 18, 0.92) 100%);
+      border: 1.5px solid rgba(226, 189, 108, 0.78);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 240, 195, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .opening-banner.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .opening-banner .ob-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #fde9b2;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .opening-banner .ob-sub {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      color: rgba(232, 245, 236, 0.88);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
     @media (max-height: 460px) {
       .hud-tl-wrap { left: calc(var(--safe-l) + 7px); top: calc(var(--sat) + 5px); gap: 4px; }
       .hud-tl { padding: 3px 7px; border-radius: 8px; max-width: 185px; }
@@ -2468,6 +2516,9 @@
       .calli-bar { gap: 9px; }
       .calli-btn { min-width: 82px; height: 34px; padding: 0 14px; }
       .calli-btn .cb-txt { font-size: 26px; transform: translateY(-3px); }
+      .opening-banner { top: calc(var(--sat) + 14%); padding: 6px 16px; }
+      .opening-banner .ob-title { font-size: 13.5px; }
+      .opening-banner .ob-sub { font-size: 10.5px; }
       .calli-btn.act-win { min-width: 92px; height: 38px; }
       .calli-btn.act-win .cb-txt { font-size: 31px; }
       .calli-btn.act-pass { min-width: 78px; height: 31px; }
@@ -7012,6 +7063,12 @@
   <!-- Discard Line Cue -->
   <div id="discard-line-cue" class="discard-line-cue"><span>▲ 放手出牌</span></div>
 
+  <!-- Opening Ceremony Banner (Wind Draw & Dice Wall-Break) -->
+  <div id="opening-banner" class="opening-banner hidden" aria-live="polite">
+    <div id="opening-banner-title" class="ob-title"></div>
+    <div id="opening-banner-sub" class="ob-sub hidden"></div>
+  </div>
+
   <!-- Contextual Dynamic Slanted Calligraphy Action Banners + Right-Side Countdown Timer -->
   <div id="calli-action-wrap" class="calli-action-wrap">
     <div id="classic-picker" class="classic-picker hidden"></div>
@@ -8518,6 +8575,8 @@ const state = {
   slotInTileId: null,
   handGapAfterIds: new Set(),
   roundResult: null,
+  opening: null,
+  openingTimer: null,
   aiTimer: null,
   claimTimer: null,
   flowerDelayTimer: null,
@@ -8529,6 +8588,55 @@ const state = {
   turnTimerInterval: null,
 };
 
+let openingRunToken = 0;
+let guestLastOpeningKey = '';
+
+const OPENING_WALL_REL_LABELS = ['本家牌牆', '下家牌牆', '對家牌牆', '上家牌牆'];
+
+function isOpeningPhase(phase = state.phase) {
+  return phase === 'openingWindDraw' || phase === 'openingDice';
+}
+
+function getOpeningSpeedScale(speedKey) {
+  const k = speedKey || (state.config && state.config.popupSpeed) || 'medium';
+  if (k === 'short') return 0.72;
+  if (k === 'long') return 1.35;
+  return 1.0;
+}
+
+function showOpeningBanner(title, sub = '') {
+  const el = document.getElementById('opening-banner');
+  const titleEl = document.getElementById('opening-banner-title');
+  const subEl = document.getElementById('opening-banner-sub');
+  if (!el || !titleEl) return;
+  titleEl.textContent = title || '';
+  if (subEl) {
+    subEl.textContent = sub || '';
+    subEl.classList.toggle('hidden', !sub);
+  }
+  el.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    if (!el.classList.contains('hidden')) el.classList.add('show');
+  });
+}
+
+function hideOpeningBanner() {
+  const el = document.getElementById('opening-banner');
+  if (!el) return;
+  el.classList.remove('show');
+  el.classList.add('hidden');
+}
+
+function stopOpeningSequence() {
+  openingRunToken++;
+  clearTimeout(state.openingTimer);
+  state.openingTimer = null;
+  hideOpeningBanner();
+  if (table3dInstance && typeof table3dInstance.cancelIntro === 'function') {
+    table3dInstance.cancelIntro();
+  }
+}
+
 function getEffectiveTurnTimeMs() {
   if (typeof window !== 'undefined' && window._HK_TURN_TIME_MS != null) {
     return Math.max(0, Number(window._HK_TURN_TIME_MS));
@@ -8538,6 +8646,7 @@ function getEffectiveTurnTimeMs() {
 }
 
 function clearAllRoundTimers() {
+  stopOpeningSequence();
   clearTimeout(state.aiTimer); state.aiTimer = null;
   clearTimeout(state.claimTimer); state.claimTimer = null;
   clearTimeout(state.flowerDelayTimer); state.flowerDelayTimer = null;
@@ -8696,7 +8805,7 @@ function executeTurnTimeout(kind) {
 
 function startTurnCountdown(kind, customMs = null) {
   stopTurnCountdown();
-  if (app.screen !== 'game') return;
+  if (app.screen !== 'game' || isOpeningPhase()) return;
   const durMs = customMs != null ? customMs : getEffectiveTurnTimeMs();
   if (!durMs || durMs <= 0) return; // 不限時模式
   state.turnTimerKind = kind;
@@ -8793,7 +8902,7 @@ function buildTableSnapshot() {
 function saveTableToGroupStore() {
   if (mp.mode === 'guest') return false;
   if (!state.groupId || !state.tableId || state.seats.length !== 4) return false;
-  if (state.phase === 'matchEnded' || state.settledToGroup) return false;
+  if (state.phase === 'matchEnded' || state.settledToGroup || isOpeningPhase()) return false;
   const dealerName = state.seats[state.dealerSeat] ? state.seats[state.dealerSeat].name : '';
   return window.HKGroups.saveTableSnapshot(state.groupId, state.tableId, buildTableSnapshot(), {
     roundLabel: currentRoundLabel(),
@@ -8808,11 +8917,9 @@ function resumeSavedTable(groupId, tableId) {
   const entry = window.HKGroups.getSavedTable(groupId, tableId);
   if (!entry || !entry.snapshot) return false;
   const d = entry.snapshot;
-  clearTimeout(state.aiTimer);
-  clearTimeout(state.claimTimer);
-  clearTimeout(state.flowerDelayTimer);
-  stopTurnCountdown();
+  clearAllRoundTimers();
   Object.assign(state, d);
+  state.opening = null;
   state.config = Object.assign({
     useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: false,
     minFan: 3, maxFan: 13, popupSpeed: loadSavedPopupSpeed(), turnTimeSec: loadSavedTurnTimeSec(),
@@ -8835,6 +8942,11 @@ function resumeSavedTable(groupId, tableId) {
   state.selectedTileId = null;
   app.currentGroupId = groupId;
   switchScreen('game');
+  if (isOpeningPhase()) {
+    dealInitialHandsAndBegin();
+    showToast(`已恢復 ${currentRoundLabel()}・原位原圈續戰`);
+    return true;
+  }
   renderGame();
   showToast(`已恢復 ${currentRoundLabel()}・原位原圈續戰`);
   if (state.phase === 'roundEnded') renderResultModal();
@@ -8848,10 +8960,7 @@ function resumeSavedTable(groupId, tableId) {
 }
 
 function settleCurrentTableToGroup(earlyStop) {
-  clearTimeout(state.aiTimer);
-  clearTimeout(state.claimTimer);
-  clearTimeout(state.flowerDelayTimer);
-  stopTurnCountdown();
+  clearAllRoundTimers();
   if (!state.groupId || !state.tableId || state.seats.length !== 4) return null;
   const record = window.HKGroups.settleTableToGroup(state.groupId, state.tableId, state.seats, {
     earlyStop: !!earlyStop,
@@ -8860,6 +8969,7 @@ function settleCurrentTableToGroup(earlyStop) {
   });
   state.settledToGroup = true;
   state.phase = 'matchEnded';
+  state.opening = null;
   return record;
 }
 
@@ -8869,10 +8979,7 @@ function startNewTableFromGroup() {
   const pickedIds = app.selectedSeatMemberIds.slice();
   if (new Set(pickedIds).size < 4) { showToast('4 個座位必須選擇 4 位不同玩家！'); return; }
 
-  clearTimeout(state.aiTimer);
-  clearTimeout(state.claimTimer);
-  clearTimeout(state.flowerDelayTimer);
-  stopTurnCountdown();
+  clearAllRoundTimers();
   state.groupId = g.id;
   state.tableId = window.HKGroups.uid('tbl');
   state.settledToGroup = false;
@@ -8894,6 +9001,239 @@ function startNewTableFromGroup() {
   });
   switchScreen('game');
   startNextRound();
+}
+
+function startLocalOpeningAnimation(opening, onAdvance) {
+  stopOpeningSequence();
+  if (!opening) {
+    if (typeof onAdvance === 'function') onAdvance();
+    return;
+  }
+
+  const token = openingRunToken;
+  let advanced = false;
+  const advanceOnce = () => {
+    if (advanced || token !== openingRunToken) return;
+    advanced = true;
+    clearTimeout(state.openingTimer);
+    state.openingTimer = null;
+    hideOpeningBanner();
+    if (typeof onAdvance === 'function') onAdvance();
+  };
+
+  const speedScale = getOpeningSpeedScale(opening.speed);
+  const t3d = ensureTable3D();
+  let estTotalMs = 3950;
+
+  if (opening.kind === 'windDraw') {
+    estTotalMs = Math.round(3950 * speedScale);
+    if (t3d && typeof t3d.playWindDrawIntro === 'function') {
+      const info = t3d.playWindDrawIntro({
+        windBySeat: opening.windBySeat,
+        dealerSeat: opening.dealerSeat,
+        speedScale,
+        onBeat: (beat, payload) => {
+          if (token !== openingRunToken) return;
+          if (beat === 'shuffle' && window.HKTactile && window.HKTactile.playShuffleClack) {
+            window.HKTactile.playShuffleClack(payload && payload.durMs);
+          } else if (beat === 'deal' && window.HKTactile && window.HKTactile.playDealSlide) {
+            window.HKTactile.playDealSlide();
+          } else if (beat === 'flip' && window.HKTactile && window.HKTactile.playFlipReveal) {
+            window.HKTactile.playFlipReveal(payload && payload.wind === 0);
+          } else if (beat === 'dealerReveal') {
+            if (state.opening && state.opening.kind === 'windDraw') {
+              state.opening.revealed = true;
+            }
+            const dSeat = opening.dealerSeat;
+            const dName = (state.seats[dSeat] && state.seats[dSeat].name) ? state.seats[dSeat].name : '莊家';
+            showOpeningBanner(`${dName} 抽中【東】為首局莊家`, '');
+            if (window.HKTactile) {
+              if (window.HKTactile.playDealerChime) window.HKTactile.playDealerChime();
+              window.HKTactile.hapticTick();
+            }
+            renderGame({ skipBroadcast: true });
+          }
+        },
+        onDone: () => {
+          if (token !== openingRunToken) return;
+          if (state.opening && state.opening.kind === 'windDraw' && !state.opening.revealed) {
+            state.opening.revealed = true;
+            renderGame({ skipBroadcast: true });
+          }
+          advanceOnce();
+        },
+      });
+      if (info && info.totalMs) estTotalMs = info.totalMs;
+    } else {
+      if (state.opening && state.opening.kind === 'windDraw') state.opening.revealed = true;
+      const dName = (state.seats[opening.dealerSeat] && state.seats[opening.dealerSeat].name) ? state.seats[opening.dealerSeat].name : '莊家';
+      showOpeningBanner(`${dName} 抽中【東】為首局莊家`, '');
+      renderGame({ skipBroadcast: true });
+    }
+  } else if (opening.kind === 'diceRoll') {
+    const sum = opening.sum || opening.dice.reduce((a, b) => a + b, 0);
+    const stepMs = Math.round(Math.max(76, Math.min(205, 1420 / Math.max(1, sum))) * speedScale);
+    estTotalMs = Math.round((1050 + 120 + 460 + 640) * speedScale) + sum * stepMs;
+    if (t3d && typeof t3d.playDiceIntro === 'function') {
+      const info = t3d.playDiceIntro({
+        dealerSeat: opening.dealerSeat,
+        dice: opening.dice,
+        breakSeat: opening.breakSeat,
+        countSeats: opening.countSeats,
+        showWalls: showWalls3D,
+        speedScale,
+        onBeat: (beat, payload) => {
+          if (token !== openingRunToken) return;
+          if (beat === 'diceRoll' && window.HKTactile && window.HKTactile.playDiceRoll) {
+            window.HKTactile.playDiceRoll();
+          } else if (beat === 'diceHit' && window.HKTactile && window.HKTactile.playDiceHit) {
+            window.HKTactile.playDiceHit(payload ? payload.intensity : 0.8);
+          } else if (beat === 'diceSettled') {
+            const relLabel = OPENING_WALL_REL_LABELS[opening.offset] || '牌牆';
+            const dName = (state.seats[opening.dealerSeat] && state.seats[opening.dealerSeat].name) ? state.seats[opening.dealerSeat].name : '莊家';
+            const bName = (state.seats[opening.breakSeat] && state.seats[opening.breakSeat].name) ? state.seats[opening.breakSeat].name : '';
+            const sub = bName ? `${dName} 擲出 ${opening.dice.join(' + ')} ・開門：${bName}` : `${dName} 擲出 ${opening.dice.join(' + ')}`;
+            showOpeningBanner(`${sum} 點・${relLabel}`, sub);
+          } else if (beat === 'wallStep' && window.HKTactile) {
+            if (window.HKTactile.playWallTick) window.HKTactile.playWallTick(payload ? payload.step : 0, !!(payload && payload.isFinal));
+            if (payload && payload.isFinal) window.HKTactile.hapticTick();
+          } else if (beat === 'dicePark' && window.HKTactile && window.HKTactile.playGapSlide) {
+            window.HKTactile.playGapSlide();
+          }
+        },
+        onDone: () => {
+          if (token !== openingRunToken) return;
+          advanceOnce();
+        },
+      });
+      if (info && info.totalMs) estTotalMs = info.totalMs;
+    } else {
+      const relLabel = OPENING_WALL_REL_LABELS[opening.offset] || '牌牆';
+      showOpeningBanner(`${sum} 點・${relLabel}`, '');
+    }
+  }
+
+  // Authoritative fallback timer so backgrounded tabs or paused rAF never deadlock progression
+  if (typeof onAdvance === 'function') {
+    state.openingTimer = setTimeout(() => {
+      if (token !== openingRunToken) return;
+      if (table3dInstance && typeof table3dInstance.finishIntro === 'function') {
+        table3dInstance.finishIntro();
+      }
+      advanceOnce();
+    }, estTotalMs + 3500);
+  }
+}
+
+function beginOpeningWindDraw() {
+  const forcedDealer = (typeof window !== 'undefined' && Number.isInteger(window._HK_FORCE_DEALER))
+    ? (((window._HK_FORCE_DEALER % 4) + 4) % 4)
+    : null;
+  const dealerSeat = forcedDealer != null ? forcedDealer : Math.floor(Math.random() * 4);
+  state.dealerSeat = dealerSeat;
+  // Plan B: seats stay in place; winds run counter-clockwise from the dealer who drew 東
+  const windBySeat = [0, 1, 2, 3].map(s => (s - dealerSeat + 4) % 4);
+
+  // Show complete untouched 4 walls during the wind-draw ceremony
+  state.wall = makeDeck(state.config.useFlowers);
+  state.wallMeta = window.HKTable3D
+    ? window.HKTable3D.createWallMeta(state.wall.length, state.dealerSeat, [3, 3, 3])
+    : null;
+
+  const speed = (state.config && state.config.popupSpeed) || 'medium';
+  state.phase = 'openingWindDraw';
+  state.activeSeat = dealerSeat;
+  state.opening = {
+    kind: 'windDraw',
+    round: state.roundNumber,
+    windBySeat,
+    dealerSeat,
+    speed,
+    revealed: false,
+  };
+  renderGame();
+  startLocalOpeningAnimation(state.opening, () => {
+    if (state.phase !== 'openingWindDraw') return;
+    beginOpeningDice();
+  });
+}
+
+function beginOpeningDice() {
+  let diceVals;
+  if (typeof window !== 'undefined' && Array.isArray(window._HK_FORCE_DICE) && window._HK_FORCE_DICE.length === 3) {
+    diceVals = window._HK_FORCE_DICE.map(v => Math.max(1, Math.min(6, Math.round(Number(v) || 1))));
+  } else {
+    diceVals = [1, 2, 3].map(() => Math.floor(Math.random() * 6) + 1);
+  }
+  state.dice = diceVals;
+  state.wall = makeDeck(state.config.useFlowers);
+  state.wallMeta = window.HKTable3D
+    ? window.HKTable3D.createWallMeta(state.wall.length, state.dealerSeat, state.dice)
+    : null;
+
+  const brk = (window.HKTable3D && typeof window.HKTable3D.computeDiceBreak === 'function')
+    ? window.HKTable3D.computeDiceBreak(state.dealerSeat, state.dice)
+    : (() => {
+      const sum = diceVals[0] + diceVals[1] + diceVals[2];
+      const offset = (sum - 1) % 4;
+      const breakSeat = (state.dealerSeat + offset) % 4;
+      return { dice: diceVals, sum, offset, breakSeat, countSeats: Array.from({ length: sum }, (_, i) => (state.dealerSeat + i) % 4) };
+    })();
+
+  const speed = (state.config && state.config.popupSpeed) || 'medium';
+  state.phase = 'openingDice';
+  state.activeSeat = state.dealerSeat;
+  state.opening = {
+    kind: 'diceRoll',
+    round: state.roundNumber,
+    dealerSeat: state.dealerSeat,
+    dice: state.dice.slice(),
+    sum: brk.sum,
+    offset: brk.offset,
+    breakSeat: brk.breakSeat,
+    countSeats: brk.countSeats.slice(),
+    speed,
+  };
+  renderGame();
+  startLocalOpeningAnimation(state.opening, () => {
+    if (state.phase !== 'openingDice') return;
+    dealInitialHandsAndBegin();
+  });
+}
+
+function dealInitialHandsAndBegin() {
+  state.opening = null;
+  hideOpeningBanner();
+  if (!state.wall || state.wall.length < 56) {
+    state.wall = makeDeck(state.config.useFlowers);
+    state.wallMeta = window.HKTable3D
+      ? window.HKTable3D.createWallMeta(state.wall.length, state.dealerSeat, state.dice)
+      : null;
+  }
+
+  for (let r = 0; r < 3; r++) {
+    for (let o = 0; o < 4; o++) {
+      const idx = (state.dealerSeat + o) % 4;
+      for (let c = 0; c < 4; c++) state.seats[idx].hand.push(drawWallHead());
+    }
+  }
+  state.seats[state.dealerSeat].hand.push(drawWallHead());
+  const lastD = drawWallHead();
+  state.seats[state.dealerSeat].hand.push(lastD);
+  state.seats[state.dealerSeat].lastDrawnId = lastD.id;
+  for (let o = 1; o < 4; o++) state.seats[(state.dealerSeat + o) % 4].hand.push(drawWallHead());
+  for (const s of state.seats) sortHand(s);
+
+  if (state.config.useFlowers) {
+    for (let o = 1; o < 4; o++) {
+      const idx = (state.dealerSeat + o) % 4;
+      if (state.seats[idx].hand.filter(t => isFlowerKind(t.kind)).length === 7) state.seats[idx].startingSevenFlowers = true;
+    }
+    performInitialFlowerReplacement(0);
+  } else {
+    state.unrevealedTileId = null;
+    enterTurn(state.dealerSeat, false, 650);
+  }
 }
 
 function startNextRound() {
@@ -8930,6 +9270,7 @@ function startNextRound() {
   state.slotInTileId = null;
   state.handGapAfterIds = new Set();
   state.roundResult = null;
+  state.opening = null;
   state.pendingDiscard = null;
   state.pendingRob = null;
   state.pendingFlowerDecision = null;
@@ -8940,34 +9281,11 @@ function startNextRound() {
     s.baoPaiSeat = null; s.baoPaiReason = null; s.startingSevenFlowers = false; s.hadFirstTurn = false;
   }
 
-  state.dice = [1, 2, 3].map(() => Math.floor(Math.random() * 6) + 1);
-  state.wall = makeDeck(state.config.useFlowers);
-  state.wallMeta = window.HKTable3D
-    ? window.HKTable3D.createWallMeta(state.wall.length, state.dealerSeat, state.dice)
-    : null;
-
-  for (let r = 0; r < 3; r++) {
-    for (let o = 0; o < 4; o++) {
-      const idx = (state.dealerSeat + o) % 4;
-      for (let c = 0; c < 4; c++) state.seats[idx].hand.push(drawWallHead());
-    }
-  }
-  state.seats[state.dealerSeat].hand.push(drawWallHead());
-  const lastD = drawWallHead();
-  state.seats[state.dealerSeat].hand.push(lastD);
-  state.seats[state.dealerSeat].lastDrawnId = lastD.id;
-  for (let o = 1; o < 4; o++) state.seats[(state.dealerSeat + o) % 4].hand.push(drawWallHead());
-  for (const s of state.seats) sortHand(s);
-
-  if (state.config.useFlowers) {
-    for (let o = 1; o < 4; o++) {
-      const idx = (state.dealerSeat + o) % 4;
-      if (state.seats[idx].hand.filter(t => isFlowerKind(t.kind)).length === 7) state.seats[idx].startingSevenFlowers = true;
-    }
-    performInitialFlowerReplacement(0);
+  // Task 1: Only draw 東南西北 for dealer on the very first hand of a match
+  if (state.roundNumber === 1 && state.completedWindHands === 0) {
+    beginOpeningWindDraw();
   } else {
-    state.unrevealedTileId = null;
-    enterTurn(state.dealerSeat, false, 650);
+    beginOpeningDice();
   }
 }
 
@@ -9660,7 +9978,7 @@ function finishDraw() {
 function scheduleAI(delayMs = 820) {
   clearTimeout(state.aiTimer);
   if (mp.mode === 'guest') return;
-  if (state.phase === 'roundEnded' || state.phase === 'matchEnded') return;
+  if (state.phase === 'roundEnded' || state.phase === 'matchEnded' || isOpeningPhase()) return;
   const paced = Math.max(delayMs, getPopupPreset().aiDelay);
   if (state.phase === 'flowerDecision' && state.seats[state.activeSeat].isAI) {
     state.aiTimer = setTimeout(() => declareFlowerWin(state.activeSeat), paced); return;
@@ -10581,7 +10899,10 @@ function copyPlayerProfileId() {
 
 function switchScreen(name) {
   app.screen = name;
-  if (name !== 'game') stopTurnCountdown();
+  if (name !== 'game') {
+    stopTurnCountdown();
+    stopOpeningSequence();
+  }
   const homeEl = document.getElementById('screen-home');
   if (homeEl) {
     homeEl.classList.toggle('hidden', name !== 'home');
@@ -11356,8 +11677,9 @@ function handleDrawButtonClick(btnEl) {
   triggerInvalidCmd(btnEl);
 }
 
-function renderGame() {
+function renderGame(renderOpts = null) {
   if (!state.seats || state.seats.length < 4) return;
+  const hideDealerUntilReveal = (state.phase === 'openingWindDraw' && state.opening && !state.opening.revealed);
   const g = state.groupId ? window.HKGroups.getGroup(state.groupId) : null;
   const grpTag = document.getElementById('wood-group-tag');
   if (grpTag) grpTag.textContent = `${getMinFan(state.config)}番起糊・${g ? g.name : (mp.lobbyGroup ? mp.lobbyGroup.name : '單機練習')}`;
@@ -11384,7 +11706,11 @@ function renderGame() {
 
   const turnEl = document.getElementById('wood-turn');
   if (turnEl) {
-    if (state.phase === 'playerTurn') {
+    if (state.phase === 'openingWindDraw') {
+      turnEl.textContent = hideDealerUntilReveal ? '開局抽風定莊…' : `${state.seats[state.dealerSeat].name} 抽中【東】為莊`;
+    } else if (state.phase === 'openingDice') {
+      turnEl.textContent = `${state.seats[state.dealerSeat].name} 擲骰尋牆…`;
+    } else if (state.phase === 'playerTurn') {
       turnEl.textContent = state.activeSeat === 0
         ? '輪到你出牌'
         : `輪到 ${state.seats[state.activeSeat].name}`;
@@ -11435,9 +11761,13 @@ function renderGame() {
       `;
       cardEl.dataset.hudInit = '1';
     }
-    const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === sIdx;
+    const isAct = (
+      (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === sIdx
+    ) || (
+      (state.phase === 'openingDice' || (state.phase === 'openingWindDraw' && !hideDealerUntilReveal)) && state.dealerSeat === sIdx
+    );
     cardEl.classList.toggle('active', isAct);
-    const windCh = WINDS[seatWind(sIdx)];
+    const windCh = hideDealerUntilReveal ? '·' : WINDS[seatWind(sIdx)];
     const scVal = s.score || 0;
     const scStr = scVal > 0 ? `+${scVal}` : String(scVal);
     const rawName = String(s.name || '').trim();
@@ -11445,7 +11775,7 @@ function renderGame() {
     const avatarVal = resolveSeatDisplayAvatar(s, sIdx);
 
     const zEl = cardEl.querySelector('.p-z');
-    if (zEl) zEl.classList.toggle('hidden', state.dealerSeat !== sIdx);
+    if (zEl) zEl.classList.toggle('hidden', hideDealerUntilReveal || state.dealerSeat !== sIdx);
     const windEl = cardEl.querySelector('.p-wind-ch');
     if (windEl) windEl.textContent = windCh;
     const bEl = cardEl.querySelector('.p-b');
@@ -11527,15 +11857,18 @@ function renderGame() {
       const cl0 = getClaimLegal(0, state.pendingDiscard.seat, state.pendingDiscard.tile);
       hasSelfClaimOnDiscard = !!(cl0.canWin || cl0.canKong || cl0.canPong || cl0.chows.length > 0);
     }
+    const shouldShowParkedDice = !isOpeningPhase() && state.roundNumber > 0 &&
+      state.phase !== 'idle' && state.phase !== 'matchEnded' &&
+      Array.isArray(state.dice) && state.dice.length === 3;
 
     t3d.renderState({
-      activeSeat: state.activeSeat,
-      dealerSeat: state.dealerSeat,
+      activeSeat: hideDealerUntilReveal ? -1 : state.activeSeat,
+      dealerSeat: hideDealerUntilReveal ? -1 : state.dealerSeat,
       roundLabel: currentRoundLabel().replace(/\s+/g, ''),
       wallLeft: wallLeftCount,
       wallMeta: state.wallMeta || null,
       useLiveWallCount: true,
-      winds: [0, 1, 2, 3].map(i => WINDS[seatWind(i)]),
+      winds: hideDealerUntilReveal ? ['·', '·', '·', '·'] : [0, 1, 2, 3].map(i => WINDS[seatWind(i)]),
       showWalls: showWalls3D,
       discards: discards3D,
       // Contextual 3D golden base glow + bouncing golden ▼ ONLY when Seat 0 can 上/碰/槓/糊 this discard!
@@ -11549,11 +11882,12 @@ function renderGame() {
       canDiscardNow: isMyTurn && state.unrevealedTileId == null,
       selectedTileId: state.selectedTileId,
       handAnim,
+      parkedDice: shouldShowParkedDice ? { seat: state.dealerSeat, values: state.dice.slice() } : null,
     });
   }
 
   renderActionBar(isMyTurn, myLegal);
-  if (mp.mode === 'host' && typeof mpBroadcastGameState === 'function') {
+  if (mp.mode === 'host' && !(renderOpts && renderOpts.skipBroadcast) && typeof mpBroadcastGameState === 'function') {
     mpBroadcastGameState();
   }
 }
@@ -12422,8 +12756,7 @@ function showTableSettledSummary(earlyStop, fromHostPayload = null) {
 
 // Standalone Single-Player AI Match (launched from Home, never touches Group Leaderboard)
 function startSoloAIMatch() {
-  clearTimeout(state.aiTimer);
-  clearTimeout(state.claimTimer);
+  clearAllRoundTimers();
   if (mp.mode !== 'offline') leaveOnlineRoom(true);
   const myName = getLocalPlayerDisplayName('自家');
   const myAvatar = getSavedPlayerAvatar();
@@ -13239,6 +13572,8 @@ function leaveOnlineRoom(silent = false, hostReason = null) {
   mp.roomHbTimer = null;
   clearGuestActionLock();
   clearTimeout(state.guestTurnTimer); state.guestTurnTimer = null;
+  stopOpeningSequence();
+  guestLastOpeningKey = '';
   cancelRoomCountdown(true);
 
   if (mp.mode === 'host' && mp.roomCode && grpNet.channel) {
@@ -13546,6 +13881,33 @@ function buildSanitizedSeatView(viewerSeat) {
     }
   }
 
+  let rotOpening = null;
+  if (state.opening && isOpeningPhase(state.phase)) {
+    const op = state.opening;
+    if (op.kind === 'windDraw') {
+      rotOpening = {
+        kind: 'windDraw',
+        round: op.round,
+        windBySeat: [0, 1, 2, 3].map(visIdx => op.windBySeat[(S + visIdx) % 4]),
+        dealerSeat: rel(op.dealerSeat),
+        speed: op.speed || state.config.popupSpeed || 'medium',
+        revealed: !!op.revealed,
+      };
+    } else if (op.kind === 'diceRoll') {
+      rotOpening = {
+        kind: 'diceRoll',
+        round: op.round,
+        dealerSeat: rel(op.dealerSeat),
+        dice: op.dice.slice(),
+        sum: op.sum,
+        offset: op.offset,
+        breakSeat: rel(op.breakSeat),
+        countSeats: (op.countSeats || []).map(c => rel(c)),
+        speed: op.speed || state.config.popupSpeed || 'medium',
+      };
+    }
+  }
+
   return {
     type: 'stateSync',
     seq: mp.seq,
@@ -13573,6 +13935,7 @@ function buildSanitizedSeatView(viewerSeat) {
     pendingDiscard: rotPendingDiscard,
     pendingRob: rotPendingRob,
     pendingFlowerDecision: rotFlowerDec,
+    opening: rotOpening,
     dealerHasMadeFirstMove: state.dealerHasMadeFirstMove,
     dealerKongBeforeFirstDiscard: state.dealerKongBeforeFirstDiscard,
     totalDiscards: state.totalDiscards,
@@ -14105,6 +14468,7 @@ function applyGuestStateSync(msg) {
   state.pendingDiscard = msg.pendingDiscard;
   state.pendingRob = msg.pendingRob;
   state.pendingFlowerDecision = msg.pendingFlowerDecision;
+  state.opening = msg.opening || null;
   state.dealerHasMadeFirstMove = msg.dealerHasMadeFirstMove;
   state.dealerKongBeforeFirstDiscard = msg.dealerKongBeforeFirstDiscard;
   state.totalDiscards = msg.totalDiscards;
@@ -14155,12 +14519,12 @@ function applyGuestStateSync(msg) {
       rest.sort((a, b) => (a.kind - b.kind) || (a.id - b.id));
       state.seats[0].hand = newDrawn ? rest.concat([newDrawn]) : rest;
       state.handGapAfterIds.clear();
-      if (!isNewRound && prevDrawnId != null && newDrawnId == null && prevHand.length > state.seats[0].hand.length) {
+      if (!isNewRound && !isOpeningPhase(prevPhase) && prevDrawnId != null && newDrawnId == null && prevHand.length > state.seats[0].hand.length) {
         if (state.seats[0].hand.some(t => t.id === prevDrawnId)) {
           state.pendingHandAnim = { type: 'insertArc', tileId: prevDrawnId, slideDur: 200, arcDur: 320 };
         }
       }
-    } else if (!isNewRound && prevHand.length > 0) {
+    } else if (!isNewRound && !isOpeningPhase(prevPhase) && prevHand.length > 0) {
       // Auto-Sort OFF: preserve Guest's custom manual hand order across syncs
       const incMap = new Map(incomingHand.map(t => [t.id, t]));
       const kept = [];
@@ -14181,10 +14545,24 @@ function applyGuestStateSync(msg) {
   }
 
   state.unrevealedTileId = null;
-  const guestJustDrew = (!isNewRound && msg.phase === 'playerTurn' && msg.activeSeat === 0 && newDrawnId != null && newDrawnId !== prevDrawnId);
+  const guestJustDrew = (!isNewRound && !isOpeningPhase(prevPhase) && msg.phase === 'playerTurn' && msg.activeSeat === 0 && newDrawnId != null && newDrawnId !== prevDrawnId);
+
+  if (!isOpeningPhase(msg.phase)) {
+    stopOpeningSequence();
+  }
 
   if (app.screen !== 'game') switchScreen('game');
   else renderGame();
+
+  if (isOpeningPhase(msg.phase) && state.opening) {
+    const openKey = `${state.tableId || ''}|${state.roundNumber}|${state.opening.kind}`;
+    if (guestLastOpeningKey !== openKey) {
+      guestLastOpeningKey = openKey;
+      startLocalOpeningAnimation(state.opening, null);
+    }
+    stopTurnCountdown();
+    return;
+  }
 
   const curPendingDiscardId = (msg.pendingDiscard && msg.pendingDiscard.tile) ? msg.pendingDiscard.tile.id : null;
   const curPendingRobTileId = (msg.pendingRob && msg.pendingRob.tile) ? msg.pendingRob.tile.id : null;

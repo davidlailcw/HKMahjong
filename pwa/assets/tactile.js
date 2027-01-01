@@ -271,6 +271,209 @@
   // Table shake disabled (no light/heavy discard distinction)
   function triggerTableShake() {}
 
+  // ---- Opening Ceremony WebAudio Synthesis (Shuffle, Deal Slide, Dice Roll/Hit, Wall Count, Dealer Chime) ----
+  function playShuffleClack(durationMs = 1000) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const base = ctx.currentTime;
+    const durSec = Math.max(0.35, Math.min(2.2, (Number(durationMs) || 1000) / 1000));
+    const count = Math.max(5, Math.min(12, Math.round(durSec * 8.5)));
+    for (let i = 0; i < count; i++) {
+      const ratio = i / Math.max(1, count - 1);
+      const jitter = (Math.sin(i * 12.9898) * 0.5 + 0.5) * 0.024;
+      const t = base + ratio * (durSec * 0.88) + jitter;
+      const env = 0.65 + 0.35 * Math.sin(ratio * Math.PI);
+
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      const f0 = 760 + ((i * 137) % 280);
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(240 + (i % 3) * 35, t + 0.036);
+      g.gain.setValueAtTime(0.068 * env, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.044);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.05);
+
+      if (noiseBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(1650 + (i % 4) * 180, t);
+        filt.Q.setValueAtTime(1.8, t);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.06 * env, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.038);
+        src.connect(filt);
+        filt.connect(ng);
+        ng.connect(ctx.destination);
+        src.start(t);
+      }
+    }
+  }
+
+  function playDealSlide() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (noiseBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(920, t);
+      filt.frequency.exponentialRampToValueAtTime(2100, t + 0.09);
+      filt.Q.setValueAtTime(1.2, t);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.065, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      src.connect(filt);
+      filt.connect(ng);
+      ng.connect(ctx.destination);
+      src.start(t);
+    }
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(340, t);
+    osc.frequency.exponentialRampToValueAtTime(520, t + 0.065);
+    g.gain.setValueAtTime(0.04, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.085);
+  }
+
+  function playDiceRoll() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const base = ctx.currentTime;
+    const offsets = [0, 0.045, 0.095, 0.155];
+    offsets.forEach((off, i) => {
+      const t = base + off;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(1250 + i * 160, t);
+      osc.frequency.exponentialRampToValueAtTime(520 + i * 40, t + 0.026);
+      g.gain.setValueAtTime(0.075 - i * 0.01, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.038);
+
+      if (noiseBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        filt.frequency.setValueAtTime(2400 + i * 220, t);
+        filt.Q.setValueAtTime(2.6, t);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.055, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.028);
+        src.connect(filt);
+        filt.connect(ng);
+        ng.connect(ctx.destination);
+        src.start(t);
+      }
+    });
+  }
+
+  function playDiceHit(intensity = 0.8) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const amp = Math.max(0.22, Math.min(1.0, Number(intensity) || 0.8));
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(980 + amp * 360, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.032);
+    g.gain.setValueAtTime(0.095 * amp, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.048);
+
+    if (noiseBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(2150, t);
+      filt.Q.setValueAtTime(2.2, t);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.075 * amp, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.034);
+      src.connect(filt);
+      filt.connect(ng);
+      ng.connect(ctx.destination);
+      src.start(t);
+    }
+  }
+
+  function playWallTick(stepIdx = 0, isFinal = false) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (isFinal) {
+      [587.33, 880].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t + idx * 0.055);
+        g.gain.setValueAtTime(idx === 0 ? 0.095 : 0.11, t + idx * 0.055);
+        g.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.055 + 0.28);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(t + idx * 0.055);
+        osc.stop(t + idx * 0.055 + 0.30);
+      });
+      return;
+    }
+    const scale = [440, 493.88, 554.37, 659.25];
+    const freq = scale[((Number(stepIdx) || 0) % 4 + 4) % 4];
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.92, t + 0.045);
+    g.gain.setValueAtTime(0.055, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.06);
+  }
+
+  function playDealerChime() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const base = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99];
+    notes.forEach((freq, idx) => {
+      const t = base + idx * 0.075;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.085, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.34);
+    });
+  }
+
   global.HKTactile = {
     initHaptics,
     setSoundEnabled,
@@ -287,6 +490,12 @@
     playScrubTick,
     playSlotIn,
     playInvalidTap,
+    playShuffleClack,
+    playDealSlide,
+    playDiceRoll,
+    playDiceHit,
+    playWallTick,
+    playDealerChime,
     isStageRotated,
     toStageDelta,
     triggerTableShake,

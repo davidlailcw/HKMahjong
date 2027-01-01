@@ -651,77 +651,6 @@
       }
     }
 
-    /* Top-Left Compact Frosted Player Profile Capsule (Top-Right stays completely clean) */
-    .home-profile-pill {
-      position: absolute;
-      z-index: 6;
-      top: max(10px, calc(var(--sh) * 0.044), var(--sat));
-      left: calc(var(--safe-l) + max(12px, calc(var(--sw) * 0.025)));
-      display: inline-flex;
-      align-items: center;
-      gap: clamp(8px, 1.5vh, 13px);
-      padding: clamp(4px, 0.9vh, 7px) clamp(15px, 2.2vw, 24px) clamp(4px, 0.9vh, 7px) clamp(5px, 1vh, 8px);
-      border-radius: 999px;
-      border: 1.5px solid rgba(255, 255, 255, 0.86);
-      background: linear-gradient(180deg, rgba(255, 254, 250, 0.90) 0%, rgba(243, 236, 224, 0.82) 100%);
-      backdrop-filter: blur(12px) saturate(1.2);
-      -webkit-backdrop-filter: blur(12px) saturate(1.2);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.95),
-        0 6px 18px rgba(32, 20, 8, 0.28),
-        0 1px 3px rgba(0, 0, 0, 0.16);
-      cursor: pointer;
-      color: #3a2414;
-      transition: transform 0.14s ease, box-shadow 0.14s ease;
-    }
-    .home-profile-pill:hover {
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.98),
-        0 8px 22px rgba(32, 20, 8, 0.34),
-        0 0 0 1.5px rgba(245, 208, 114, 0.65);
-    }
-    .home-profile-pill:active { transform: scale(0.96); }
-    .home-profile-avatar {
-      width: clamp(30px, 7.2vh, 52px);
-      height: clamp(30px, 7.2vh, 52px);
-      border-radius: 50%;
-      background: radial-gradient(circle at 36% 28%, #856134 0%, #52371b 66%, #35220f 100%);
-      border: 2px solid #d9b56c;
-      box-shadow:
-        inset 0 1px 3px rgba(255, 245, 205, 0.45),
-        0 2px 5px rgba(0, 0, 0, 0.32);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .home-avatar-tile {
-      width: 56%;
-      height: 74%;
-      border-radius: 3px;
-      background: linear-gradient(175deg, #fffef9 0%, #f5edd9 72%, #e6d8b9 100%);
-      border: 0.8px solid rgba(255, 255, 255, 0.92);
-      box-shadow:
-        0 1.5px 0 #1f6944,
-        0 2.5px 4px rgba(0, 0, 0, 0.42);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1px;
-    }
-    .home-avatar-tile .tile-svg { width: 100%; height: 100%; }
-    .home-profile-name {
-      font-size: clamp(13px, 2.7vh, 20px);
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      color: #3a2414;
-      max-width: clamp(96px, 17vw, 180px);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
-    }
-
     /* Center Poster Content Stack (horizontally centered across full physical screen width) */
     .home-poster-stack {
       position: relative;
@@ -733,9 +662,9 @@
       align-items: center;
       justify-content: flex-start;
       padding:
-        max(18px, calc(var(--sh) * 0.275))
+        max(20px, calc(var(--sh) * 0.292), calc(var(--sat) + 12px))
         var(--edge-pad-r)
-        max(16px, calc(var(--sh) * 0.118), calc(var(--sab) + 10px))
+        max(14px, calc(var(--sh) * 0.068), calc(var(--sab) + 10px))
         var(--edge-pad-l);
       pointer-events: none;
     }
@@ -861,7 +790,7 @@
     .home-title-wrap {
       position: relative;
       display: inline-block;
-      margin-top: clamp(6px, 2vh, 18px);
+      margin-top: clamp(5px, 1.6vh, 14px);
       text-align: center;
       flex-shrink: 0;
     }
@@ -900,44 +829,63 @@
       -webkit-text-fill-color: transparent;
     }
 
-    /* Flexible Poster Spacer */
+    /* Flexible Pure Negative-Space Poster Spacer (shows Lion Rock skyline & trees cleanly) */
     .home-poster-spacer {
       flex: 1 1 auto;
-      min-height: clamp(8px, 2.5vh, 24px);
+      min-height: clamp(8px, 2vh, 22px);
     }
 
-    /* Lower-Center Floating Action Bar (教學 / 開局 / 設置) */
+    /* Lower-Center Symmetric Equal-Height 3-Column Dock ([教學/設置] | [開局] | [玩家資訊卡]) */
     .home-dock-actions {
-      display: flex;
-      align-items: center;
+      --home-side-w: clamp(148px, 20.4vw, 246px);
+      --home-play-w: clamp(166px, 23.8vw, 298px);
+      --home-dock-h: clamp(76px, 20.6vh, 132px);
+      --home-dock-gap: clamp(12px, 2.0vw, 26px);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--home-play-w) minmax(0, 1fr);
+      grid-template-rows: var(--home-dock-h);
+      align-items: stretch;
       justify-content: center;
-      gap: clamp(14px, 2.5vw, 32px);
+      column-gap: var(--home-dock-gap);
+      width: min(
+        calc(var(--home-side-w) * 2 + var(--home-play-w) + var(--home-dock-gap) * 2),
+        calc(100vw - max(var(--safe-l), var(--safe-r)) * 2 - 16px)
+      );
       pointer-events: auto;
       flex-shrink: 0;
     }
+    .home-dock-left {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      row-gap: clamp(6px, 1.8vh, 12px);
+      min-width: 0;
+      height: 100%;
+    }
     .home-btn-glass {
       position: relative;
-      min-width: clamp(104px, 15.2vw, 200px);
-      height: clamp(38px, 10.4vh, 74px);
-      padding: 0 clamp(16px, 2.4vw, 30px);
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      padding: 0 clamp(10px, 1.6vw, 22px);
       border-radius: 999px;
-      border: 2px solid rgba(255, 255, 255, 0.82);
-      background: linear-gradient(180deg, rgba(255, 253, 248, 0.92) 0%, rgba(235, 227, 210, 0.84) 100%);
+      border: 1.5px solid #e2c890;
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.94) 0%, rgba(238, 230, 214, 0.88) 100%);
       backdrop-filter: blur(12px) saturate(1.2);
       -webkit-backdrop-filter: blur(12px) saturate(1.2);
       box-shadow:
-        0 0 0 3px rgba(245, 240, 228, 0.34),
-        inset 0 0 0 2px rgba(210, 196, 170, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96),
-        0 10px 24px rgba(14, 12, 6, 0.40);
+        0 0 0 1px rgba(255, 249, 232, 0.50),
+        inset 0 0 0 1.5px rgba(255, 252, 244, 0.84),
+        inset 0 -2px 4px rgba(176, 152, 112, 0.22),
+        0 8px 20px rgba(14, 12, 6, 0.36);
       color: #3d2817;
-      font-size: clamp(15px, 3.2vh, 25px);
+      font-family: inherit;
+      font-size: clamp(13px, 3.0vh, 22px);
       font-weight: 800;
       letter-spacing: 0.08em;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(7px, 1vw, 12px);
+      gap: clamp(6px, 0.9vw, 11px);
       cursor: pointer;
       transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
       white-space: nowrap;
@@ -945,27 +893,28 @@
     .home-btn-glass:hover {
       filter: brightness(1.03);
       box-shadow:
-        0 0 0 3.5px rgba(255, 245, 215, 0.48),
-        inset 0 0 0 2px rgba(215, 192, 145, 0.56),
-        inset 0 1px 0 rgba(255, 255, 255, 0.98),
-        0 12px 28px rgba(14, 12, 6, 0.46);
+        0 0 0 1.5px rgba(248, 214, 126, 0.68),
+        inset 0 0 0 1.5px rgba(255, 253, 246, 0.92),
+        inset 0 -2px 4px rgba(176, 152, 112, 0.24),
+        0 10px 24px rgba(14, 12, 6, 0.42);
     }
-    .home-btn-glass:active { transform: scale(0.95); }
+    .home-btn-glass:active { transform: scale(0.96); }
     .home-btn-ico {
-      width: clamp(17px, 3.4vh, 27px);
-      height: clamp(17px, 3.4vh, 27px);
-      color: #226a4b;
+      width: clamp(15px, 3.1vh, 23px);
+      height: clamp(15px, 3.1vh, 23px);
+      color: #1f6b4b;
       flex-shrink: 0;
     }
 
-    /* Enlarged Centerpiece Jade & Gold '開局' Button */
+    /* Enlarged Centerpiece Jade & Gold '開局' Button (exact same height as left & right columns) */
     .home-btn-play {
       position: relative;
-      min-width: clamp(164px, 26vw, 344px);
-      height: clamp(48px, 14vh, 100px);
-      padding: 0 clamp(26px, 3.8vw, 48px);
-      border-radius: clamp(12px, 2.4vh, 20px);
-      border: 2.5px solid #e9c770;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      padding: 0 clamp(16px, 2.4vw, 36px);
+      border-radius: clamp(12px, 2.4vh, 18px);
+      border: 2.2px solid #e9c770;
       background:
         radial-gradient(ellipse at 50% 0%, rgba(255, 240, 175, 0.24) 0%, rgba(255, 240, 175, 0) 58%),
         linear-gradient(180deg, #1d9265 0%, #10704c 52%, #084a31 100%);
@@ -976,13 +925,14 @@
         0 12px 30px rgba(6, 26, 14, 0.60),
         0 0 24px rgba(248, 210, 112, 0.34);
       color: #feefc2;
-      font-size: clamp(22px, 5.2vh, 42px);
+      font-family: inherit;
+      font-size: clamp(22px, 5.4vh, 42px);
       font-weight: 900;
       letter-spacing: 0.12em;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(10px, 1.4vw, 18px);
+      gap: clamp(8px, 1.2vw, 16px);
       cursor: pointer;
       transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
       white-space: nowrap;
@@ -993,8 +943,8 @@
       content: '';
       position: absolute;
       top: 50%;
-      width: clamp(10px, 2.2vh, 18px);
-      height: clamp(10px, 2.2vh, 18px);
+      width: clamp(10px, 2.2vh, 17px);
+      height: clamp(10px, 2.2vh, 17px);
       background: linear-gradient(135deg, #fff3c2 0%, #d7a846 60%, #9a6c1c 100%);
       border: 1.2px solid rgba(255, 248, 210, 0.88);
       transform: translateY(-50%) rotate(45deg);
@@ -1013,15 +963,17 @@
         0 14px 34px rgba(6, 26, 14, 0.66),
         0 0 30px rgba(252, 218, 124, 0.48);
     }
-    .home-btn-play:active { transform: scale(0.95); }
+    .home-btn-play:active { transform: scale(0.96); }
     .home-play-corner {
       position: absolute;
-      width: clamp(24px, 5.2vh, 42px);
-      height: clamp(24px, 5.2vh, 42px);
+      width: clamp(22px, 4.8vh, 38px);
+      height: clamp(22px, 4.8vh, 38px);
       pointer-events: none;
       opacity: 0.24;
     }
     .home-play-corner.tl { top: 4px; left: 6px; }
+    .home-play-corner.tr { top: 4px; right: 6px; transform: scaleX(-1); }
+    .home-play-corner.bl { bottom: 4px; left: 6px; transform: scaleY(-1); }
     .home-play-corner.br { bottom: 4px; right: 6px; transform: rotate(180deg); }
     .home-play-tile-ico {
       width: clamp(22px, 4.8vh, 38px);
@@ -1030,13 +982,112 @@
       filter: drop-shadow(0 3px 6px rgba(4, 24, 12, 0.58));
     }
 
+    /* Right Column: Equal-Height Frosted Warm-Ivory Player Info Card Button */
+    .home-profile-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      padding: clamp(6px, 1.4vh, 12px) clamp(9px, 1.4vw, 16px);
+      border-radius: clamp(12px, 2.4vh, 18px);
+      border: 1.8px solid #dfc185;
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.93) 0%, rgba(238, 230, 214, 0.87) 100%);
+      backdrop-filter: blur(12px) saturate(1.2);
+      -webkit-backdrop-filter: blur(12px) saturate(1.2);
+      box-shadow:
+        0 0 0 1px rgba(255, 248, 228, 0.48),
+        inset 0 0 0 2px rgba(255, 252, 242, 0.84),
+        inset 0 -2px 5px rgba(176, 150, 108, 0.22),
+        0 10px 24px rgba(14, 12, 6, 0.38);
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 1.3vw, 14px);
+      text-align: left;
+      color: #3a2414;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .home-profile-card:hover {
+      filter: brightness(1.03);
+      box-shadow:
+        0 0 0 1.5px rgba(248, 214, 126, 0.70),
+        inset 0 0 0 2px rgba(255, 253, 246, 0.92),
+        inset 0 -2px 5px rgba(176, 150, 108, 0.24),
+        0 12px 28px rgba(14, 12, 6, 0.44);
+    }
+    .home-profile-card:active { transform: scale(0.96); }
+    .home-profile-avatar {
+      width: clamp(42px, 11.4vh, 72px);
+      height: clamp(42px, 11.4vh, 72px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 36% 28%, #8b6637 0%, #563a1c 64%, #35220f 100%);
+      border: 2px solid #d9b56c;
+      box-shadow:
+        0 0 0 2px rgba(217, 181, 108, 0.34),
+        inset 0 0 0 1.5px rgba(255, 244, 202, 0.46),
+        0 3px 8px rgba(24, 14, 4, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .home-avatar-tile {
+      width: 55%;
+      height: 73%;
+      border-radius: clamp(3px, 0.55vh, 5px);
+      background: linear-gradient(175deg, #fffef9 0%, #f5edd9 72%, #e6d8b9 100%);
+      border: 0.9px solid rgba(255, 255, 255, 0.94);
+      box-shadow:
+        0 1.8px 0 #1f6944,
+        0 3px 5px rgba(0, 0, 0, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5px;
+    }
+    .home-avatar-tile .tile-svg { width: 100%; height: 100%; }
+    .home-profile-meta {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      gap: clamp(2px, 0.65vh, 6px);
+    }
+    .home-profile-name {
+      width: 100%;
+      font-size: clamp(13.5px, 3.2vh, 22px);
+      font-weight: 900;
+      line-height: 1.18;
+      letter-spacing: 0.03em;
+      color: #3a2414;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+    .home-profile-score {
+      width: 100%;
+      font-size: clamp(10.5px, 2.2vh, 15px);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+      color: #63462c;
+      font-variant-numeric: tabular-nums;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.56);
+    }
+
     /* Performance & Accessibility Guards for Home Animations */
     #screen-home.hidden *,
     #screen-home.home-anim-paused * {
       animation-play-state: paused !important;
     }
-    #screen-home.home-lobby-open .home-poster-stack,
-    #screen-home.home-lobby-open .home-profile-pill {
+    #screen-home.home-lobby-open .home-poster-stack {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
@@ -6115,14 +6166,6 @@
     <div class="home-sun-beam"></div>
   </div>
 
-  <!-- Top-Left Compact Player Profile Capsule (Top-Right stays completely clean) -->
-  <button type="button" id="btn-home-profile" class="home-profile-pill" aria-label="修改玩家暱稱">
-    <span class="home-profile-avatar" aria-hidden="true">
-      <span class="home-avatar-tile" id="home-avatar-tile"></span>
-    </span>
-    <span class="home-profile-name" id="home-profile-name">雀友_阿發</span>
-  </button>
-
   <!-- Center Poster Stack -->
   <div class="home-poster-stack">
     <!-- Upper-Center Hero: Golden Auspicious Clouds + 3D 中・發・白 Tiles -->
@@ -6166,17 +6209,32 @@
 
     <div class="home-poster-spacer"></div>
 
-    <!-- Lower-Center Floating 3-Button Dock -->
+    <!-- Lower-Center Symmetric 3-Column Dock ([教學/設置] | [開局] | [玩家資訊卡]) -->
     <div class="home-dock-actions">
-      <button type="button" id="btn-home-rules" class="home-btn-glass">
-        <svg class="home-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H11v16H5.5A2.5 2.5 0 0 0 3 21V5.5Zm10-2.5h5.5A2.5 2.5 0 0 1 21 5.5V21a2.5 2.5 0 0 0-2.5-2H13V3Z"/>
-        </svg>
-        <span>教學</span>
-      </button>
+      <div class="home-dock-left">
+        <button type="button" id="btn-home-rules" class="home-btn-glass">
+          <svg class="home-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H11v16H5.5A2.5 2.5 0 0 0 3 21V5.5Zm10-2.5h5.5A2.5 2.5 0 0 1 21 5.5V21a2.5 2.5 0 0 0-2.5-2H13V3Z"/>
+          </svg>
+          <span>教學</span>
+        </button>
+
+        <button type="button" id="btn-home-settings" class="home-btn-glass">
+          <svg class="home-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/>
+          </svg>
+          <span>設置</span>
+        </button>
+      </div>
 
       <button type="button" id="btn-home-play" class="home-btn-play">
         <svg class="home-play-corner tl" viewBox="0 0 40 40" fill="none" stroke="#c8f7df" stroke-width="1.6" aria-hidden="true">
+          <path d="M3 28 V8 Q3 3 8 3 H28 M8 20 V11 Q8 8 11 8 H20 M13 15 V12 H16"/>
+        </svg>
+        <svg class="home-play-corner tr" viewBox="0 0 40 40" fill="none" stroke="#c8f7df" stroke-width="1.6" aria-hidden="true">
+          <path d="M3 28 V8 Q3 3 8 3 H28 M8 20 V11 Q8 8 11 8 H20 M13 15 V12 H16"/>
+        </svg>
+        <svg class="home-play-corner bl" viewBox="0 0 40 40" fill="none" stroke="#c8f7df" stroke-width="1.6" aria-hidden="true">
           <path d="M3 28 V8 Q3 3 8 3 H28 M8 20 V11 Q8 8 11 8 H20 M13 15 V12 H16"/>
         </svg>
         <svg class="home-play-corner br" viewBox="0 0 40 40" fill="none" stroke="#c8f7df" stroke-width="1.6" aria-hidden="true">
@@ -6199,11 +6257,14 @@
         </svg>
       </button>
 
-      <button type="button" id="btn-home-settings" class="home-btn-glass">
-        <svg class="home-btn-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/>
-        </svg>
-        <span>設置</span>
+      <button type="button" id="btn-home-profile" class="home-profile-card" aria-label="開啟玩家資料與生涯戰績">
+        <span class="home-profile-avatar" aria-hidden="true">
+          <span class="home-avatar-tile" id="home-avatar-tile"></span>
+        </span>
+        <span class="home-profile-meta">
+          <span class="home-profile-name" id="home-profile-name">雀友_阿發</span>
+          <span class="home-profile-score" id="home-profile-score">分數：0 點</span>
+        </span>
       </button>
     </div>
   </div>
@@ -9321,6 +9382,13 @@ function syncHomeProfileUI() {
   const avatarKind = getSavedPlayerAvatar();
   const nameEl = document.getElementById('home-profile-name');
   if (nameEl) nameEl.textContent = displayName;
+  const scoreEl = document.getElementById('home-profile-score');
+  if (scoreEl) {
+    const st = computeLocalCareerStats();
+    const total = Number(st.totalScore) || 0;
+    const sign = total > 0 ? '+' : '';
+    scoreEl.textContent = `分數：${sign}${total} 點`;
+  }
   const lobbyNameEl = document.getElementById('lobby-profile-name');
   if (lobbyNameEl) lobbyNameEl.textContent = displayName;
   renderAvatarTileInto(document.getElementById('home-avatar-tile'), avatarKind);
@@ -11153,6 +11221,7 @@ function showTableSettledSummary(earlyStop, fromHostPayload = null) {
     state.settledToGroup = true;
     state.phase = 'matchEnded';
   }
+  syncHomeProfileUI();
   const g = window.HKGroups.getGroup(state.groupId);
   if (mp.mode === 'host' && mp.channel && g) {
     if (settledRecord && grpNet.channel && grpNet.groupId === g.id) {
@@ -11730,7 +11799,10 @@ function onGroupBusEvent(ev) {
     }
   } else if (ev.kind === 'history' && ev.data && ev.data.tableId) {
     const merged = window.HKGroups.mergeRemoteHistory(g.id, ev.data);
-    if (merged) hubDirty = true;
+    if (merged) {
+      hubDirty = true;
+      syncHomeProfileUI();
+    }
   } else if (ev.kind === 'room' && ev.key) {
     const rc = ev.key;
     if (!ev.data || ev.data.status === 'closed') {

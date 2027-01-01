@@ -5266,6 +5266,173 @@
       color: #7c6548;
       line-height: 1.25;
     }
+    #modal-profile .pf-sync-view {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+    #modal-profile .pf-sync-view.hidden {
+      display: none;
+    }
+    #modal-profile .pf-google-btn:disabled {
+      opacity: 0.62;
+      cursor: not-allowed;
+      transform: none;
+    }
+    #modal-profile .pf-webview-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(254, 240, 215, 0.92);
+      border: 1px solid rgba(205, 134, 46, 0.55);
+      color: #6b3b10;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    #modal-profile .pf-webview-alert.hidden {
+      display: none;
+    }
+    #modal-profile .pf-copy-url-btn {
+      flex-shrink: 0;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(182, 118, 36, 0.6);
+      background: linear-gradient(180deg, #fffdf7 0%, #f7ebd2 100%);
+      color: #5b330c;
+      font-size: 10.5px;
+      font-weight: 900;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #modal-profile .pf-copy-url-btn:active {
+      transform: scale(0.96);
+    }
+    #modal-profile .pf-sync-error {
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: rgba(247, 226, 218, 0.8);
+      border: 1px solid rgba(196, 98, 76, 0.38);
+      color: #8b2e22;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.28;
+      text-align: center;
+    }
+    #modal-profile .pf-sync-error.hidden {
+      display: none;
+    }
+    /* Loading / Syncing State */
+    #modal-profile .pf-loading-box {
+      align-items: center;
+      justify-content: center;
+      padding: 16px 10px;
+      border-radius: 10px;
+      background: rgba(248, 241, 226, 0.72);
+      border: 1px dashed rgba(196, 165, 110, 0.6);
+      gap: 8px;
+    }
+    #modal-profile .pf-spinner {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(28, 116, 75, 0.22);
+      border-top-color: #19744a;
+      animation: pfSpin 0.8s linear infinite;
+    }
+    @keyframes pfSpin {
+      to { transform: rotate(360deg); }
+    }
+    #modal-profile .pf-loading-text {
+      font-size: 12px;
+      font-weight: 800;
+      color: #4b3922;
+      text-align: center;
+    }
+    /* Bound Google Account State */
+    #modal-profile .pf-bound-banner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, rgba(226, 246, 234, 0.86) 0%, rgba(210, 238, 222, 0.78) 100%);
+      border: 1px solid rgba(46, 138, 92, 0.42);
+      color: #165537;
+      min-width: 0;
+    }
+    #modal-profile .pf-bound-ico {
+      width: 17px;
+      height: 17px;
+      color: #197a4d;
+      flex-shrink: 0;
+    }
+    #modal-profile .pf-bound-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    #modal-profile .pf-bound-account {
+      font-size: 12.5px;
+      font-weight: 900;
+      color: #12482e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    #modal-profile .pf-bound-time {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #2f6c4e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    #modal-profile .pf-bound-actions {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 8px;
+    }
+    #modal-profile .pf-sync-now-btn {
+      height: 36px;
+      border-radius: 9px;
+      border: 1.5px solid #2b8a5c;
+      background: linear-gradient(180deg, #258d5d 0%, #196b45 100%);
+      color: #fffdf6;
+      font-size: 13px;
+      font-weight: 900;
+      font-family: inherit;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 8px rgba(17, 74, 46, 0.22);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    #modal-profile .pf-sync-now-btn:active { transform: scale(0.98); }
+    #modal-profile .pf-sync-now-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    #modal-profile .pf-signout-btn {
+      height: 36px;
+      border-radius: 9px;
+      border: 1.5px solid rgba(196, 166, 118, 0.72);
+      background: linear-gradient(180deg, #ffffff 0%, #f5ebd9 100%);
+      color: #5d4528;
+      font-size: 12.5px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(82, 58, 22, 0.08);
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    #modal-profile .pf-signout-btn:active { transform: scale(0.98); }
+    #modal-profile .pf-signout-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
     /* Career Stats 5-Card Grid */
     #modal-profile .pf-stats-grid {
@@ -5367,6 +5534,7 @@
       #modal-profile .pf-card { padding: 8px 12px 8px; gap: 6px; border-radius: 12px; }
       #modal-profile .pf-card-ico { width: 16px; height: 16px; }
       #modal-profile .pf-card-title { font-size: 12.5px; }
+      #modal-profile .pf-sync-view { gap: 5px; }
       #modal-profile .pf-guest-banner { padding: 5px 9px; font-size: 10.5px; border-radius: 7px; gap: 5px; }
       #modal-profile .pf-guest-ico { width: 13px; height: 13px; }
       #modal-profile .pf-google-btn { padding: 6.5px 10px; gap: 2px; border-radius: 9px; }
@@ -5374,6 +5542,18 @@
       #modal-profile .pf-google-g { width: 15px; height: 15px; }
       #modal-profile .pf-google-sub { font-size: 10px; }
       #modal-profile .pf-wa-note { font-size: 9.5px; }
+      #modal-profile .pf-webview-alert { padding: 4px 7px; font-size: 10px; gap: 6px; }
+      #modal-profile .pf-copy-url-btn { padding: 3px 6px; font-size: 9.5px; }
+      #modal-profile .pf-sync-error { padding: 4px 7px; font-size: 9.5px; }
+      #modal-profile .pf-loading-box { padding: 11px 8px; gap: 6px; }
+      #modal-profile .pf-spinner { width: 18px; height: 18px; }
+      #modal-profile .pf-loading-text { font-size: 11px; }
+      #modal-profile .pf-bound-banner { padding: 5.5px 9px; gap: 6px; border-radius: 8px; }
+      #modal-profile .pf-bound-ico { width: 15px; height: 15px; }
+      #modal-profile .pf-bound-account { font-size: 11.5px; }
+      #modal-profile .pf-bound-time { font-size: 9.5px; }
+      #modal-profile .pf-bound-actions { gap: 6px; }
+      #modal-profile .pf-sync-now-btn, #modal-profile .pf-signout-btn { height: 30px; font-size: 11.5px; border-radius: 8px; }
       #modal-profile .pf-stats-grid { gap: 6px; }
       #modal-profile .pf-stat-box { min-height: 60px; padding: 5px 3px; gap: 2.5px; border-radius: 9px; }
       #modal-profile .pf-stat-lbl { font-size: 10px; }
@@ -7068,7 +7248,7 @@
         </div>
       </section>
 
-      <!-- Right Column: Cloud Sync Placeholder + Real Local Career Stats -->
+      <!-- Right Column: Cloud Sync + Real Local Career Stats -->
       <div class="pf-right-col">
         <section class="pf-card pf-sync-card" aria-labelledby="pf-sync-heading">
           <div class="pf-card-hdr">
@@ -7080,27 +7260,61 @@
             <h4 id="pf-sync-heading" class="pf-card-title">帳號同步 (雲端備份)</h4>
           </div>
 
-          <div class="pf-guest-banner">
-            <svg class="pf-guest-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 2.5a1.5 1.5 0 0 1 1.3.76l8.6 15.1A1.5 1.5 0 0 1 20.6 20.6H3.4a1.5 1.5 0 0 1-1.3-2.24l8.6-15.1A1.5 1.5 0 0 1 12 2.5zm0 6.2a1 1 0 0 0-1 1v4.2a1 1 0 1 0 2 0V9.7a1 1 0 0 0-1-1zm0 7.7a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z"/>
-            </svg>
-            <span>目前狀態：訪客模式 (資料僅存於此裝置)</span>
+          <!-- State 1: Guest Mode -->
+          <div id="pf-sync-guest-view" class="pf-sync-view">
+            <div class="pf-guest-banner">
+              <svg class="pf-guest-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.5a1.5 1.5 0 0 1 1.3.76l8.6 15.1A1.5 1.5 0 0 1 20.6 20.6H3.4a1.5 1.5 0 0 1-1.3-2.24l8.6-15.1A1.5 1.5 0 0 1 12 2.5zm0 6.2a1 1 0 0 0-1 1v4.2a1 1 0 1 0 2 0V9.7a1 1 0 0 0-1-1zm0 7.7a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z"/>
+              </svg>
+              <span>目前狀態：訪客模式 (資料僅存於此裝置)</span>
+            </div>
+
+            <div id="pf-webview-alert" class="pf-webview-alert hidden" role="alert">
+              <span id="pf-webview-text">偵測到內建瀏覽器，請改用 Safari／Chrome 開啟後登入</span>
+              <button type="button" id="btn-pf-copy-url" class="pf-copy-url-btn">複製網址</button>
+            </div>
+
+            <div id="pf-sync-error" class="pf-sync-error hidden" role="status"></div>
+
+            <button type="button" id="btn-profile-google-bind" class="pf-google-btn">
+              <span class="pf-google-main">
+                <svg class="pf-google-g" viewBox="0 0 24 24" aria-hidden="true">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <span>綁定 Google 帳號</span>
+              </span>
+              <span class="pf-google-sub">綁定後可在跨裝置同步、永久保存群組與戰績</span>
+            </button>
+
+            <div class="pf-wa-note">*如從 WhatsApp 連結點開，請先以 Safari/Chrome 開啟後登入</div>
           </div>
 
-          <button type="button" id="btn-profile-google-bind" class="pf-google-btn">
-            <span class="pf-google-main">
-              <svg class="pf-google-g" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              </svg>
-              <span>綁定 Google 帳號</span>
-            </span>
-            <span class="pf-google-sub">綁定後可在跨裝置同步、永久保存群組與戰績</span>
-          </button>
+          <!-- State 2: Authenticating / Initial Sync -->
+          <div id="pf-sync-loading-view" class="pf-sync-view pf-loading-box hidden" aria-live="polite">
+            <span class="pf-spinner" aria-hidden="true"></span>
+            <span id="pf-sync-loading-text" class="pf-loading-text">正在連接 Google 帳號…</span>
+          </div>
 
-          <div class="pf-wa-note">*如從 WhatsApp 連結點開，請先以 Safari/Chrome 開啟後登入</div>
+          <!-- State 3: Bound Google Account -->
+          <div id="pf-sync-bound-view" class="pf-sync-view hidden">
+            <div class="pf-bound-banner">
+              <svg class="pf-bound-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.2a9.8 9.8 0 1 0 0 19.6 9.8 9.8 0 0 0 0-19.6zm4.5 7.5-5.2 5.3a1 1 0 0 1-1.4 0l-2.4-2.4a1 1 0 1 1 1.4-1.4l1.7 1.7 4.5-4.6a1 1 0 0 1 1.4 1.4z"/>
+              </svg>
+              <div class="pf-bound-info">
+                <span id="pf-bound-account" class="pf-bound-account">Google 帳號</span>
+                <span id="pf-bound-sync-time" class="pf-bound-time">上次同步：剛剛</span>
+              </div>
+            </div>
+
+            <div class="pf-bound-actions">
+              <button type="button" id="btn-profile-sync-now" class="pf-sync-now-btn">立即同步</button>
+              <button type="button" id="btn-profile-sign-out" class="pf-signout-btn">登出</button>
+            </div>
+          </div>
         </section>
 
         <section class="pf-card pf-stats-card" aria-labelledby="pf-stats-heading">
@@ -7137,7 +7351,7 @@
             </div>
           </div>
 
-          <div class="pf-stats-foot">本地數據自動儲存，綁定帳號後永不丟失</div>
+          <div id="pf-stats-foot" class="pf-stats-foot">本地數據自動儲存，綁定帳號後永不丟失</div>
         </section>
       </div>
     </div>
@@ -7190,7 +7404,7 @@
 
 <script src="assets/tiles.js?v=20"></script>
 <script src="assets/fantable.js?v=17"></script>
-<script src="assets/groups.js?v=17"></script>
+<script src="assets/groups.js?v=34"></script>
 <script src="assets/tactile.js?v=25"></script>
 <script src="assets/table3d.js?v=17"></script>
 <script src="assets/three.vendor.js?v=17"></script>
@@ -9245,6 +9459,9 @@ function recordLocalBestFan(score) {
     try {
       localStorage.setItem(PLAYER_BEST_FAN_KEY, JSON.stringify({ fan: Math.round(fan), isLimit }));
     } catch (_) {}
+    if (window.HKProfileAuth && typeof window.HKProfileAuth.scheduleSync === 'function') {
+      window.HKProfileAuth.scheduleSync('bestFan');
+    }
   }
 }
 
@@ -9284,6 +9501,13 @@ function computeLocalCareerStats() {
     ? window.HKGroups.getGroups() : [];
   const myCid = (window.HKNet && typeof window.HKNet.getClientId === 'function')
     ? window.HKNet.getClientId() : '';
+  const linkedIds = new Set();
+  if (myCid) linkedIds.add(myCid);
+  if (window.HKProfileAuth && typeof window.HKProfileAuth.getLinkedClientIds === 'function') {
+    for (const id of window.HKProfileAuth.getLinkedClientIds()) {
+      if (id) linkedIds.add(id);
+    }
+  }
   const myName = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
     ? window.HKNet.getSavedPlayerName().trim() : '';
 
@@ -9297,8 +9521,9 @@ function computeLocalCareerStats() {
     const members = Array.isArray(g.members) ? g.members : [];
     let myMem = null;
     if (myCid) myMem = members.find(m => m && !m.isAI && m.clientId === myCid) || null;
+    if (!myMem && linkedIds.size > 0) myMem = members.find(m => m && !m.isAI && m.clientId && linkedIds.has(m.clientId)) || null;
     if (!myMem && myName) myMem = members.find(m => m && !m.isAI && m.name === myName) || null;
-    if (!myMem && members.length === 1 && members[0] && !members[0].isAI && (!members[0].clientId || members[0].clientId === myCid)) {
+    if (!myMem && members.length === 1 && members[0] && !members[0].isAI && (!members[0].clientId || linkedIds.has(members[0].clientId))) {
       myMem = members[0];
     }
     if (myMem) totalScore += Number(myMem.totalScore) || 0;
@@ -9313,7 +9538,7 @@ function computeLocalCareerStats() {
       const results = Array.isArray(h.results) ? h.results : [];
       const myRes = results.find(r =>
         r && !r.isAI && (
-          (myCid && r.clientId === myCid) ||
+          (r.clientId && linkedIds.has(r.clientId)) ||
           (myMem && r.memberId && r.memberId === myMem.id) ||
           (myName && !r.clientId && r.name === myName)
         )
@@ -9367,11 +9592,61 @@ function renderProfileCareerStats() {
   if (grpEl) grpEl.textContent = `${st.groupCount} 個`;
 }
 
-// Reserved clean hook for future Firebase / Google Auth cloud sync integration
+// Fallback stub overridden by assets/auth-sync.js ES module once loaded
 window.HKProfileAuth = window.HKProfileAuth || {
   provider: null,
   bindGoogle() {
-    showToast('Google 雲端同步功能開發中，目前資料已自動保存於本機');
+    showToast('雲端同步模組載入中，請稍候再試');
+  },
+};
+
+// Bridge called by assets/auth-sync.js after cloud merge to silently refresh memory & all UI panels
+window.HKProfileSyncBridge = {
+  applySyncedState(payload) {
+    const prefs = payload && payload.prefs ? payload.prefs : null;
+    if (prefs) {
+      if (POPUP_PRESETS[prefs.popupSpeed]) {
+        state.config.popupSpeed = prefs.popupSpeed;
+        const optPs = document.getElementById('opt-popup-speed');
+        const setPs = document.getElementById('set-popup-speed');
+        if (optPs) optPs.value = prefs.popupSpeed;
+        if (setPs) setPs.value = prefs.popupSpeed;
+      }
+      const tt = Number(prefs.turnTimeSec);
+      if (VALID_TURN_TIMES.includes(tt)) {
+        state.config.turnTimeSec = tt;
+        const optTt = document.getElementById('opt-turn-time');
+        const setTt = document.getElementById('set-turn-time');
+        if (optTt) optTt.value = String(tt);
+        if (setTt) setTt.value = String(tt);
+      }
+      if (prefs.showWalls3D !== undefined && typeof setShowWalls3D === 'function') {
+        setShowWalls3D(!!prefs.showWalls3D, { silent: true });
+      }
+    }
+
+    syncHomeProfileUI();
+    if (typeof renderHomeGroupsList === 'function') renderHomeGroupsList();
+    renderProfileCareerStats();
+
+    const modal = document.getElementById('modal-profile');
+    if (modal && !modal.classList.contains('hidden')) {
+      const inp = document.getElementById('inp-profile-name');
+      const saved = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
+        ? window.HKNet.getSavedPlayerName().trim() : '';
+      if (inp && document.activeElement !== inp) {
+        inp.value = saved || DEFAULT_HOME_NICKNAME;
+      }
+      setProfileDraftAvatar(getSavedPlayerAvatar());
+    }
+
+    if (app.screen === 'group' && typeof renderGroupHub === 'function') {
+      if (app.currentGroupId && !window.HKGroups.getGroup(app.currentGroupId)) {
+        switchScreen('home');
+      } else {
+        renderGroupHub();
+      }
+    }
   },
 };
 
@@ -9432,6 +9707,9 @@ function openProfileModal() {
   const idEl = document.getElementById('profile-player-id');
   if (idEl) idEl.textContent = getFormattedPlayerId();
   renderProfileCareerStats();
+  if (window.HKProfileAuth && typeof window.HKProfileAuth.refreshUI === 'function') {
+    window.HKProfileAuth.refreshUI();
+  }
   modal.classList.remove('hidden');
 }
 
@@ -9462,6 +9740,9 @@ function saveProfileNickname() {
   if (jrName) jrName.value = clean;
   syncHomeProfileUI();
   closeProfileModal();
+  if (window.HKProfileAuth && typeof window.HKProfileAuth.scheduleSync === 'function') {
+    window.HKProfileAuth.scheduleSync('profile');
+  }
   showToast(`已儲存玩家資料「${clean}」`);
 }
 
@@ -9922,7 +10203,7 @@ function toggleAutoSort() {
   }
 }
 
-function setShowWalls3D(val) {
+function setShowWalls3D(val, opts = {}) {
   showWalls3D = !!val;
   try { localStorage.setItem(SHOW_WALLS_3D_KEY, showWalls3D ? '1' : '0'); } catch (_) {}
   const btn = document.getElementById('btn-game-walls');
@@ -9935,6 +10216,9 @@ function setShowWalls3D(val) {
   const cb = document.getElementById('set-show-walls');
   if (cb) cb.checked = showWalls3D;
   if (table3dInstance) table3dInstance.setWallsVisible(showWalls3D);
+  if ((!opts || !opts.silent) && window.HKProfileAuth && typeof window.HKProfileAuth.scheduleSync === 'function') {
+    window.HKProfileAuth.scheduleSync('prefs');
+  }
 }
 
 function applySeatCardAnchors(metrics) {
@@ -11568,6 +11852,9 @@ function updatePopupSpeed(val) {
   document.getElementById('opt-popup-speed').value = clean;
   document.getElementById('set-popup-speed').value = clean;
   saveTableToGroupStore();
+  if (window.HKProfileAuth && typeof window.HKProfileAuth.scheduleSync === 'function') {
+    window.HKProfileAuth.scheduleSync('prefs');
+  }
 }
 function updateTurnTimeSec(val) {
   const n = Number(val);
@@ -11584,6 +11871,9 @@ function updateTurnTimeSec(val) {
     else if (state.phase === 'playerTurn' && state.activeSeat === 0) startTurnCountdown('discard');
   }
   saveTableToGroupStore();
+  if (window.HKProfileAuth && typeof window.HKProfileAuth.scheduleSync === 'function') {
+    window.HKProfileAuth.scheduleSync('prefs');
+  }
 }
 document.getElementById('opt-min-fan').onchange = e => updateMinFan(e.target.value);
 document.getElementById('opt-max-fan').onchange = e => updateMaxFan(e.target.value);
@@ -13195,5 +13485,6 @@ try {
   }
 } catch (_) {}
 </script>
+<script type="module" src="assets/auth-sync.js?v=34"></script>
 </body>
 </html>

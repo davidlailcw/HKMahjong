@@ -42,6 +42,7 @@
       ownerName: nm,
       name: '週五雀友會',
       createdAt: Date.now(),
+      updatedAt: Date.now(),
       defaultConfig: {
         minFan: 3,
         maxFan: 13,
@@ -58,9 +59,37 @@
     };
   }
 
+  function isUntouchedDefaultGroup(g) {
+    if (!g || g.id !== 'grp_default_hk') return false;
+    if (Array.isArray(g.history) && g.history.length > 0) return false;
+    if (Array.isArray(g.savedTables) && g.savedTables.length > 0) return false;
+    const mems = Array.isArray(g.members) ? g.members.filter(m => m && !m.isAI) : [];
+    if (mems.length !== 1) return false;
+    const m = mems[0];
+    return (Number(m.tablesPlayed) || 0) === 0
+      && (Number(m.totalScore) || 0) === 0
+      && (Number(m.roundsWon) || 0) === 0
+      && (Number(m.selfDraws) || 0) === 0;
+  }
+
+  const TOMBSTONE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+  function pruneDeletedGroups(map) {
+    const out = {};
+    if (!map || typeof map !== 'object') return out;
+    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+    for (const [k, ts] of Object.entries(map)) {
+      const n = Number(ts);
+      if (k && Number.isFinite(n) && n > cutoff) out[k] = Math.round(n);
+    }
+    return out;
+  }
+
   function migrateGroup(g) {
     if (!g.syncCode || String(g.syncCode).length < 4) g.syncCode = genSyncCode('E');
     if (!g.ownerClientId) g.ownerClientId = getMyClientId() || 'local_owner';
+    if (!Number.isFinite(Number(g.createdAt))) g.createdAt = Date.now();
+    if (!Number.isFinite(Number(g.updatedAt))) g.updatedAt = g.createdAt || Date.now();
     if (!Array.isArray(g.members)) g.members = [];
     // v11 migration: remove all AI placeholders from group members (AI are table-only fillers)
     g.members = g.members.filter(m => m && !m.isAI);
@@ -74,38 +103,56 @@
     return g;
   }
 
+  const _changeListeners = new Set();
+
+  function onStoreChange(fn) {
+    if (typeof fn !== 'function') return () => {};
+    _changeListeners.add(fn);
+    return () => _changeListeners.delete(fn);
+  }
+
+  function notifyStoreChange(reason) {
+    for (const fn of _changeListeners) {
+      try { fn({ reason: reason || 'update', store: _store }); } catch (_) {}
+    }
+  }
+
   function loadStore() {
     try {
-      if (typeof localStorage === 'undefined') return { version: 7, groups: [defaultGroup()] };
+      if (typeof localStorage === 'undefined') return { version: 8, groups: [defaultGroup()], deletedGroups: {} };
       const raw = localStorage.getItem(STORE_KEY);
       if (!raw) {
-        const init = { version: 7, groups: [defaultGroup()] };
-        saveStore(init);
+        const init = { version: 8, groups: [defaultGroup()], deletedGroups: {} };
+        saveStore(init, { silent: true });
         return init;
       }
       const parsed = JSON.parse(raw);
       if (!parsed || !Array.isArray(parsed.groups) || parsed.groups.length === 0) {
-        const init = { version: 7, groups: [defaultGroup()] };
-        saveStore(init);
+        const init = { version: 8, groups: [defaultGroup()], deletedGroups: {} };
+        saveStore(init, { silent: true });
         return init;
       }
       parsed.groups.forEach(migrateGroup);
-      if ((parsed.version || 0) < 7) {
-        parsed.version = 7;
-        saveStore(parsed);
+      parsed.deletedGroups = pruneDeletedGroups(parsed.deletedGroups);
+      if ((parsed.version || 0) < 8) {
+        parsed.version = 8;
+        saveStore(parsed, { silent: true });
       }
       return parsed;
     } catch (_) {
-      return { version: 7, groups: [defaultGroup()] };
+      return { version: 8, groups: [defaultGroup()], deletedGroups: {} };
     }
   }
 
-  function saveStore(store) {
+  function saveStore(store, opts = {}) {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORE_KEY, JSON.stringify(store));
       }
     } catch (_) {}
+    if (!opts || !opts.silent) {
+      notifyStoreChange(opts && opts.reason ? opts.reason : 'save');
+    }
   }
 
   let _store = loadStore();
@@ -128,7 +175,8 @@
     const g = getGroup(groupId);
     if (!g || !syncCode) return null;
     g.syncCode = String(syncCode).toUpperCase().trim();
-    saveStore(_store);
+    g.updatedAt = Date.now();
+    saveStore(_store, { reason: 'setGroupSyncCode' });
     return g.syncCode;
   }
 
@@ -152,13 +200,15 @@
       members.push({ id: uid('mem'), clientId: null, name: nm, isAI: false, totalScore: 0, tablesPlayed: 0, roundsWon: 0, selfDraws: 0 });
     }
 
+    const now = Date.now();
     const g = {
       id: opts.id || uid('grp'),
       syncCode,
       ownerClientId: cid,
       ownerName: hostName,
       name: clean,
-      createdAt: Date.now(),
+      createdAt: now,
+      updatedAt: now,
       defaultConfig: {
         minFan: opts.minFan != null ? Number(opts.minFan) : 3,
         maxFan: opts.maxFan != null ? Number(opts.maxFan) : 13,
@@ -172,14 +222,26 @@
       history: [],
     };
     _store.groups.unshift(g);
-    saveStore(_store);
+    if (_store.deletedGroups) {
+      delete _store.deletedGroups[g.id];
+      if (g.syncCode) delete _store.deletedGroups['code:' + g.syncCode.toUpperCase()];
+    }
+    saveStore(_store, { reason: 'createGroup' });
     return g;
   }
 
   function deleteGroup(groupId) {
+    const target = getGroup(groupId);
+    if (target && !isUntouchedDefaultGroup(target)) {
+      if (!_store.deletedGroups || typeof _store.deletedGroups !== 'object') _store.deletedGroups = {};
+      const now = Date.now();
+      _store.deletedGroups[target.id] = now;
+      if (target.syncCode) _store.deletedGroups['code:' + String(target.syncCode).toUpperCase()] = now;
+      _store.deletedGroups = pruneDeletedGroups(_store.deletedGroups);
+    }
     _store.groups = _store.groups.filter(g => g.id !== groupId);
     if (_store.groups.length === 0) _store.groups.push(defaultGroup());
-    saveStore(_store);
+    saveStore(_store, { reason: 'deleteGroup' });
   }
 
   function addMember(groupId, name, _unusedIsAI = false, clientId = null) {
@@ -189,7 +251,11 @@
     if (!clean) return null;
     const existing = g.members.find(x => (clientId && x.clientId === clientId) || x.name === clean);
     if (existing) {
-      if (clientId && !existing.clientId) { existing.clientId = clientId; saveStore(_store); }
+      if (clientId && !existing.clientId) {
+        existing.clientId = clientId;
+        g.updatedAt = Date.now();
+        saveStore(_store, { reason: 'addMember' });
+      }
       return existing;
     }
     const m = {
@@ -203,7 +269,8 @@
       selfDraws: 0,
     };
     g.members.push(m);
-    saveStore(_store);
+    g.updatedAt = Date.now();
+    saveStore(_store, { reason: 'addMember' });
     return m;
   }
 
@@ -211,7 +278,8 @@
     const g = getGroup(groupId);
     if (!g || g.members.length <= 1) return false;
     g.members = g.members.filter(x => x.id !== memberId);
-    saveStore(_store);
+    g.updatedAt = Date.now();
+    saveStore(_store, { reason: 'removeMember' });
     return true;
   }
 
@@ -240,7 +308,8 @@
     const idx = g.savedTables.findIndex(t => t.tableId === tableId);
     if (idx >= 0) g.savedTables[idx] = entry;
     else g.savedTables.unshift(entry);
-    saveStore(_store);
+    g.updatedAt = Date.now();
+    saveStore(_store, { reason: 'saveTableSnapshot' });
     return true;
   }
 
@@ -254,7 +323,8 @@
     const g = getGroup(groupId);
     if (!g) return;
     g.savedTables = g.savedTables.filter(t => t.tableId !== tableId);
-    saveStore(_store);
+    g.updatedAt = Date.now();
+    saveStore(_store, { reason: 'deleteSavedTable' });
   }
 
   // Scheme A: Human-Relative Zero-Sum Leaderboard Settlement
@@ -336,10 +406,11 @@
       });
     }
 
+    const now = Date.now();
     const record = {
       id: uid('hist'),
       tableId,
-      settledAt: Date.now(),
+      settledAt: now,
       earlyStop: !!meta.earlyStop,
       isMixedAI,
       humanCount,
@@ -350,7 +421,8 @@
     g.history.unshift(record);
     if (g.history.length > 50) g.history.length = 50;
     g.savedTables = g.savedTables.filter(t => t.tableId !== tableId);
-    saveStore(_store);
+    g.updatedAt = now;
+    saveStore(_store, { reason: 'settleTableToGroup' });
     return record;
   }
 
@@ -367,21 +439,22 @@
       if (m.name !== clean && clientId && m.clientId === clientId) { m.name = clean; changed = true; }
       if (clientId && !m.clientId) { m.clientId = clientId; changed = true; }
       if (m.isAI) { m.isAI = false; changed = true; }
-      if (changed) saveStore(_store);
+      if (changed) {
+        g.updatedAt = Date.now();
+        saveStore(_store, { reason: 'ensureMemberByName' });
+      }
       return m;
     }
     return addMember(groupId, clean, false, clientId);
   }
 
-  // Idempotent merge of a remote settled match history record across group devices (human members only!)
-  function mergeRemoteHistory(groupId, record) {
-    const g = getGroup(groupId);
+  function applyHistoryRecordToGroup(g, record) {
     if (!g || !record || !record.tableId) return false;
-    if (g.history.some(h => h.tableId === record.tableId)) return false;
+    if (g.history.some(h => h && h.tableId === record.tableId)) return false;
 
     const results = Array.isArray(record.results) ? record.results : [];
     for (const r of results) {
-      if (r.isAI) continue; // AI fillers never enter Group Leaderboard
+      if (!r || r.isAI) continue; // AI fillers never enter Group Leaderboard
       let mem = g.members.find(m =>
         (r.clientId && m.clientId === r.clientId) ||
         (r.memberId && m.id === r.memberId) ||
@@ -408,7 +481,16 @@
     g.history.unshift(Object.assign({}, record));
     g.history.sort((a, b) => (b.settledAt || 0) - (a.settledAt || 0));
     if (g.history.length > 50) g.history.length = 50;
-    saveStore(_store);
+    g.savedTables = (g.savedTables || []).filter(t => t && t.tableId !== record.tableId);
+    return true;
+  }
+
+  // Idempotent merge of a remote settled match history record across group devices (human members only!)
+  function mergeRemoteHistory(groupId, record) {
+    const g = getGroup(groupId);
+    if (!applyHistoryRecordToGroup(g, record)) return false;
+    g.updatedAt = Date.now();
+    saveStore(_store, { reason: 'mergeRemoteHistory' });
     return true;
   }
 
@@ -419,6 +501,7 @@
     let g = getGroupBySyncCode(code);
     if (!g && manifest && manifest.id) g = getGroup(manifest.id);
 
+    const now = Date.now();
     if (!g) {
       g = {
         id: (manifest && manifest.id) || ('grp_' + code.toLowerCase()),
@@ -426,7 +509,8 @@
         ownerClientId: (manifest && manifest.ownerClientId) || '',
         ownerName: (manifest && manifest.ownerName) || '群主',
         name: (manifest && manifest.name) || `麻雀群組 ${code}`,
-        createdAt: (manifest && manifest.createdAt) || Date.now(),
+        createdAt: (manifest && manifest.createdAt) || now,
+        updatedAt: (manifest && manifest.updatedAt) || now,
         defaultConfig: Object.assign({
           minFan: 3, maxFan: 13, useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: false,
         }, (manifest && manifest.defaultConfig) || {}),
@@ -441,6 +525,12 @@
       if (manifest.ownerClientId) g.ownerClientId = manifest.ownerClientId;
       if (manifest.ownerName) g.ownerName = manifest.ownerName;
       if (manifest.defaultConfig) Object.assign(g.defaultConfig, manifest.defaultConfig);
+      g.updatedAt = Math.max(g.updatedAt || 0, Number(manifest.updatedAt) || now);
+    }
+
+    if (_store.deletedGroups) {
+      delete _store.deletedGroups[g.id];
+      delete _store.deletedGroups['code:' + code];
     }
 
     if (manifest && Array.isArray(manifest.members)) {
@@ -468,10 +558,10 @@
 
     if (manifest && Array.isArray(manifest.history)) {
       const sorted = manifest.history.slice().sort((a, b) => (a.settledAt || 0) - (b.settledAt || 0));
-      for (const h of sorted) mergeRemoteHistory(g.id, h);
+      for (const h of sorted) applyHistoryRecordToGroup(g, h);
     }
 
-    saveStore(_store);
+    saveStore(_store, { reason: 'mergeRemoteManifest' });
     return g;
   }
 
@@ -487,6 +577,7 @@
       ownerName: snapshot.ownerName || '群主',
       name: snapshot.name || '麻雀群組',
       createdAt: snapshot.createdAt || Date.now(),
+      updatedAt: snapshot.updatedAt || Date.now(),
       defaultConfig: Object.assign({
         minFan: 3, maxFan: 13, useFlowers: true, allowDealerStreak: false, totalWindRounds: 4, showHints: false,
       }, snapshot.defaultConfig || {}),
@@ -496,13 +587,196 @@
     });
     if (idx >= 0) _store.groups[idx] = clean;
     else _store.groups.unshift(clean);
-    saveStore(_store);
+    saveStore(_store, { reason: 'upsertSyncedGroup' });
     return clean;
   }
 
+  function deepClone(obj) {
+    try { return JSON.parse(JSON.stringify(obj)); } catch (_) { return obj; }
+  }
+
+  function isDeletedByTombstone(g, tombstones) {
+    if (!g || !tombstones) return false;
+    const gTs = Number(g.updatedAt || g.createdAt || 0);
+    const idDel = Number(tombstones[g.id] || 0);
+    const codeKey = g.syncCode ? ('code:' + String(g.syncCode).toUpperCase().trim()) : '';
+    const codeDel = codeKey ? Number(tombstones[codeKey] || 0) : 0;
+    const delTs = Math.max(idDel, codeDel);
+    return delTs > 0 && delTs > gTs;
+  }
+
+  function exportCloudSnapshot() {
+    _store.deletedGroups = pruneDeletedGroups(_store.deletedGroups);
+    return deepClone({
+      version: _store.version || 8,
+      groups: _store.groups,
+      deletedGroups: _store.deletedGroups,
+    });
+  }
+
+  // Lossless cross-device union merge for Google Cloud Backup (silent save to avoid upload loop)
+  function mergeCloudSnapshot(cloudGroupsInput, cloudDeletedInput) {
+    const cloudGroups = Array.isArray(cloudGroupsInput) ? cloudGroupsInput : [];
+    const mergedDeleted = pruneDeletedGroups(_store.deletedGroups);
+    const incomingDeleted = pruneDeletedGroups(cloudDeletedInput);
+    for (const [k, ts] of Object.entries(incomingDeleted)) {
+      if (!mergedDeleted[k] || ts > mergedDeleted[k]) mergedDeleted[k] = ts;
+    }
+
+    const beforeSerialized = JSON.stringify({ groups: _store.groups, deletedGroups: _store.deletedGroups || {} });
+
+    // Remove local groups explicitly deleted more recently on another device
+    _store.groups = _store.groups.filter(g => !isDeletedByTombstone(g, mergedDeleted));
+
+    // If local only holds an untouched default placeholder and cloud already has real groups, drop placeholder
+    const cloudHasRealGroups = cloudGroups.some(cg => cg && !isDeletedByTombstone(cg, mergedDeleted) && !isUntouchedDefaultGroup(cg));
+    if (cloudHasRealGroups && _store.groups.length === 1 && isUntouchedDefaultGroup(_store.groups[0])) {
+      const cloudHasDefault = cloudGroups.some(cg => cg && cg.id === 'grp_default_hk' && !isDeletedByTombstone(cg, mergedDeleted));
+      if (!cloudHasDefault) {
+        _store.groups = [];
+      }
+    }
+
+    for (const rawCg of cloudGroups) {
+      if (!rawCg || typeof rawCg !== 'object') continue;
+      const cg = migrateGroup(deepClone(rawCg));
+      if (isDeletedByTombstone(cg, mergedDeleted)) continue;
+
+      const cgCode = String(cg.syncCode || '').toUpperCase().trim();
+      let loc = cgCode
+        ? _store.groups.find(g => String(g.syncCode || '').toUpperCase().trim() === cgCode)
+        : null;
+      if (!loc && cg.id) {
+        loc = _store.groups.find(g => g.id === cg.id);
+      }
+
+      if (!loc) {
+        // Skip adding an untouched default group if local already has real groups
+        if (isUntouchedDefaultGroup(cg) && _store.groups.some(g => !isUntouchedDefaultGroup(g))) {
+          continue;
+        }
+        _store.groups.push(cg);
+        continue;
+      }
+
+      // Matched existing group: perform lossless union merge
+      const locUntouched = isUntouchedDefaultGroup(loc);
+      const cgUntouched = isUntouchedDefaultGroup(cg);
+      if (locUntouched && !cgUntouched) {
+        loc.syncCode = cg.syncCode;
+        loc.name = cg.name;
+        loc.ownerClientId = cg.ownerClientId;
+        loc.ownerName = cg.ownerName;
+        loc.createdAt = cg.createdAt;
+        loc.updatedAt = cg.updatedAt;
+        loc.defaultConfig = Object.assign({}, loc.defaultConfig, cg.defaultConfig || {});
+        loc.members = cg.members.slice();
+        loc.history = cg.history.slice();
+        loc.savedTables = cg.savedTables.slice();
+        continue;
+      }
+      if (!locUntouched && cgUntouched) {
+        continue;
+      }
+
+      if ((cg.updatedAt || 0) > (loc.updatedAt || 0)) {
+        if (cg.name) loc.name = cg.name;
+        if (cg.ownerClientId) loc.ownerClientId = cg.ownerClientId;
+        if (cg.ownerName) loc.ownerName = cg.ownerName;
+        if (cg.defaultConfig) loc.defaultConfig = Object.assign({}, loc.defaultConfig, cg.defaultConfig);
+        loc.updatedAt = cg.updatedAt;
+      }
+      if (cg.createdAt && (!loc.createdAt || cg.createdAt < loc.createdAt)) {
+        loc.createdAt = cg.createdAt;
+      }
+
+      // Determine missing history records from cloud so we never double-count member totals
+      const existingTableIds = new Set((loc.history || []).map(h => h && h.tableId).filter(Boolean));
+      const missingHistory = (cg.history || [])
+        .filter(h => h && h.tableId && !existingTableIds.has(h.tableId))
+        .sort((a, b) => (a.settledAt || 0) - (b.settledAt || 0));
+
+      // Union human members (subtracting missingHistory contribution for brand-new members before replay)
+      for (const rm of (cg.members || [])) {
+        if (!rm || !rm.name || rm.isAI) continue;
+        let lm = loc.members.find(m =>
+          (rm.clientId && m.clientId === rm.clientId) ||
+          (rm.id && m.id === rm.id) ||
+          m.name === rm.name
+        );
+        if (!lm) {
+          let subScore = 0, subTables = 0, subWins = 0, subSelf = 0;
+          for (const mh of missingHistory) {
+            const r = (mh.results || []).find(x =>
+              x && !x.isAI && (
+                (rm.clientId && x.clientId === rm.clientId) ||
+                (rm.id && x.memberId === rm.id) ||
+                x.name === rm.name
+              )
+            );
+            if (r) {
+              subScore += Number(r.delta) || 0;
+              subTables += 1;
+              subWins += Number(r.wins) || 0;
+              subSelf += Number(r.selfDraws) || 0;
+            }
+          }
+          loc.members.push({
+            id: rm.id || uid('mem'),
+            clientId: rm.clientId || null,
+            name: rm.name,
+            isAI: false,
+            totalScore: (Number(rm.totalScore) || 0) - subScore,
+            tablesPlayed: Math.max(0, (Number(rm.tablesPlayed) || 0) - subTables),
+            roundsWon: Math.max(0, (Number(rm.roundsWon) || 0) - subWins),
+            selfDraws: Math.max(0, (Number(rm.selfDraws) || 0) - subSelf),
+          });
+        } else {
+          if (rm.clientId && !lm.clientId) lm.clientId = rm.clientId;
+          lm.isAI = false;
+        }
+      }
+
+      // Replay missing settled history records idempotently
+      for (const mh of missingHistory) {
+        applyHistoryRecordToGroup(loc, mh);
+      }
+
+      // Merge savedTables by tableId (keep newest savedAt, discard already-settled tables)
+      const finalSettledIds = new Set((loc.history || []).map(h => h && h.tableId).filter(Boolean));
+      const savedMap = new Map();
+      for (const st of (loc.savedTables || [])) {
+        if (st && st.tableId && !finalSettledIds.has(st.tableId)) savedMap.set(st.tableId, st);
+      }
+      for (const st of (cg.savedTables || [])) {
+        if (!st || !st.tableId || finalSettledIds.has(st.tableId)) continue;
+        const prev = savedMap.get(st.tableId);
+        if (!prev || (Number(st.savedAt) || 0) > (Number(prev.savedAt) || 0)) {
+          savedMap.set(st.tableId, st);
+        }
+      }
+      loc.savedTables = Array.from(savedMap.values())
+        .sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
+    }
+
+    if (_store.groups.length === 0) {
+      _store.groups.push(defaultGroup());
+    } else {
+      // Keep most recently updated groups first
+      _store.groups.sort((a, b) => (Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0)));
+    }
+    _store.deletedGroups = mergedDeleted;
+    _store.version = 8;
+
+    const afterSerialized = JSON.stringify({ groups: _store.groups, deletedGroups: _store.deletedGroups || {} });
+    const changed = beforeSerialized !== afterSerialized;
+    saveStore(_store, { silent: true, reason: 'mergeCloudSnapshot' });
+    return { changed, groups: _store.groups, deletedGroups: _store.deletedGroups };
+  }
+
   function resetStoreForTest() {
-    _store = { version: 7, groups: [defaultGroup()] };
-    saveStore(_store);
+    _store = { version: 8, groups: [defaultGroup()], deletedGroups: {} };
+    saveStore(_store, { silent: true });
   }
 
   global.HKGroups = {
@@ -527,6 +801,10 @@
     deleteSavedTable,
     computeHumanRelativeDeltas,
     settleTableToGroup,
+    onStoreChange,
+    exportCloudSnapshot,
+    mergeCloudSnapshot,
+    isUntouchedDefaultGroup,
     resetStoreForTest,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

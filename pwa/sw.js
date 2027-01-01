@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hkmahjong-pwa-v33';
+const CACHE_NAME = 'hkmahjong-pwa-v34';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './assets/tiles.js',
   './assets/fantable.js',
   './assets/groups.js',
+  './assets/auth-sync.js',
   './assets/tactile.js',
   './assets/table3d.js',
   './assets/three.vendor.js',
@@ -16,6 +17,28 @@ const ASSETS = [
   './icons/icon-180.png',
   './icons/icon-512.png',
 ];
+
+const BYPASS_HOST_SUFFIXES = [
+  'googleapis.com',
+  'gstatic.com',
+  'firebaseapp.com',
+  'firebaseio.com',
+  'accounts.google.com',
+  'apis.google.com',
+  'googleusercontent.com',
+];
+
+function shouldBypassAuthOrCloud(url) {
+  const host = url.hostname.toLowerCase();
+  if (BYPASS_HOST_SUFFIXES.some((s) => host === s || host.endsWith('.' + s))) {
+    return true;
+  }
+  // Never intercept Firebase Hosting auth handler / reserved paths (root or subpath deploy)
+  if (/\/__(auth|firebase)(\/|$)/i.test(url.pathname)) {
+    return true;
+  }
+  return false;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -34,6 +57,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
+  if (shouldBypassAuthOrCloud(url)) return;
   if (url.origin !== self.location.origin) return;
 
   const isDoc = event.request.mode === 'navigate' || event.request.destination === 'document';

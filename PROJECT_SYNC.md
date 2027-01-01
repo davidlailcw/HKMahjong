@@ -1,13 +1,13 @@
 # HKMahjong（港式麻雀）專案狀態同步檔
 
-> 最後更新：2027-01-01（基於 `main` 分支 `6ceced9` / PWA v35）
+> 最後更新：2027-01-01（基於 `main` 分支 `67f023f` / PWA v36）
 > 規則依據：香港麻雀協會《香港麻雀總例》（三番起糊、十番／十三番封頂、100/底半辣上）
 
 ---
 
 ## 1. 技術棧與架構
 
-本倉庫為 **多端港式麻雀 Monorepo**，目前開發重心在 **3D 離線 PWA（v35）**，同時保留原生 iOS 與獨立 WebSocket 房間伺服器：
+本倉庫為 **多端港式麻雀 Monorepo**，目前開發重心在 **3D 離線 PWA（v36）**，同時保留原生 iOS 與獨立 WebSocket 房間伺服器：
 
 - **Web / iPhone 離線 PWA（`pwa/`，主力迭代）**
   - **框架與渲染**：零建置原生 HTML/CSS/ES6 JS + 內嵌 `Three.js`（`three.vendor.js`）WebGL 真 3D 牌桌渲染（`table_three.js`）+ Service Worker 離線快取（`sw.js`，放行認證與雲端 API）。
@@ -38,11 +38,12 @@
 - `.github/workflows/build-ios-ipa.yml`：在 macOS runner 執行引擎測試並打包未簽章 iOS `.ipa`。
 
 ### PWA 前端（`pwa/`，目前主開發區）
-- `pwa/index.html`：PWA 主程式，包含全實體螢幕清晰滿版與實體水平置中、直向引導遮罩（`#portrait-rotate-guard`）、三欄對稱海報式主頁（`#screen-home`）、全屏獅子山左右分欄開局大廳（`#modal-play-lobby`）與群組中樞（`#screen-group`）、暖象牙毛玻璃系列彈窗（含精簡 `#modal-profile`、`#modal-avatar-picker` 二級頭像選擇與 `<canvas>` 1:1 裁切壓縮上傳、三態雲端同步卡與 `HKProfileSyncBridge`）、港式麻雀規則引擎、AI、連線協調與 3D 牌桌整合（~14,053 行）。
-- `pwa/sw.js`：Service Worker（`hkmahjong-pwa-v35`），對 HTML/JS 採 Network-first 並預快取靜態資源（含 `auth-sync.js` 與 `home-bg.webp`），明確放行不快取 Firebase/Google OAuth 網域及 `/__/auth/`、`/__/firebase/` 路徑。
+- `pwa/index.html`：PWA 主程式，包含全實體螢幕清晰滿版與實體水平置中、直向引導遮罩（`#portrait-rotate-guard`）、三欄對稱海報式主頁（`#screen-home`）、全屏獅子山左右分欄開局大廳（`#modal-play-lobby`）與群組中樞（`#screen-group`）、暖象牙毛玻璃系列彈窗（含精簡 `#modal-profile`、`#modal-avatar-picker` 二級頭像選擇〔5 款麻將牌＋5 款 Q 版角色＋自訂 `<canvas>` 1:1 裁切壓縮〕、三態雲端同步卡與 `HKProfileSyncBridge`）、港式麻雀規則引擎、AI、連線協調與 3D 牌桌整合（~14,166 行）。
+- `pwa/sw.js`：Service Worker（`hkmahjong-pwa-v36`），對 HTML/JS 採 Network-first 並預快取靜態資源（含 `auth-sync.js`、`home-bg.webp` 與 5 張 `assets/avatars/char{1..5}.webp`），明確放行不快取 Firebase/Google OAuth 網域及 `/__/auth/`、`/__/firebase/` 路徑。
 - `pwa/manifest.webmanifest`：PWA 橫向全螢幕安裝清單與圖示設定。
 - `pwa/sandbox3d.html`：Three.js 3D 牌桌獨立測試沙盒（已引入 `tiles.js`），用於快速驗證鏡頭、材質、牌牆與碰撞排版。
 - `pwa/assets/auth-sync.js`：獨立 ES 模組，內含正式 `FIREBASE_CONFIG`（`crucial-wharf-vtpdm` / `hkmahjong-db`）、動態載入 Firebase Modular SDK（Google Auth + Firestore `users/{uid}`）、In-App WebView 攔截引導、Popup／iOS Standalone Redirect 降級、跨裝置防遺失合併、1.8s 防抖自動上傳、離線佇列補同步與 `#modal-profile` 三態同步 UI。
+- `pwa/assets/avatars/char{1..5}.webp`：5 張內建 Q 版角色頭像靜態資源（256×256 1:1 WebP，分別對應 `preset:char1`～`preset:char5`：紅袍雀神、毛帽發財、西裝東風、紅衣伍萬、紫衣白板）。
 - `pwa/assets/home-bg.webp`：主頁、開局大廳、群組中樞及直屏引導遮罩共用之獅子山夕陽全景背景圖（1344×756 WebP）。
 - `pwa/assets/table_three.js`：Three.js 真 3D 牌桌渲染器（v28），採全實體視口水平置中透視投影，保留 `setSafeAreaInsets()` 安全區驅動、深胡桃木外桌板、翡翠聚光桌布與 `tiles.js` 深墨加權光柵化貼圖。
 - `pwa/assets/three.vendor.js`：離線內嵌版 Three.js 核心函式庫（免外部 CDN）。
@@ -87,7 +88,7 @@
   - 互動與計時：`selectedTileId`, `unrevealedTileId`, `slotInTileId`, `handGapAfterIds`, `turnDeadlineMs`, `turnTimerTotalMs`, `turnTimerKind`, `claimTimer`, `guestTurnTimer`, `resultModalTimer`, `roundResult`
 - **`grpNet` & `mp`（連線狀態）**：群組同步頻道（`syncCode`, `liveRooms: Map`）與房間對戰狀態（`mode: 'offline'|'host'|'guest'`, `roomCode`, `mySeat`, `roomSeats[4]`, `seq`, `lastSyncSeq`, `pendingActionLock`, `syncRetryTimer`）。
 - **`localStorage` & Firestore Schema**：
-  - 本機鍵：`hkmahjong.groups.v5`（v8，含群組 `updatedAt` 與 `deletedGroups` 墓碑）、`hkmahjong.clientId.v1`、`hkmahjong.playerName.v1`、`hkmahjong.playerAvatar.v1`（向下相容 5 款麻將牌代號 `31|32|33|9|27` 及前端 160×160 壓縮自訂頭像 `data:image/webp|jpeg;base64,...` ≤ 30 KB）、`hkmahjong.playerBestFan.v1`、`hkmahjong.turnTimeSec` / `popupSpeed` / `showWalls3D`、`hkmahjong.syncMeta.v1`（分區 `updatedAt`、`lastSyncAt`、`dirty`、`cachedAccount`、`linkedClientIds`）。
+  - 本機鍵：`hkmahjong.groups.v5`（v8，含群組 `updatedAt` 與 `deletedGroups` 墓碑）、`hkmahjong.clientId.v1`、`hkmahjong.playerName.v1`、`hkmahjong.playerAvatar.v1`（向下相容 5 款麻將牌代號 `31|32|33|9|27`、5 款 Q 版角色短代號 `preset:char1`～`preset:char5` 及前端 160×160 壓縮自訂頭像 `data:image/webp|jpeg;base64,...` ≤ 30 KB，無效值安全降級回 `31`）、`hkmahjong.playerBestFan.v1`、`hkmahjong.turnTimeSec` / `popupSpeed` / `showWalls3D`、`hkmahjong.syncMeta.v1`（分區 `updatedAt`、`lastSyncAt`、`dirty`、`cachedAccount`、`linkedClientIds`）。
   - 雲端文件 `hkmahjong-db/users/{uid}`：`{ uid, schemaVersion: 1, updatedAt, profile, bestFan, prefs, linkedClientIds, groups, deletedGroups }`（受已部署之 `firestore.rules` 鎖定僅本人 `uid` 讀寫且禁列舉，內建 ≤ 850 KB 文件體積防呆）。
 
 ### Swift 引擎與 WebSocket 伺服器型別
@@ -99,7 +100,7 @@
 ## 4. 現有功能與 UI 佈局
 
 ### 已完成功能
-- **二級「更換頭像」彈窗與自訂圖片 1:1 裁切壓縮（v35）**：精簡 `#modal-profile` 左欄移除原 5 顆快選列，改由點擊大頭像或「✎ 更換頭像」開啟暖象牙毛玻璃二級彈窗 `#modal-avatar-picker`（`z-index: 105`），提供即時圓形預覽、5 款 `tiles.js` 預設麻將牌與自訂圖片上傳（`<canvas>` 1:1 置中裁切至 160×160、WebP q=0.82 優先／JPEG 降級壓至 ≤ 30 KB，含錯誤檔與 `localStorage` 配額防呆）；按「確認更換」立即持久化、由統一 `renderPlayerAvatarInto()` 同步全站 3 處頭像並自動觸發雲端備份。
+- **內建 5 款 Q 版角色頭像庫與二級「更換頭像」彈窗（v35–v36）**：精簡 `#modal-profile` 左欄並提供暖象牙毛玻璃二級彈窗 `#modal-avatar-picker`（`z-index: 105`，右欄獨立捲動區＋固定底部操作列防呆小視口溢出），支援即時圓形預覽、5 款 `tiles.js` 預設麻將牌、5 款內建 Q 版角色頭像（`256×256` WebP、`preset:char1`～`preset:char5` 短代號儲存與 `onerror` 降級保護）及自訂圖片上傳（`<canvas>` 1:1 置中裁切至 160×160、WebP/JPEG ≤ 30 KB）；由統一 `renderPlayerAvatarInto()` 同步全站 3 處頭像並透傳觸發雲端備份。
 - **Google 帳號綁定與跨裝置雲端備份同步（v34）**：獨立 `assets/auth-sync.js` 串接 `window.HKProfileAuth` 與 `HKProfileSyncBridge`，連結免費 Starter Tier 專案 `crucial-wharf-vtpdm`（Google 登入、`davidlailcw.github.io` 授權網域、命名 Firestore `hkmahjong-db` `asia-east1` 與 5/5 審計安全規則）；支援 WebView 攔截、Popup／iOS Standalone Redirect 降級、群組／歷史無損合併與 1.8s 防抖自動上傳。
 - **主頁三欄對稱操作列與玩家資訊卡（v33）**：淨空 `#screen-home` 頂部獅子山夕陽，底部為實體水平置中三欄等高 Grid（教學／設置｜加高翡翠開局｜暖象牙玩家資訊卡含即時累計點數）。
 - **暖象牙毛玻璃系列彈窗與全屏獅子山大廳／群組中樞（v27–v32）**：統一升級 `#modal-rules`、`#modal-settings`、`#modal-play-lobby`、`#modal-open-table`、`#modal-create-group`、`#modal-join-room`、`#modal-profile` 與 `#screen-group` 為暖象牙毛玻璃主題。
@@ -117,13 +118,13 @@
 ## 5. 最近改動與待辦／已知問題
 
 ### 最近 5 次重要變更
-1. **`6ceced9`（v35）**：重構 `#modal-profile` 移除玩家 ID 下方 5 顆頭像快選列並新增二級「更換頭像」彈窗 `#modal-avatar-picker`，支援 5 款預設麻將牌與自訂圖片 `<canvas>` 1:1 裁切壓縮（160×160、WebP/JPEG ≤ 30 KB）、統一 `renderPlayerAvatarInto()` 同步全站 3 處頭像與雲端備份，通過 Chrome 多視口（844×390／667×375／932×430／1280×720）與錯誤防呆實測（`sw.js` 升版 `v35`）。
-2. **`d7da343` / `19c8343`（v34）**：正式上線 `#modal-profile` Google 帳號綁定與雲端備份（免費 Starter Tier 專案 `crucial-wharf-vtpdm`、命名 Firestore `hkmahjong-db`、5/5 審計 `firestore.rules`、`auth-sync.js`、`groups.js` 無損合併、`sw.js` `v34`）。
-3. **`d1409f6`（v33）**：重構 `#screen-home` 為實體水平置中三欄等高對稱操作列與右下暖象牙玩家資訊卡（`sw.js` 升版 `v33`）。
-4. **`3d19e2f`（v32）**：將 `#modal-profile` 重構為暖象牙毛玻璃雙欄玩家資料彈窗、5 款麻將頭像選擇與真實本機生涯戰績（`sw.js` 升版 `v32`）。
-5. **`256ee8a`（v31）**：將 `#modal-open-table`、`#modal-create-group`、`#modal-join-room` 與 `#screen-group` 重構為統一暖象牙毛玻璃與全屏獅子山雙欄風格（`sw.js` 升版 `v31`）。
+1. **`67f023f`（v36）**：新增 5 張 `256×256` WebP Q 版角色頭像（`pwa/assets/avatars/char1.webp`～`char5.webp`）與 `preset:char1`～`preset:char5` 短代號機制，於 `#modal-avatar-picker` 新增「Q 版角色頭像」橫排與右欄獨立捲動／固定按鈕列小視口防呆，擴充 `renderPlayerAvatarInto()` 全站渲染與 `onerror` 降級保護，更新 `sw.js` 預快取並升版至 `hkmahjong-pwa-v36`，通過 Chrome 4 視口（667×375／844×390／932×430／1280×720）與雲端合併驗證。
+2. **`6ceced9`（v35）**：重構 `#modal-profile` 移除玩家 ID 下方 5 顆頭像快選列並新增二級「更換頭像」彈窗 `#modal-avatar-picker`，支援 5 款預設麻將牌與自訂圖片 `<canvas>` 1:1 裁切壓縮（160×160、WebP/JPEG ≤ 30 KB）、統一 `renderPlayerAvatarInto()` 同步全站 3 處頭像與雲端備份（`sw.js` `v35`）。
+3. **`d7da343` / `19c8343`（v34）**：正式上線 `#modal-profile` Google 帳號綁定與雲端備份（免費 Starter Tier 專案 `crucial-wharf-vtpdm`、命名 Firestore `hkmahjong-db`、5/5 審計 `firestore.rules`、`auth-sync.js`、`groups.js` 無損合併、`sw.js` `v34`）。
+4. **`d1409f6`（v33）**：重構 `#screen-home` 為實體水平置中三欄等高對稱操作列與右下暖象牙玩家資訊卡（`sw.js` 升版 `v33`）。
+5. **`3d19e2f`（v32）**：將 `#modal-profile` 重構為暖象牙毛玻璃雙欄玩家資料彈窗、5 款麻將頭像選擇與真實本機生涯戰績（`sw.js` 升版 `v32`）。
 
 ### 待辦與已知注意事項
 - **下一批次介面重構**：`#screen-room`（房間大廳）與 `#modal-result`（結算面板）仍維持早期深綠風格，待統一升級暖象牙毛玻璃主題。
-- **單檔體積與左側工具列預留項**：`pwa/index.html` 約 14,053 行，後續可評估持續拆出獨立 CSS/引擎模組；`.left-tool-dock` 的 `.dock-expand-arrow` 仍為預留位。
-- **PWA 與原生 iOS 進度差異**：近期 v14–v35 視覺、群組與雲端同步迭代集中於 `pwa/`，iOS 原生 SwiftUI 介面仍維持前期架構。
+- **單檔體積與左側工具列預留項**：`pwa/index.html` 約 14,166 行，後續可評估持續拆出獨立 CSS/引擎模組；`.left-tool-dock` 的 `.dock-expand-arrow` 仍為預留位。
+- **PWA 與原生 iOS 進度差異**：近期 v14–v36 視覺、群組與雲端同步迭代集中於 `pwa/`，iOS 原生 SwiftUI 介面仍維持前期架構。

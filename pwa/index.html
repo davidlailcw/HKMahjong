@@ -2120,8 +2120,8 @@
       -webkit-backdrop-filter: blur(8px);
       border: max(1px, calc(1.5px * var(--tbl-scale, 1))) solid rgba(255, 255, 255, 0.22);
       border-radius: calc(10px * var(--tbl-scale, 1));
-      padding: calc(4px * var(--tbl-scale, 1)) calc(9px * var(--tbl-scale, 1)) calc(4px * var(--tbl-scale, 1)) calc(5px * var(--tbl-scale, 1));
-      display: flex; align-items: center; gap: calc(7px * var(--tbl-scale, 1));
+      padding: calc(4px * var(--tbl-scale, 1)) calc(8px * var(--tbl-scale, 1)) calc(4px * var(--tbl-scale, 1)) calc(5px * var(--tbl-scale, 1));
+      display: flex; align-items: center; gap: calc(5px * var(--tbl-scale, 1));
       box-shadow: 0 calc(4px * var(--tbl-scale, 1)) calc(12px * var(--tbl-scale, 1)) rgba(0, 0, 0, 0.46);
       pointer-events: none;
       transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -2131,13 +2131,41 @@
       box-shadow: 0 0 calc(13px * var(--tbl-scale, 1)) rgba(250, 204, 21, 0.62), 0 calc(4px * var(--tbl-scale, 1)) calc(12px * var(--tbl-scale, 1)) rgba(0, 0, 0, 0.46);
     }
     .p-ava {
-      width: calc(32px * var(--tbl-scale, 1)); height: calc(32px * var(--tbl-scale, 1));
-      border-radius: calc(7px * var(--tbl-scale, 1)); flex-shrink: 0;
+      width: calc(24px * var(--tbl-scale, 1)); height: calc(32px * var(--tbl-scale, 1));
+      border-radius: calc(6px * var(--tbl-scale, 1)); flex-shrink: 0;
       background: linear-gradient(145deg, #21574e, #102e2a);
       border: 1px solid rgba(255,255,255,0.22);
       display: flex; align-items: center; justify-content: center;
       font-family: "Songti TC","STSong","Noto Serif TC",serif;
-      font-size: calc(16px * var(--tbl-scale, 1)); font-weight: 900; color: #fde68a; position: relative;
+      font-size: calc(14.5px * var(--tbl-scale, 1)); font-weight: 900; color: #fde68a; position: relative;
+    }
+    .p-avatar-ring {
+      width: calc(32px * var(--tbl-scale, 1)); height: calc(32px * var(--tbl-scale, 1));
+      border-radius: 50%; flex-shrink: 0; overflow: hidden;
+      background: radial-gradient(circle at 35% 30%, #244f46, #0d221f);
+      border: max(1px, calc(1.5px * var(--tbl-scale, 1))) solid rgba(217, 181, 108, 0.72);
+      box-shadow: inset 0 0 0 1px rgba(255, 244, 202, 0.2), 0 1px calc(4px * var(--tbl-scale, 1)) rgba(0, 0, 0, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.16s ease;
+    }
+    .p-card.active .p-avatar-ring {
+      border-color: #fde047;
+    }
+    .p-avatar-slot {
+      width: 56%; height: 74%;
+      border-radius: calc(2.5px * var(--tbl-scale, 1));
+      background: linear-gradient(175deg, #fffef9 0%, #f5edd9 72%, #e6d8b9 100%);
+      border: 0.7px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 calc(1px * var(--tbl-scale, 1)) 0 #1f6944, 0 calc(2px * var(--tbl-scale, 1)) calc(3px * var(--tbl-scale, 1)) rgba(0, 0, 0, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      padding: calc(1px * var(--tbl-scale, 1));
+    }
+    .p-avatar-slot .tile-svg { width: 100%; height: 100%; }
+    .p-avatar-slot.is-custom-photo {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: none; border: none; box-shadow: none;
+      padding: 0; overflow: hidden;
     }
     .p-z {
       position: absolute; top: calc(-5px * var(--tbl-scale, 1)); left: calc(-5px * var(--tbl-scale, 1));
@@ -2145,6 +2173,7 @@
       font-family: -apple-system, sans-serif;
       padding: 0 calc(4px * var(--tbl-scale, 1)); border-radius: calc(4px * var(--tbl-scale, 1));
       border: 1px solid rgba(255,255,255,0.35);
+      z-index: 2;
     }
     .p-b {
       position: absolute; bottom: calc(-5px * var(--tbl-scale, 1)); right: calc(-5px * var(--tbl-scale, 1));
@@ -2152,9 +2181,10 @@
       font-family: -apple-system, sans-serif;
       padding: 0 calc(3px * var(--tbl-scale, 1)); border-radius: calc(3px * var(--tbl-scale, 1));
       border: 1px solid #fde047;
+      z-index: 2;
     }
-    .p-info { display: flex; flex-direction: column; gap: calc(1px * var(--tbl-scale, 1)); min-width: calc(46px * var(--tbl-scale, 1)); }
-    .p-name { font-size: calc(11.5px * var(--tbl-scale, 1)); font-weight: 800; color: #f1f5f9; max-width: calc(96px * var(--tbl-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .p-info { display: flex; flex-direction: column; gap: calc(1px * var(--tbl-scale, 1)); min-width: calc(44px * var(--tbl-scale, 1)); }
+    .p-name { font-size: calc(11.5px * var(--tbl-scale, 1)); font-weight: 800; color: #f1f5f9; max-width: calc(82px * var(--tbl-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .p-sc { font-family: ui-monospace, "SF Mono", monospace; font-size: calc(12.5px * var(--tbl-scale, 1)); font-weight: 900; color: #fde047; }
 
     /* Fallback defaults (overridden dynamically by 3D projected anchors on resize/init/state) */
@@ -8736,6 +8766,7 @@ function buildTableSnapshot() {
     wallMeta: state.wallMeta ? { ...state.wallMeta } : null,
     seats: state.seats.map(s => ({
       ...s,
+      avatar: sanitizeAvatarForCompactSync(s.avatar),
       forbiddenDiscards: Array.from(s.forbiddenDiscards),
       passedWinKinds: Array.from(s.passedWinKinds),
       passedMeldKinds: Array.from(s.passedMeldKinds),
@@ -8797,6 +8828,7 @@ function resumeSavedTable(groupId, tableId) {
     passedWinKinds: new Set(s.passedWinKinds || []),
     passedMeldKinds: new Set(s.passedMeldKinds || []),
   }));
+  ensureSeatAvatarsAssigned(state.seats, { selfIdx: 0, forceLocalSelf: true });
   state.handGapAfterIds = new Set(d.handGapAfterIds || []);
   state.unrevealedTileId = null;
   state.slotInTileId = null;
@@ -8847,10 +8879,13 @@ function startNewTableFromGroup() {
   state.roundNumber = 0;
   state.completedWindHands = 0;
   state.dealerSeat = 0;
+  const myAvatar = getSavedPlayerAvatar();
+  const aiAvatars = pickDistinctAIAvatars(3, [myAvatar]);
   state.seats = pickedIds.map((mid, idx) => {
     const m = g.members.find(x => x.id === mid) || g.members[idx];
     return {
       seat: idx, memberId: m.id, name: m.name, isAI: idx !== 0, score: STARTING_CHIPS,
+      avatar: idx === 0 ? myAvatar : aiAvatars[idx - 1],
       wins: 0, selfDraws: 0, dealIns: 0,
       hand: [], melds: [], flowers: [], discards: [], lastDrawnId: null,
       forbiddenDiscards: new Set(), passedWinKinds: new Set(), passedMeldKinds: new Set(),
@@ -9927,6 +9962,131 @@ function renderAvatarTileInto(el, val) {
   renderPlayerAvatarInto(el, val);
 }
 
+function getLocalPlayerDisplayName(fallback = '自家') {
+  const raw = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
+    ? String(window.HKNet.getSavedPlayerName() || '').trim()
+    : '';
+  return raw || fallback;
+}
+
+function pickDistinctAIAvatars(count, excludedValues = []) {
+  const excludedSet = new Set();
+  for (const val of excludedValues) {
+    const preset = getPresetCharAvatar(val);
+    if (preset) excludedSet.add(preset.id);
+  }
+  const allIds = PRESET_CHAR_AVATARS.map((item) => item.id);
+  const pool = allIds.filter((id) => !excludedSet.has(id));
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = pool[i];
+    pool[i] = pool[j];
+    pool[j] = tmp;
+  }
+  if (pool.length < count) {
+    for (const id of allIds) {
+      if (!pool.includes(id)) pool.push(id);
+    }
+  }
+  return pool.slice(0, count);
+}
+
+function ensureSeatAvatarsAssigned(seats, opts = {}) {
+  if (!Array.isArray(seats) || seats.length === 0) return seats;
+  const selfIdx = opts.selfIdx != null ? opts.selfIdx : 0;
+  const localAvatar = getSavedPlayerAvatar();
+  const usedPresets = new Set();
+
+  // First pass: normalize human seats and collect their preset character IDs
+  for (let i = 0; i < seats.length; i++) {
+    const s = seats[i];
+    if (!s) continue;
+    const isHumanSeat = opts.isRoomSlot ? !!s.isHuman : (!s.isAI || !!s.wasHuman);
+    if (isHumanSeat) {
+      if (i === selfIdx && opts.forceLocalSelf !== false) {
+        s.avatar = localAvatar;
+      } else if (s.avatar == null || s.avatar === '') {
+        s.avatar = 31;
+      } else {
+        s.avatar = normalizePlayerAvatarValue(s.avatar);
+      }
+      const p = getPresetCharAvatar(s.avatar);
+      if (p) usedPresets.add(p.id);
+    }
+  }
+
+  // Second pass: keep non-colliding AI presets and collect AI seats needing assignment
+  const aiNeeding = [];
+  for (let i = 0; i < seats.length; i++) {
+    const s = seats[i];
+    if (!s) continue;
+    const isHumanSeat = opts.isRoomSlot ? !!s.isHuman : (!s.isAI || !!s.wasHuman);
+    if (isHumanSeat) continue;
+    const p = getPresetCharAvatar(s.avatar);
+    if (p && !usedPresets.has(p.id)) {
+      s.avatar = p.id;
+      usedPresets.add(p.id);
+    } else {
+      aiNeeding.push(s);
+    }
+  }
+
+  if (aiNeeding.length > 0) {
+    const picked = pickDistinctAIAvatars(aiNeeding.length, Array.from(usedPresets));
+    for (let k = 0; k < aiNeeding.length; k++) {
+      aiNeeding[k].avatar = picked[k] || PRESET_CHAR_AVATARS[k % PRESET_CHAR_AVATARS.length].id;
+    }
+  }
+  return seats;
+}
+
+function sanitizeAvatarForCompactSync(avatarVal) {
+  if (avatarVal == null || avatarVal === '') return null;
+  const norm = normalizePlayerAvatarValue(avatarVal);
+  if (isCustomAvatarDataUrl(norm)) return null;
+  return norm;
+}
+
+function resolveSeatDisplayAvatar(seat, sIdx) {
+  if (sIdx === 0) {
+    if (seat && seat.avatar != null && seat.avatar !== '') {
+      return normalizePlayerAvatarValue(seat.avatar);
+    }
+    return getSavedPlayerAvatar();
+  }
+  if (seat && seat.avatar != null && seat.avatar !== '') {
+    return normalizePlayerAvatarValue(seat.avatar);
+  }
+  return 31;
+}
+
+function syncLocalSeatProfileOnTable() {
+  const localAvatar = getSavedPlayerAvatar();
+  if (Array.isArray(state.seats) && state.seats.length === 4) {
+    state.seats[0].avatar = localAvatar;
+    if (mp.mode === 'offline' && !state.groupId) {
+      state.seats[0].name = getLocalPlayerDisplayName('自家');
+    }
+    if (mp.mode === 'offline') {
+      ensureSeatAvatarsAssigned(state.seats, { selfIdx: 0, forceLocalSelf: true });
+    }
+    if (app.screen === 'game') {
+      renderGame();
+      if (table3dInstance && typeof table3dInstance.resize === 'function' && HKViewportSafeArea.side !== 'portrait') {
+        table3dInstance.resize();
+      }
+    }
+  }
+  if (mp.mode === 'host' && !mp.inGame && Array.isArray(mp.roomSeats) && mp.roomSeats.length === 4) {
+    const hostSlot = mp.roomSeats.find((s) => s && s.isHost) || mp.roomSeats[0];
+    if (hostSlot) {
+      hostSlot.avatar = localAvatar;
+      ensureSeatAvatarsAssigned(mp.roomSeats, { isRoomSlot: true, selfIdx: hostSlot.seat, forceLocalSelf: true });
+      if (typeof broadcastLobbySync === 'function') broadcastLobbySync();
+    }
+  }
+}
+
 function ensureAvatarPickerMiniTiles() {
   const row = document.getElementById('avp-tile-row');
   if (row) {
@@ -10113,6 +10273,7 @@ function confirmAvatarPicker() {
   }
   closeAvatarPickerModal();
   syncHomeProfileUI();
+  syncLocalSeatProfileOnTable();
   if (window.HKProfileAuth && typeof window.HKProfileAuth.scheduleSync === 'function') {
     window.HKProfileAuth.scheduleSync('profile');
   }
@@ -10280,6 +10441,7 @@ window.HKProfileSyncBridge = {
     }
 
     syncHomeProfileUI();
+    syncLocalSeatProfileOnTable();
     if (typeof renderHomeGroupsList === 'function') renderHomeGroupsList();
     renderProfileCareerStats();
 
@@ -10387,6 +10549,7 @@ function saveProfileNickname() {
   const jrName = document.getElementById('jr-name');
   if (jrName) jrName.value = clean;
   syncHomeProfileUI();
+  syncLocalSeatProfileOnTable();
   closeProfileModal();
   if (window.HKProfileAuth && typeof window.HKProfileAuth.scheduleSync === 'function') {
     window.HKProfileAuth.scheduleSync('profile');
@@ -10439,6 +10602,15 @@ function switchScreen(name) {
   if (name === 'group') renderGroupHub();
   if (name === 'room' && typeof renderRoomLobby === 'function') renderRoomLobby();
   if (name === 'game') {
+    if (Array.isArray(state.seats) && state.seats.length === 4) {
+      state.seats[0].avatar = getSavedPlayerAvatar();
+      if (mp.mode === 'offline' && !state.groupId) {
+        state.seats[0].name = getLocalPlayerDisplayName('自家');
+      }
+      if (mp.mode === 'offline') {
+        ensureSeatAvatarsAssigned(state.seats, { selfIdx: 0, forceLocalSelf: true });
+      }
+    }
     renderGame();
     if (table3dInstance && shouldRun3D) {
       table3dInstance.setActive(true);
@@ -11245,24 +11417,48 @@ function renderGame() {
   for (let sIdx = 0; sIdx < 4; sIdx++) {
     const s = state.seats[sIdx];
     const cardEl = document.getElementById(`seat-box-${sIdx}`);
-    if (!cardEl) continue;
+    if (!cardEl || !s) continue;
+    if (cardEl.dataset.hudInit !== '1') {
+      cardEl.innerHTML = `
+        <div class="p-ava">
+          <span class="p-z hidden">莊</span>
+          <span class="p-wind-ch"></span>
+          <span class="p-b hidden">包</span>
+        </div>
+        <div class="p-avatar-ring" aria-hidden="true">
+          <div class="p-avatar-slot"></div>
+        </div>
+        <div class="p-info">
+          <div class="p-name"></div>
+          <div class="p-sc"></div>
+        </div>
+      `;
+      cardEl.dataset.hudInit = '1';
+    }
     const isAct = (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === sIdx;
     cardEl.classList.toggle('active', isAct);
     const windCh = WINDS[seatWind(sIdx)];
     const scVal = s.score || 0;
     const scStr = scVal > 0 ? `+${scVal}` : String(scVal);
-    const nameStr = sIdx === 0 ? `自家(${windCh})` : s.name;
-    cardEl.innerHTML = `
-      <div class="p-ava">
-        ${state.dealerSeat === sIdx ? '<span class="p-z">莊</span>' : ''}
-        ${windCh}
-        ${s.baoPaiSeat != null ? '<span class="p-b">包</span>' : ''}
-      </div>
-      <div class="p-info">
-        <div class="p-name">${nameStr}</div>
-        <div class="p-sc">${scStr}</div>
-      </div>
-    `;
+    const rawName = String(s.name || '').trim();
+    const nameStr = rawName || (sIdx === 0 ? getLocalPlayerDisplayName('自家') : (REL_LABELS[sIdx] || '雀友'));
+    const avatarVal = resolveSeatDisplayAvatar(s, sIdx);
+
+    const zEl = cardEl.querySelector('.p-z');
+    if (zEl) zEl.classList.toggle('hidden', state.dealerSeat !== sIdx);
+    const windEl = cardEl.querySelector('.p-wind-ch');
+    if (windEl) windEl.textContent = windCh;
+    const bEl = cardEl.querySelector('.p-b');
+    if (bEl) bEl.classList.toggle('hidden', s.baoPaiSeat == null);
+    const avatarSlotEl = cardEl.querySelector('.p-avatar-slot');
+    if (avatarSlotEl) renderPlayerAvatarInto(avatarSlotEl, avatarVal);
+    const nameEl = cardEl.querySelector('.p-name');
+    if (nameEl) {
+      nameEl.textContent = nameStr;
+      nameEl.title = nameStr;
+    }
+    const scEl = cardEl.querySelector('.p-sc');
+    if (scEl) scEl.textContent = scStr;
   }
 
   // Self Hand Preparation (Normal + Newly Drawn + Custom Gaps + Unrevealed Peek + Pending Draw Slot)
@@ -12229,7 +12425,9 @@ function startSoloAIMatch() {
   clearTimeout(state.aiTimer);
   clearTimeout(state.claimTimer);
   if (mp.mode !== 'offline') leaveOnlineRoom(true);
-  const myName = (window.HKNet && window.HKNet.getSavedPlayerName()) || '玩家';
+  const myName = getLocalPlayerDisplayName('自家');
+  const myAvatar = getSavedPlayerAvatar();
+  const aiAvatars = pickDistinctAIAvatars(3, [myAvatar]);
   state.groupId = null;
   state.tableId = window.HKGroups.uid('solo');
   state.settledToGroup = false;
@@ -12242,6 +12440,7 @@ function startSoloAIMatch() {
     memberId: idx === 0 ? 'solo_me' : ('ai_' + idx),
     clientId: null,
     name: idx === 0 ? myName : aiFillers[idx - 1],
+    avatar: idx === 0 ? myAvatar : aiAvatars[idx - 1],
     isAI: idx !== 0,
     wasHuman: idx === 0,
     score: STARTING_CHIPS,
@@ -13209,12 +13408,14 @@ async function openOnlineRoomFromGroup(preferredPrefix = null) {
   window.HKNet.savePlayerName(hostName);
   const hostMem = window.HKGroups.ensureMemberByName(g.id, hostName, false, myCid);
 
+  const hostAvatar = getSavedPlayerAvatar();
+  const aiAvatars = pickDistinctAIAvatars(3, [hostAvatar]);
   const aiNames = ['AI 凳腳 1', 'AI 凳腳 2', 'AI 凳腳 3'];
   mp.roomSeats = [0, 1, 2, 3].map(idx => {
     if (idx === 0) {
-      return { seat: 0, isHuman: true, clientId: myCid, memberId: hostMem ? hostMem.id : 'mem_host', name: hostName, ready: false, isHost: true };
+      return { seat: 0, isHuman: true, clientId: myCid, memberId: hostMem ? hostMem.id : 'mem_host', name: hostName, avatar: hostAvatar, ready: false, isHost: true };
     }
-    return { seat: idx, isHuman: false, clientId: null, memberId: 'ai_' + idx, name: aiNames[idx - 1], ready: true, isHost: false };
+    return { seat: idx, isHuman: false, clientId: null, memberId: 'ai_' + idx, name: aiNames[idx - 1], avatar: aiAvatars[idx - 1], ready: true, isHost: false };
   });
   mp.mySeat = 0;
   mp.myReady = false;
@@ -13258,6 +13459,7 @@ function buildSanitizedSeatView(viewerSeat) {
       seat: visIdx,
       memberId: s.memberId,
       name: s.name,
+      avatar: sanitizeAvatarForCompactSync(s.avatar),
       isAI: s.isAI,
       wasHuman: !!s.wasHuman,
       score: s.score,
@@ -13416,8 +13618,10 @@ function startOnlineMatchAsHost() {
   state.roundNumber = 0;
   state.completedWindHands = 0;
   state.dealerSeat = 0;
+  ensureSeatAvatarsAssigned(mp.roomSeats, { isRoomSlot: true, selfIdx: 0, forceLocalSelf: true });
   state.seats = mp.roomSeats.map((slot, idx) => ({
     seat: idx, memberId: slot.memberId, clientId: slot.clientId, name: slot.name,
+    avatar: slot.avatar,
     isAI: !slot.isHuman, wasHuman: !!slot.isHuman, score: STARTING_CHIPS,
     wins: 0, selfDraws: 0, dealIns: 0,
     hand: [], melds: [], flowers: [], discards: [], lastDrawnId: null,
@@ -13439,12 +13643,15 @@ function onHostReceiveMsg(msg) {
     const g = window.HKGroups.getGroup(app.currentGroupId);
     if (!g) return;
     const cleanName = String(msg.name || '雀友').trim().slice(0, 12) || '雀友';
+    const hasAvatar = msg.avatar != null && msg.avatar !== '';
+    const cleanAvatar = hasAvatar ? normalizePlayerAvatarValue(msg.avatar) : 31;
     let slot = mp.roomSeats.find(s => s.isHuman && s.clientId === from);
     if (slot) {
       slot.name = cleanName;
+      if (hasAvatar || slot.avatar == null || slot.avatar === '') slot.avatar = cleanAvatar;
       if (mp.inGame) {
         const gs = state.seats[slot.seat];
-        if (gs) { gs.isAI = false; gs.wasHuman = true; gs.name = cleanName; }
+        if (gs) { gs.isAI = false; gs.wasHuman = true; gs.name = cleanName; gs.avatar = slot.avatar; }
         mp.channel.sendToClient(from, {
           type: 'lobbySync', roomCode: mp.roomCode, roomSeats: mp.roomSeats,
           groupSnapshot: getGroupSnapshotForSync(g.id), config: state.config,
@@ -13455,6 +13662,7 @@ function onHostReceiveMsg(msg) {
         showToast(`${cleanName} 已重新連線回牌桌`);
         return;
       }
+      ensureSeatAvatarsAssigned(mp.roomSeats, { isRoomSlot: true, selfIdx: 0, forceLocalSelf: true });
     } else {
       if (mp.inGame) {
         mp.channel.sendToClient(from, { type: 'joinRejected', reason: '牌局已開始，暫無法加入' });
@@ -13472,8 +13680,10 @@ function onHostReceiveMsg(msg) {
       mp.roomSeats[openIdx] = {
         seat: openIdx, isHuman: true, clientId: from,
         memberId: mem ? mem.id : ('mem_' + from), name: mem ? mem.name : cleanName,
+        avatar: cleanAvatar,
         ready: false, isHost: false,
       };
+      ensureSeatAvatarsAssigned(mp.roomSeats, { isRoomSlot: true, selfIdx: 0, forceLocalSelf: true });
       // New player joined -> immediately cancel any running countdown!
       if (mp.countdownSec > 0) cancelRoomCountdown(true);
       showToast(`${cleanName} 已入座（${WINDS[openIdx]}位），已踢走 1 位 AI 凳腳`);
@@ -13505,7 +13715,8 @@ function onHostReceiveMsg(msg) {
   if (msg.type === 'leave') {
     if (!mp.inGame) {
       const defaults = ['AI 凳腳', 'AI 凳腳 1', 'AI 凳腳 2', 'AI 凳腳 3'];
-      mp.roomSeats[seatIdx] = { seat: seatIdx, isHuman: false, clientId: null, memberId: 'ai_' + seatIdx, name: defaults[seatIdx], ready: true, isHost: false };
+      mp.roomSeats[seatIdx] = { seat: seatIdx, isHuman: false, clientId: null, memberId: 'ai_' + seatIdx, name: defaults[seatIdx], avatar: null, ready: true, isHost: false };
+      ensureSeatAvatarsAssigned(mp.roomSeats, { isRoomSlot: true, selfIdx: 0, forceLocalSelf: true });
       if (mp.countdownSec > 0) cancelRoomCountdown(true);
       showToast(`${seatSlot.name} 已離開牌桌（AI 凳腳補位）`);
       if (app.screen === 'room') renderRoomLobby();
@@ -13640,7 +13851,9 @@ async function joinOnlineRoom(rawCode, playerName) {
   showToast(`正在加入牌桌 ${code}…`);
 
   const sendJoin = () => {
-    if (mp.mode === 'guest' && mp.channel) mp.channel.sendToHost({ type: 'join', name });
+    if (mp.mode === 'guest' && mp.channel) {
+      mp.channel.sendToHost({ type: 'join', name, avatar: getSavedPlayerAvatar() });
+    }
   };
 
   try {
@@ -13858,6 +14071,7 @@ function applyGuestStateSync(msg) {
   const prevActiveSeat = state.activeSeat;
   const prevPendingDiscardId = (state.pendingDiscard && state.pendingDiscard.tile) ? state.pendingDiscard.tile.id : null;
   const prevPendingRobTileId = (state.pendingRob && state.pendingRob.tile) ? state.pendingRob.tile.id : null;
+  const prevSeats = Array.isArray(state.seats) ? state.seats.slice() : [];
   const prevHand = (state.seats[0] && Array.isArray(state.seats[0].hand)) ? state.seats[0].hand.slice() : [];
   const prevDrawnId = state.seats[0] ? state.seats[0].lastDrawnId : null;
   const prevRound = state.roundNumber;
@@ -13901,12 +14115,33 @@ function applyGuestStateSync(msg) {
   state.lastDrawSource = msg.lastDrawSource || 'head';
   state.roundResult = msg.roundResult;
 
-  state.seats = msg.seats.map(s => ({
-    ...s,
-    forbiddenDiscards: new Set(s.forbiddenDiscards || []),
-    passedWinKinds: new Set(s.passedWinKinds || []),
-    passedMeldKinds: new Set(s.passedMeldKinds || []),
-  }));
+  const viewerSeatIdx = Number.isInteger(msg.viewerSeat) ? msg.viewerSeat : (mp.mySeat || 0);
+  state.seats = msg.seats.map((s, visIdx) => {
+    let resolvedAvatar = null;
+    if (visIdx === 0) {
+      resolvedAvatar = getSavedPlayerAvatar();
+    } else if (s.avatar != null && s.avatar !== '') {
+      resolvedAvatar = normalizePlayerAvatarValue(s.avatar);
+    } else {
+      const origSeat = (viewerSeatIdx + visIdx) % 4;
+      const roomSlot = Array.isArray(mp.roomSeats)
+        ? (mp.roomSeats.find(rs => rs && rs.seat === origSeat) || mp.roomSeats.find(rs => rs && s.memberId && rs.memberId === s.memberId))
+        : null;
+      if (roomSlot && roomSlot.avatar != null && roomSlot.avatar !== '') {
+        resolvedAvatar = normalizePlayerAvatarValue(roomSlot.avatar);
+      } else if (prevSeats[visIdx] && prevSeats[visIdx].avatar != null && prevSeats[visIdx].avatar !== '') {
+        resolvedAvatar = normalizePlayerAvatarValue(prevSeats[visIdx].avatar);
+      }
+    }
+    return {
+      ...s,
+      avatar: resolvedAvatar,
+      forbiddenDiscards: new Set(s.forbiddenDiscards || []),
+      passedWinKinds: new Set(s.passedWinKinds || []),
+      passedMeldKinds: new Set(s.passedMeldKinds || []),
+    };
+  });
+  ensureSeatAvatarsAssigned(state.seats, { selfIdx: 0, forceLocalSelf: true });
 
   const incomingHand = state.seats[0].hand;
   const newDrawnId = state.seats[0].lastDrawnId;

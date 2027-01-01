@@ -6,12 +6,13 @@
 // Replace these placeholders with your Firebase Console Web App config.
 // (Can also be overridden via `window.HK_FIREBASE_CONFIG` before module load.)
 export const FIREBASE_CONFIG = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: '',
+  apiKey: 'AIzaSyCDxOqVZqprXHjVLD2xDGDGaIVMm_WzBrU',
+  authDomain: 'crucial-wharf-vtpdm.firebaseapp.com',
+  projectId: 'crucial-wharf-vtpdm',
+  storageBucket: 'crucial-wharf-vtpdm.firebasestorage.app',
+  messagingSenderId: '1038406666933',
+  appId: '1:1038406666933:web:438f75e4b2fd2659274cfc',
+  firestoreDatabaseId: 'hkmahjong-db',
 };
 
 const FIREBASE_SDK_VERSION = '11.6.0';
@@ -303,12 +304,47 @@ export function mergePrefsSection(localPrefs, cloudPrefs) {
 
 export function enforceFirestorePayloadLimit(doc) {
   const copy = JSON.parse(JSON.stringify(doc));
-  // Guard custom avatar Data URL size
-  if (copy.profile && typeof copy.profile.playerAvatar === 'string' && copy.profile.playerAvatar.startsWith('data:')) {
-    if (getUtf8ByteLength(copy.profile.playerAvatar) > MAX_AVATAR_DATA_URL_BYTES) {
+  // Align field types & collection bounds with firestore.rules
+  copy.schemaVersion = 1;
+  copy.updatedAt = Math.max(0, Number(copy.updatedAt) || Date.now());
+  if (copy.profile) {
+    copy.profile.playerName = String(copy.profile.playerName || '').trim().slice(0, 32);
+    copy.profile.playerAvatar = String(copy.profile.playerAvatar || '').trim();
+    copy.profile.updatedAt = Math.max(0, Number(copy.profile.updatedAt) || 0);
+    // Guard custom avatar Data URL size
+    if (copy.profile.playerAvatar.startsWith('data:') && getUtf8ByteLength(copy.profile.playerAvatar) > MAX_AVATAR_DATA_URL_BYTES) {
       copy.profile.playerAvatar = '';
     }
   }
+  if (copy.bestFan) {
+    copy.bestFan.fan = Math.max(0, Math.min(100, Math.round(Number(copy.bestFan.fan) || 0)));
+    copy.bestFan.isLimit = !!copy.bestFan.isLimit;
+    copy.bestFan.updatedAt = Math.max(0, Number(copy.bestFan.updatedAt) || 0);
+  }
+  if (copy.prefs) {
+    const tt = Math.round(Number(copy.prefs.turnTimeSec));
+    copy.prefs.turnTimeSec = VALID_TURN_TIMES.has(tt) ? tt : 30;
+    copy.prefs.popupSpeed = VALID_POPUP_SPEEDS.has(copy.prefs.popupSpeed) ? copy.prefs.popupSpeed : 'medium';
+    copy.prefs.showWalls3D = !!copy.prefs.showWalls3D;
+    copy.prefs.updatedAt = Math.max(0, Number(copy.prefs.updatedAt) || 0);
+  }
+  copy.linkedClientIds = Array.from(new Set(
+    (Array.isArray(copy.linkedClientIds) ? copy.linkedClientIds : []).map(x => String(x || '').trim()).filter(Boolean)
+  )).slice(-MAX_LINKED_CLIENT_IDS);
+
+  if (!Array.isArray(copy.groups)) copy.groups = [];
+  if (copy.groups.length > 100) copy.groups = copy.groups.slice(0, 100);
+
+  if (!copy.deletedGroups || typeof copy.deletedGroups !== 'object' || Array.isArray(copy.deletedGroups)) {
+    copy.deletedGroups = {};
+  } else {
+    const entries = Object.entries(copy.deletedGroups);
+    if (entries.length > 200) {
+      entries.sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
+      copy.deletedGroups = Object.fromEntries(entries.slice(0, 200));
+    }
+  }
+
   if (getUtf8ByteLength(JSON.stringify(copy)) <= MAX_FIRESTORE_DOC_BYTES) return copy;
 
   // Progressively trim oldest savedTables snapshots while preserving all group members & match history
@@ -424,7 +460,9 @@ async function ensureFirebaseReady() {
     const existingApps = typeof appMod.getApps === 'function' ? appMod.getApps() : [];
     const app = existingApps.length > 0 ? appMod.getApp() : appMod.initializeApp(cfg);
     const auth = authMod.getAuth(app);
-    const db = fsMod.getFirestore(app);
+    const db = cfg.firestoreDatabaseId
+      ? fsMod.getFirestore(app, cfg.firestoreDatabaseId)
+      : fsMod.getFirestore(app);
     fb = {
       app,
       auth,
@@ -450,6 +488,29 @@ async function ensureFirebaseReady() {
   }
 }
 
+function logFirestorePermissionError(error, operationType, path) {
+  const code = String((error && error.code) || '');
+  const msg = error instanceof Error ? error.message : String(error);
+  if (code !== 'permission-denied' && !/Missing or insufficient permissions/i.test(msg)) return;
+  const u = (fb && fb.auth && fb.auth.currentUser) || currentUser;
+  const errInfo = {
+    error: msg,
+    operationType,
+    path,
+    authInfo: {
+      userId: u ? u.uid : null,
+      email: u ? u.email : null,
+      emailVerified: u ? u.emailVerified : null,
+      isAnonymous: u ? u.isAnonymous : null,
+      tenantId: u ? u.tenantId : null,
+      providerInfo: u && Array.isArray(u.providerData)
+        ? u.providerData.map(p => ({ providerId: p.providerId, email: p.email }))
+        : [],
+    },
+  };
+  try { console.error('Firestore Error: ', JSON.stringify(errInfo)); } catch (_) {}
+}
+
 // ==================== 7. CLOUD SYNC ENGINE ====================
 async function performCloudSync({ silent = false, showLoading = false } = {}) {
   if (!currentUser) return false;
@@ -471,6 +532,8 @@ async function performCloudSync({ silent = false, showLoading = false } = {}) {
     }
     renderSyncCardUI();
 
+    const docPath = `users/${currentUser.uid}`;
+    let activeOp = 'get';
     try {
       const sdk = await ensureFirebaseReady();
       const userRef = sdk.doc(sdk.db, 'users', currentUser.uid);
@@ -482,7 +545,7 @@ async function performCloudSync({ silent = false, showLoading = false } = {}) {
 
       if (!snap.exists()) {
         // First-time cloud backup: upload local guest data as-is
-        finalDoc = localSnap;
+        finalDoc = Object.assign({ uid: currentUser.uid }, localSnap);
         shouldUpload = true;
       } else {
         const cloudData = snap.data() || {};
@@ -502,6 +565,7 @@ async function performCloudSync({ silent = false, showLoading = false } = {}) {
         ].filter(Boolean));
 
         finalDoc = {
+          uid: currentUser.uid,
           schemaVersion: 1,
           updatedAt: Date.now(),
           profile: mergedProfile,
@@ -517,6 +581,7 @@ async function performCloudSync({ silent = false, showLoading = false } = {}) {
 
         // Compare semantic payload to avoid redundant Firestore writes when already identical
         const comparable = (d) => JSON.stringify({
+          uid: d.uid,
           profile: d.profile,
           bestFan: d.bestFan,
           prefs: d.prefs,
@@ -525,6 +590,7 @@ async function performCloudSync({ silent = false, showLoading = false } = {}) {
           deletedGroups: d.deletedGroups,
         });
         shouldUpload = !!syncMeta.dirty || comparable(finalDoc) !== comparable({
+          uid: cloudData.uid,
           profile: cloudData.profile,
           bestFan: cloudData.bestFan,
           prefs: cloudData.prefs,
@@ -535,6 +601,7 @@ async function performCloudSync({ silent = false, showLoading = false } = {}) {
       }
 
       if (shouldUpload) {
+        activeOp = 'write';
         const safePayload = enforceFirestorePayloadLimit(finalDoc);
         await sdk.setDoc(userRef, safePayload, { merge: false });
       }
@@ -560,6 +627,7 @@ async function performCloudSync({ silent = false, showLoading = false } = {}) {
       if (!silent) notifyToast('雲端資料已同步完成');
       return true;
     } catch (err) {
+      logFirestorePermissionError(err, activeOp, docPath);
       syncMeta.dirty = true;
       saveSyncMeta(syncMeta);
       uiState.mode = currentUser ? 'bound' : 'guest';
@@ -642,6 +710,16 @@ async function bindGoogle() {
     notifyToast('目前處於離線狀態，請連線後再綁定 Google 帳號');
     return;
   }
+
+  // 4. Normalize 127.0.0.1 -> localhost (Firebase Auth pre-authorizes localhost, not 127.0.0.1)
+  try {
+    if (typeof window !== 'undefined' && window.location && window.location.hostname === '127.0.0.1') {
+      const target = new URL(window.location.href);
+      target.hostname = 'localhost';
+      window.location.replace(target.toString());
+      return;
+    }
+  } catch (_) {}
 
   uiState.mode = 'loading';
   uiState.loadingText = '正在連接 Google 帳號…';

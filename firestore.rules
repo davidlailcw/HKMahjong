@@ -1,0 +1,132 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection users (ID: {userId} == Firebase Auth UID) -> single private cloud-backup document per player:
+//   - uid: string (required, immutable, == userId, size 1..128)
+//   - schemaVersion: int (required, == 1)
+//   - updatedAt: number (required, >= 0, epoch ms)
+//   - profile: map (required, keys: playerName [string <= 32], playerAvatar [string <= 130000], updatedAt [number >= 0])
+//   - bestFan: map (required, keys: fan [int 0..100], isLimit [bool], updatedAt [number >= 0])
+//   - prefs: map (required, keys: turnTimeSec [int in 0|10|30|60], popupSpeed [string in short|medium|long], showWalls3D [bool], updatedAt [number >= 0])
+//   - linkedClientIds: list (required, unique strings, size <= 20)
+//   - groups: list (required, size <= 100)
+//   - deletedGroups: map (required, size <= 200)
+//
+// Access Matrix:
+// Collection users/{userId}:
+//   - get: owner only (request.auth.uid == userId)
+//   - list: denied (no user enumeration)
+//   - create: owner only + strict schema/type/size validation + uid == userId
+//   - update: owner only + strict schema/type/size validation + uid immutable
+//   - delete: owner only
+// All other collections/paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidProfile(p) {
+      return p is map
+        && p.keys().hasAll(['playerName', 'playerAvatar', 'updatedAt'])
+        && p.keys().hasOnly(['playerName', 'playerAvatar', 'updatedAt'])
+        && p.playerName is string
+        && p.playerName.size() <= 32
+        && p.playerAvatar is string
+        && p.playerAvatar.size() <= 130000
+        && p.updatedAt is number
+        && p.updatedAt >= 0;
+    }
+
+    function isValidBestFan(b) {
+      return b is map
+        && b.keys().hasAll(['fan', 'isLimit', 'updatedAt'])
+        && b.keys().hasOnly(['fan', 'isLimit', 'updatedAt'])
+        && b.fan is int
+        && b.fan >= 0
+        && b.fan <= 100
+        && b.isLimit is bool
+        && b.updatedAt is number
+        && b.updatedAt >= 0;
+    }
+
+    function isValidPrefs(pr) {
+      return pr is map
+        && pr.keys().hasAll(['turnTimeSec', 'popupSpeed', 'showWalls3D', 'updatedAt'])
+        && pr.keys().hasOnly(['turnTimeSec', 'popupSpeed', 'showWalls3D', 'updatedAt'])
+        && pr.turnTimeSec is int
+        && pr.turnTimeSec in [0, 10, 30, 60]
+        && pr.popupSpeed is string
+        && pr.popupSpeed in ['short', 'medium', 'long']
+        && pr.showWalls3D is bool
+        && pr.updatedAt is number
+        && pr.updatedAt >= 0;
+    }
+
+    function isValidUserBackup(data, userId) {
+      return data.keys().hasAll([
+          'uid',
+          'schemaVersion',
+          'updatedAt',
+          'profile',
+          'bestFan',
+          'prefs',
+          'linkedClientIds',
+          'groups',
+          'deletedGroups'
+        ])
+        && data.keys().hasOnly([
+          'uid',
+          'schemaVersion',
+          'updatedAt',
+          'profile',
+          'bestFan',
+          'prefs',
+          'linkedClientIds',
+          'groups',
+          'deletedGroups'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.schemaVersion is int
+        && data.schemaVersion == 1
+        && data.updatedAt is number
+        && data.updatedAt >= 0
+        && isValidProfile(data.profile)
+        && isValidBestFan(data.bestFan)
+        && isValidPrefs(data.prefs)
+        && data.linkedClientIds is list
+        && data.linkedClientIds.size() <= 20
+        && data.linkedClientIds.toSet().size() == data.linkedClientIds.size()
+        && data.groups is list
+        && data.groups.size() <= 100
+        && data.deletedGroups is map
+        && data.deletedGroups.keys().size() <= 200;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidUserBackup(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && isValidUserBackup(request.resource.data, userId)
+        && areImmutableFieldsUnchanged(['uid']);
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

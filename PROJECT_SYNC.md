@@ -1,19 +1,19 @@
 # HKMahjong（港式麻雀）專案狀態同步檔
 
-> 最後更新：2027-01-01（基於 `main` 分支 `d7da343` / PWA v34）
+> 最後更新：2027-01-01（基於 `main` 分支 `6ceced9` / PWA v35）
 > 規則依據：香港麻雀協會《香港麻雀總例》（三番起糊、十番／十三番封頂、100/底半辣上）
 
 ---
 
 ## 1. 技術棧與架構
 
-本倉庫為 **多端港式麻雀 Monorepo**，目前開發重心在 **3D 離線 PWA（v34）**，同時保留原生 iOS 與獨立 WebSocket 房間伺服器：
+本倉庫為 **多端港式麻雀 Monorepo**，目前開發重心在 **3D 離線 PWA（v35）**，同時保留原生 iOS 與獨立 WebSocket 房間伺服器：
 
 - **Web / iPhone 離線 PWA（`pwa/`，主力迭代）**
   - **框架與渲染**：零建置原生 HTML/CSS/ES6 JS + 內嵌 `Three.js`（`three.vendor.js`）WebGL 真 3D 牌桌渲染（`table_three.js`）+ Service Worker 離線快取（`sw.js`，放行認證與雲端 API）。
   - **狀態管理與雲端備份**：單檔狀態機（`pwa/index.html` 內的 `app`、`grpNet`、`mp`、`state`）搭配 `localStorage` 離線優先持久化（`hkmahjong.groups.v5`、`playerName.v1`、`playerAvatar.v1`、`playerBestFan.v1`、`clientId.v1`、`syncMeta.v1`、`turnTimeSec`、`popupSpeed`、`showWalls3D`），並透過獨立 ES 模組 `assets/auth-sync.js` 動態載入 Firebase Modular SDK（Google Auth + 命名 Cloud Firestore Enterprise 資料庫 `hkmahjong-db` `users/{uid}`，專案 `crucial-wharf-vtpdm`，`asia-east1`）提供跨裝置防遺失合併與防抖背景備份。
   - **即時連線**：無後端依賴的 MQTT 3.1.1 over WSS（EMQX / HiveMQ / Mosquitto，依 6 碼房間/群組碼前綴自動分流）+ 本地 `BroadcastChannel` 離線測試總線（`net.js`）。
-  - **樣式與音效**：`pwa/index.html` 內嵌全實體螢幕滿版橫向 CSS（全出血清晰背景與實體置中主視覺／3D 牌桌、靠邊互動元件動態島安全區避讓、iOS Standalone `100vh` 直向全出血獅子山夕陽引導遮罩、海報式三欄對稱主頁 + 全屏獅子山左右分欄開局大廳與群組中樞 + 暖象牙毛玻璃系列彈窗〔番數表／遊戲設定／單機與開桌設定／建立群組／加入群組／玩家資料〕+ Satin Resin 翡翠紅木牌桌 HUD）+ WebAudio 合成麻雀聲效與觸覺震動（`tactile.js`）。
+  - **樣式與音效**：`pwa/index.html` 內嵌全實體螢幕滿版橫向 CSS（全出血清晰背景與實體置中主視覺／3D 牌桌、靠邊互動元件動態島安全區避讓、iOS Standalone `100vh` 直向全出血獅子山夕陽引導遮罩、海報式三欄對稱主頁 + 全屏獅子山左右分欄開局大廳與群組中樞 + 暖象牙毛玻璃系列彈窗〔番數表／遊戲設定／單機與開桌設定／建立群組／加入群組／玩家資料／更換頭像二級彈窗〕+ Satin Resin 翡翠紅木牌桌 HUD）+ WebAudio 合成麻雀聲效與觸覺震動（`tactile.js`）。
   - **部署**：GitHub Actions（`.github/workflows/deploy-pwa.yml`）在 `pwa/**` 推送至 `main` 時自動部署至 GitHub Pages（`https://davidlailcw.github.io/HKMahjong/`）。
 - **原生 iOS App & 引擎（`HKMahjongApp/` + `Packages/HKMahjongEngine/`）**
   - **框架**：Swift 5.9 / SwiftUI（iOS 17+），核心邏輯抽離為純 Swift Package（`HKMahjongEngine`）附 XCTest。
@@ -38,8 +38,8 @@
 - `.github/workflows/build-ios-ipa.yml`：在 macOS runner 執行引擎測試並打包未簽章 iOS `.ipa`。
 
 ### PWA 前端（`pwa/`，目前主開發區）
-- `pwa/index.html`：PWA 主程式，包含全實體螢幕清晰滿版與實體水平置中、直向引導遮罩（`#portrait-rotate-guard`）、三欄對稱海報式主頁（`#screen-home`）、全屏獅子山左右分欄開局大廳（`#modal-play-lobby`）與群組中樞（`#screen-group`）、暖象牙毛玻璃系列彈窗（含 `#modal-profile` 三態雲端同步卡與 `HKProfileSyncBridge`）、港式麻雀規則引擎、AI、連線協調與 3D 牌桌整合（~13,490 行）。
-- `pwa/sw.js`：Service Worker（`hkmahjong-pwa-v34`），對 HTML/JS 採 Network-first 並預快取靜態資源（含 `auth-sync.js` 與 `home-bg.webp`），明確放行不快取 Firebase/Google OAuth 網域及 `/__/auth/`、`/__/firebase/` 路徑。
+- `pwa/index.html`：PWA 主程式，包含全實體螢幕清晰滿版與實體水平置中、直向引導遮罩（`#portrait-rotate-guard`）、三欄對稱海報式主頁（`#screen-home`）、全屏獅子山左右分欄開局大廳（`#modal-play-lobby`）與群組中樞（`#screen-group`）、暖象牙毛玻璃系列彈窗（含精簡 `#modal-profile`、`#modal-avatar-picker` 二級頭像選擇與 `<canvas>` 1:1 裁切壓縮上傳、三態雲端同步卡與 `HKProfileSyncBridge`）、港式麻雀規則引擎、AI、連線協調與 3D 牌桌整合（~14,053 行）。
+- `pwa/sw.js`：Service Worker（`hkmahjong-pwa-v35`），對 HTML/JS 採 Network-first 並預快取靜態資源（含 `auth-sync.js` 與 `home-bg.webp`），明確放行不快取 Firebase/Google OAuth 網域及 `/__/auth/`、`/__/firebase/` 路徑。
 - `pwa/manifest.webmanifest`：PWA 橫向全螢幕安裝清單與圖示設定。
 - `pwa/sandbox3d.html`：Three.js 3D 牌桌獨立測試沙盒（已引入 `tiles.js`），用於快速驗證鏡頭、材質、牌牆與碰撞排版。
 - `pwa/assets/auth-sync.js`：獨立 ES 模組，內含正式 `FIREBASE_CONFIG`（`crucial-wharf-vtpdm` / `hkmahjong-db`）、動態載入 Firebase Modular SDK（Google Auth + Firestore `users/{uid}`）、In-App WebView 攔截引導、Popup／iOS Standalone Redirect 降級、跨裝置防遺失合併、1.8s 防抖自動上傳、離線佇列補同步與 `#modal-profile` 三態同步 UI。
@@ -47,7 +47,7 @@
 - `pwa/assets/table_three.js`：Three.js 真 3D 牌桌渲染器（v28），採全實體視口水平置中透視投影，保留 `setSafeAreaInsets()` 安全區驅動、深胡桃木外桌板、翡翠聚光桌布與 `tiles.js` 深墨加權光柵化貼圖。
 - `pwa/assets/three.vendor.js`：離線內嵌版 Three.js 核心函式庫（免外部 CDN）。
 - `pwa/assets/table3d.js`：牌山開門位置、順時針頭牌／逆時針尾牌消耗與實體牌牆中繼資料計算。
-- `pwa/assets/tiles.js`：42 種標準港式麻雀牌的向量 SVG 繪製模組（供主頁、大廳、玩家頭像、番數表、結算 UI 與 3D 牌桌貼圖共用）。
+- `pwa/assets/tiles.js`：42 種標準港式麻雀牌的向量 SVG 繪製模組（供主頁、大廳、預設玩家頭像、番數表、結算 UI 與 3D 牌桌貼圖共用）。
 - `pwa/assets/fantable.js`：《香港麻雀總例》完整番種範例資料與番數說明表。
 - `pwa/assets/groups.js`：純真人麻雀群組、累積排行榜、歷史對局與跨裝置雲端合併（`exportCloudSnapshot` / `mergeCloudSnapshot` / `deletedGroups` 刪除標記 / `onStoreChange` 訂閱）之 `localStorage` 資料層。
 - `pwa/assets/net.js`：零依賴 MQTT over WSS（含發送失敗重佇列重連容錯）、玩家暱稱（`hkmahjong.playerName.v1`）與裝置 ID（`hkmahjong.clientId.v1`）本機持久化與 `BroadcastChannel` 即時傳輸層。
@@ -87,7 +87,7 @@
   - 互動與計時：`selectedTileId`, `unrevealedTileId`, `slotInTileId`, `handGapAfterIds`, `turnDeadlineMs`, `turnTimerTotalMs`, `turnTimerKind`, `claimTimer`, `guestTurnTimer`, `resultModalTimer`, `roundResult`
 - **`grpNet` & `mp`（連線狀態）**：群組同步頻道（`syncCode`, `liveRooms: Map`）與房間對戰狀態（`mode: 'offline'|'host'|'guest'`, `roomCode`, `mySeat`, `roomSeats[4]`, `seq`, `lastSyncSeq`, `pendingActionLock`, `syncRetryTimer`）。
 - **`localStorage` & Firestore Schema**：
-  - 本機鍵：`hkmahjong.groups.v5`（v8，含群組 `updatedAt` 與 `deletedGroups` 墓碑）、`hkmahjong.clientId.v1`、`hkmahjong.playerName.v1`、`hkmahjong.playerAvatar.v1`（支援 5 款麻將牌代號或壓縮 Data URL）、`hkmahjong.playerBestFan.v1`、`hkmahjong.turnTimeSec` / `popupSpeed` / `showWalls3D`、`hkmahjong.syncMeta.v1`（分區 `updatedAt`、`lastSyncAt`、`dirty`、`cachedAccount`、`linkedClientIds`）。
+  - 本機鍵：`hkmahjong.groups.v5`（v8，含群組 `updatedAt` 與 `deletedGroups` 墓碑）、`hkmahjong.clientId.v1`、`hkmahjong.playerName.v1`、`hkmahjong.playerAvatar.v1`（向下相容 5 款麻將牌代號 `31|32|33|9|27` 及前端 160×160 壓縮自訂頭像 `data:image/webp|jpeg;base64,...` ≤ 30 KB）、`hkmahjong.playerBestFan.v1`、`hkmahjong.turnTimeSec` / `popupSpeed` / `showWalls3D`、`hkmahjong.syncMeta.v1`（分區 `updatedAt`、`lastSyncAt`、`dirty`、`cachedAccount`、`linkedClientIds`）。
   - 雲端文件 `hkmahjong-db/users/{uid}`：`{ uid, schemaVersion: 1, updatedAt, profile, bestFan, prefs, linkedClientIds, groups, deletedGroups }`（受已部署之 `firestore.rules` 鎖定僅本人 `uid` 讀寫且禁列舉，內建 ≤ 850 KB 文件體積防呆）。
 
 ### Swift 引擎與 WebSocket 伺服器型別
@@ -99,10 +99,10 @@
 ## 4. 現有功能與 UI 佈局
 
 ### 已完成功能
-- **Google 帳號綁定與跨裝置雲端備份同步（v34，已正式上線）**：獨立 `assets/auth-sync.js` 串接 `window.HKProfileAuth` 與 `HKProfileSyncBridge`，已連結免費 Google Cloud Starter Tier 專案 `crucial-wharf-vtpdm`（Google 登入、授權網域 `davidlailcw.github.io` / `localhost`、命名 Firestore `hkmahjong-db` `asia-east1` 與 5/5 審計安全規則）；支援 WhatsApp／LINE／FB／IG／WeChat 內建瀏覽器攔截引導、Popup／iOS Standalone Redirect 降級、`#modal-profile` 三態同步卡、群組／歷史無損聯集合併、最高番擇優、分區時間戳擇新、`linkedClientIds` 跨裝置戰績彙整、1.8s 防抖自動上傳與離線自動補傳。
-- **主頁中下方等高三欄對稱操作列與玩家資訊卡（v33）**：淨空 `#screen-home` 頂部獅子山夕陽，底部為實體水平置中三欄等高 Grid（教學／設置｜加高翡翠開局｜暖象牙玩家資訊卡含即時累計點數）。
-- **暖象牙毛玻璃雙欄玩家資料彈窗與頭像／戰績系統（v32）**：`#modal-profile` 橫屏雙欄一屏無捲軸（844×390、667×375、932×430），整合 5 款 `tiles.js` 頭像選擇、12 字暱稱、6 碼玩家 ID 一鍵複製與 5 格真實本機生涯戰績。
-- **暖象牙毛玻璃設定／群組彈窗與全屏獅子山大廳／群組中樞（v27–v31）**：統一升級 `#modal-rules`、`#modal-settings`、`#modal-play-lobby`、`#modal-open-table`、`#modal-create-group`、`#modal-join-room` 與 `#screen-group` 為暖象牙毛玻璃主題。
+- **二級「更換頭像」彈窗與自訂圖片 1:1 裁切壓縮（v35）**：精簡 `#modal-profile` 左欄移除原 5 顆快選列，改由點擊大頭像或「✎ 更換頭像」開啟暖象牙毛玻璃二級彈窗 `#modal-avatar-picker`（`z-index: 105`），提供即時圓形預覽、5 款 `tiles.js` 預設麻將牌與自訂圖片上傳（`<canvas>` 1:1 置中裁切至 160×160、WebP q=0.82 優先／JPEG 降級壓至 ≤ 30 KB，含錯誤檔與 `localStorage` 配額防呆）；按「確認更換」立即持久化、由統一 `renderPlayerAvatarInto()` 同步全站 3 處頭像並自動觸發雲端備份。
+- **Google 帳號綁定與跨裝置雲端備份同步（v34）**：獨立 `assets/auth-sync.js` 串接 `window.HKProfileAuth` 與 `HKProfileSyncBridge`，連結免費 Starter Tier 專案 `crucial-wharf-vtpdm`（Google 登入、`davidlailcw.github.io` 授權網域、命名 Firestore `hkmahjong-db` `asia-east1` 與 5/5 審計安全規則）；支援 WebView 攔截、Popup／iOS Standalone Redirect 降級、群組／歷史無損合併與 1.8s 防抖自動上傳。
+- **主頁三欄對稱操作列與玩家資訊卡（v33）**：淨空 `#screen-home` 頂部獅子山夕陽，底部為實體水平置中三欄等高 Grid（教學／設置｜加高翡翠開局｜暖象牙玩家資訊卡含即時累計點數）。
+- **暖象牙毛玻璃系列彈窗與全屏獅子山大廳／群組中樞（v27–v32）**：統一升級 `#modal-rules`、`#modal-settings`、`#modal-play-lobby`、`#modal-open-table`、`#modal-create-group`、`#modal-join-room`、`#modal-profile` 與 `#screen-group` 為暖象牙毛玻璃主題。
 - **橫向全實體螢幕清晰滿版＋直屏引導遮罩＋真 3D 牌桌（v22–v28）**：144/136 張完整港式麻雀規則引擎、WebGL 3D 牌桌、自動理牌、同牌高亮、思考倒數與跨裝置 MQTT 群組連線。
 
 ### PWA 畫面區塊結構（`pwa/index.html`）
@@ -110,20 +110,20 @@
 2. **`#screen-group`**：全屏獅子山暖象牙雙欄群組中樞（積分榜／成員／戰績＋即時牌桌／已保存對局／開桌）。
 3. **`#screen-room`**：4 人房間大廳（座位、準備狀態、AI 補位與倒數）。
 4. **`#screen-game`（真 3D 牌桌）**：`#webgl-table-root`、`.hud-tl-wrap`、`#seat-box-{0..3}`、`.left-tool-dock`、`#calli-action-wrap`。
-5. **全域覆蓋與彈窗**：`#portrait-rotate-guard`（`z-index: 9999`）、`#modal-play-lobby`（`z-index: 90`）、暖象牙毛玻璃系列彈窗（`#modal-rules`、`#modal-settings`、`#modal-open-table`、`#modal-create-group`、`#modal-join-room`、`#modal-profile`）、`#modal-result`。
+5. **全域覆蓋與彈窗**：`#portrait-rotate-guard`（`z-index: 9999`）、`#toast-bar`（`z-index: 120`）、`#modal-avatar-picker`（`z-index: 105`）、`#modal-profile`（`z-index: 96`）、`#modal-play-lobby`（`z-index: 90`）、其餘暖象牙毛玻璃彈窗（`#modal-rules`、`#modal-settings`、`#modal-open-table`、`#modal-create-group`、`#modal-join-room`）與 `#modal-result`。
 
 ---
 
 ## 5. 最近改動與待辦／已知問題
 
 ### 最近 5 次重要變更
-1. **`d7da343` / `19c8343`（v34）**：正式上線 `#modal-profile` Google 帳號綁定與雲端備份：建立免費 Starter Tier 專案 `crucial-wharf-vtpdm`、啟用 Google Auth（授權 `davidlailcw.github.io` / `localhost`）、建立 `asia-east1` 命名 Firestore `hkmahjong-db` 並部署 5/5 審計之 `firestore.rules`；新增 `pwa/assets/auth-sync.js`、擴充 `groups.js` 跨裝置無損合併、`index.html` 三態同步 UI 與 `sw.js` `v34` 放行認證／雲端請求，通過單元測試與多視口無捲軸驗證。
-2. **`d1409f6`（v33）**：重構 `#screen-home` 為實體水平置中三欄等高對稱操作列與右下暖象牙玩家資訊卡（`sw.js` 升版 `v33`）。
-3. **`3d19e2f`（v32）**：將 `#modal-profile` 重構為暖象牙毛玻璃雙欄玩家資料彈窗、5 款麻將頭像選擇與真實本機生涯戰績（`sw.js` 升版 `v32`）。
-4. **`256ee8a`（v31）**：將 `#modal-open-table`、`#modal-create-group`、`#modal-join-room` 與 `#screen-group` 重構為統一暖象牙毛玻璃與全屏獅子山雙欄風格（`sw.js` 升版 `v31`）。
-5. **`377c0ae`（v30）**：將 `#modal-play-lobby` 重構為全屏清晰獅子山背景・左右分欄開局大廳（`sw.js` 升版 `v30`）。
+1. **`6ceced9`（v35）**：重構 `#modal-profile` 移除玩家 ID 下方 5 顆頭像快選列並新增二級「更換頭像」彈窗 `#modal-avatar-picker`，支援 5 款預設麻將牌與自訂圖片 `<canvas>` 1:1 裁切壓縮（160×160、WebP/JPEG ≤ 30 KB）、統一 `renderPlayerAvatarInto()` 同步全站 3 處頭像與雲端備份，通過 Chrome 多視口（844×390／667×375／932×430／1280×720）與錯誤防呆實測（`sw.js` 升版 `v35`）。
+2. **`d7da343` / `19c8343`（v34）**：正式上線 `#modal-profile` Google 帳號綁定與雲端備份（免費 Starter Tier 專案 `crucial-wharf-vtpdm`、命名 Firestore `hkmahjong-db`、5/5 審計 `firestore.rules`、`auth-sync.js`、`groups.js` 無損合併、`sw.js` `v34`）。
+3. **`d1409f6`（v33）**：重構 `#screen-home` 為實體水平置中三欄等高對稱操作列與右下暖象牙玩家資訊卡（`sw.js` 升版 `v33`）。
+4. **`3d19e2f`（v32）**：將 `#modal-profile` 重構為暖象牙毛玻璃雙欄玩家資料彈窗、5 款麻將頭像選擇與真實本機生涯戰績（`sw.js` 升版 `v32`）。
+5. **`256ee8a`（v31）**：將 `#modal-open-table`、`#modal-create-group`、`#modal-join-room` 與 `#screen-group` 重構為統一暖象牙毛玻璃與全屏獅子山雙欄風格（`sw.js` 升版 `v31`）。
 
 ### 待辦與已知注意事項
 - **下一批次介面重構**：`#screen-room`（房間大廳）與 `#modal-result`（結算面板）仍維持早期深綠風格，待統一升級暖象牙毛玻璃主題。
-- **單檔體積與左側工具列預留項**：`pwa/index.html` 約 13,490 行，後續可評估持續拆出獨立 CSS/引擎模組；`.left-tool-dock` 的 `.dock-expand-arrow` 仍為預留位。
-- **PWA 與原生 iOS 進度差異**：近期 v14–v34 視覺、群組與雲端同步迭代集中於 `pwa/`，iOS 原生 SwiftUI 介面仍維持前期架構。
+- **單檔體積與左側工具列預留項**：`pwa/index.html` 約 14,053 行，後續可評估持續拆出獨立 CSS/引擎模組；`.left-tool-dock` 的 `.dock-expand-arrow` 仍為預留位。
+- **PWA 與原生 iOS 進度差異**：近期 v14–v35 視覺、群組與雲端同步迭代集中於 `pwa/`，iOS 原生 SwiftUI 介面仍維持前期架構。

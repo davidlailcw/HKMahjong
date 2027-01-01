@@ -4627,6 +4627,716 @@
       #modal-open-table select.hk-ivory-select { width: 118px; min-width: 96px; font-size: 11.5px; }
     }
 
+    /* ========== v32: #modal-profile WARM IVORY DUAL-COLUMN PLAYER PROFILE ========== */
+    #modal-profile.modal-bg {
+      z-index: 96;
+      background: rgba(18, 12, 8, 0.44);
+      backdrop-filter: blur(11px) saturate(118%);
+      -webkit-backdrop-filter: blur(11px) saturate(118%);
+      /* v28: physical horizontal centering aligned to Home Indicator while avoiding Dynamic Island on either side */
+      padding:
+        max(10px, var(--sat))
+        calc(max(var(--safe-l), var(--safe-r)) + 12px)
+        max(10px, var(--sab))
+        calc(max(var(--safe-l), var(--safe-r)) + 12px);
+    }
+    #modal-profile .pf-panel {
+      position: relative;
+      width: min(100%, 768px);
+      max-width: 768px;
+      max-height: 100%;
+      padding: 0;
+      gap: 0;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      border: 1.4px solid rgba(212, 175, 55, 0.66);
+      background: linear-gradient(180deg, rgba(254, 251, 244, 0.93) 0%, rgba(246, 239, 224, 0.89) 100%);
+      backdrop-filter: blur(18px) saturate(1.16);
+      -webkit-backdrop-filter: blur(18px) saturate(1.16);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.94),
+        0 20px 52px rgba(22, 16, 8, 0.34),
+        0 4px 14px rgba(22, 16, 8, 0.14);
+      color: #4a351e;
+      overflow: hidden;
+    }
+    #modal-profile .pf-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px 11px 20px;
+      border-bottom: 1px solid rgba(206, 178, 124, 0.52);
+      background: linear-gradient(180deg, rgba(255, 254, 249, 0.78) 0%, rgba(249, 242, 228, 0.32) 100%);
+      flex-shrink: 0;
+    }
+    #modal-profile .pf-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    #modal-profile .pf-title-ico {
+      width: 24px;
+      height: 24px;
+      color: #9e7838;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      filter: drop-shadow(0 1px 1px rgba(120, 82, 24, 0.18));
+    }
+    #modal-profile .pf-title-ico svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #modal-profile .pf-title {
+      margin: 0;
+      font-size: clamp(16px, 2.3vw, 20px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #694c24;
+      white-space: nowrap;
+    }
+    #modal-profile .pf-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(186, 164, 128, 0.72);
+      background: rgba(255, 253, 248, 0.84);
+      color: #6b563c;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(45, 32, 14, 0.08);
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+    #modal-profile .pf-close-btn svg {
+      width: 15px;
+      height: 15px;
+      display: block;
+    }
+    #modal-profile .pf-close-btn:hover {
+      background: #ffffff;
+      border-color: #b4935c;
+      color: #3d2a16;
+    }
+    #modal-profile .pf-close-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Main Dual-Column Body */
+    #modal-profile .pf-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 38.5% minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px 18px 16px;
+      overflow: hidden;
+    }
+
+    /* Left Column: Avatar, Nickname, ID, Quick Picker & Save */
+    #modal-profile .pf-left-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(212, 188, 140, 0.56);
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.82) 0%, rgba(251, 246, 236, 0.68) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        0 4px 14px rgba(58, 42, 18, 0.08);
+      min-width: 0;
+      min-height: 0;
+    }
+    #modal-profile .pf-avatar-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 10px;
+      flex-shrink: 0;
+    }
+    #modal-profile .pf-avatar-ring {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(145deg, #f3e0ad 0%, #c8a052 48%, #987132 100%);
+      box-shadow:
+        0 0 0 1.5px rgba(255, 251, 238, 0.88),
+        0 6px 16px rgba(68, 46, 16, 0.24),
+        inset 0 1px 2px rgba(255, 252, 236, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #modal-profile .pf-avatar-core {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 244, 210, 0.72);
+      background: radial-gradient(circle at 38% 30%, #fffdf6 0%, #efe1c4 56%, #d4b98a 100%);
+      box-shadow: inset 0 2px 8px rgba(72, 48, 16, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #modal-profile .pf-big-tile {
+      width: 48px;
+      height: 62px;
+      border-radius: 7px;
+      background: linear-gradient(168deg, #fffefb 0%, #f7f0e0 68%, #e8dcc0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        2.5px 3.5px 0 #1e6b44,
+        3.5px 4.5px 0 #144d30,
+        0 6px 10px rgba(34, 22, 8, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      transform: rotate(-5deg) translateY(-2px);
+      transition: transform 0.16s ease;
+    }
+    #modal-profile .pf-big-tile .tile-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #modal-profile .pf-change-pill {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(196, 166, 108, 0.72);
+      background: linear-gradient(180deg, #fffdf8 0%, #f3e8d2 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        0 2px 6px rgba(58, 40, 14, 0.16);
+      color: #5b4324;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: filter 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
+    }
+    #modal-profile .pf-change-pill svg {
+      width: 11px;
+      height: 11px;
+      flex-shrink: 0;
+      color: #8c6630;
+    }
+    #modal-profile .pf-change-pill:hover {
+      border-color: #b78d3e;
+      filter: brightness(1.03);
+    }
+    #modal-profile .pf-change-pill:active {
+      transform: translateX(-50%) scale(0.95);
+    }
+
+    /* Nickname Field */
+    #modal-profile .pf-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    #modal-profile .pf-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: #5b4328;
+      letter-spacing: 0.02em;
+    }
+    #modal-profile .pf-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    #modal-profile input.pf-name-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 34px 0 12px;
+      border-radius: 9px;
+      border: 1.2px solid rgba(196, 172, 128, 0.78);
+      background: #fffefa;
+      box-shadow: inset 0 1px 2px rgba(62, 44, 18, 0.06);
+      color: #2f2114;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    #modal-profile input.pf-name-input::placeholder {
+      color: #ab987d;
+      font-weight: 600;
+    }
+    #modal-profile input.pf-name-input:focus {
+      border-color: #c4963b;
+      box-shadow:
+        inset 0 1px 2px rgba(62, 44, 18, 0.05),
+        0 0 0 3px rgba(212, 175, 55, 0.22);
+    }
+    #modal-profile .pf-input-ico {
+      position: absolute;
+      right: 10px;
+      width: 14px;
+      height: 14px;
+      color: #9e7a42;
+      pointer-events: none;
+    }
+
+    /* Player ID Row */
+    #modal-profile .pf-id-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #5b4328;
+      line-height: 1.2;
+    }
+    #modal-profile .pf-id-val {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: #3f2b16;
+    }
+    #modal-profile .pf-copy-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(196, 172, 128, 0.65);
+      background: rgba(255, 253, 248, 0.85);
+      color: #7c5c32;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    }
+    #modal-profile .pf-copy-btn svg {
+      width: 13px;
+      height: 13px;
+      display: block;
+    }
+    #modal-profile .pf-copy-btn:hover {
+      background: #ffffff;
+      border-color: #c4963b;
+      color: #4a3216;
+    }
+    #modal-profile .pf-copy-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* 5 Built-in Mahjong Avatar Quick-Pick Row */
+    #modal-profile .pf-avatar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 2px;
+      border-radius: 12px;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    #modal-profile .pf-avatar-row.is-prompted {
+      background: rgba(232, 198, 114, 0.22);
+      box-shadow: 0 0 0 2px rgba(212, 170, 62, 0.55);
+    }
+    #modal-profile .pf-av-opt {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      padding: 0;
+      border: 1.6px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 0 0 1px rgba(176, 152, 112, 0.45),
+        0 2px 6px rgba(40, 28, 12, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    #modal-profile .pf-av-opt[data-avatar-kind="31"] {
+      background: radial-gradient(circle at 35% 30%, #a56a46 0%, #6d3a24 100%);
+    }
+    #modal-profile .pf-av-opt[data-avatar-kind="32"] {
+      background: radial-gradient(circle at 35% 30%, #3d8c69 0%, #1c593e 100%);
+    }
+    #modal-profile .pf-av-opt[data-avatar-kind="33"] {
+      background: radial-gradient(circle at 35% 30%, #8c969b 0%, #5a646b 100%);
+    }
+    #modal-profile .pf-av-opt[data-avatar-kind="9"] {
+      background: radial-gradient(circle at 35% 30%, #4b8f8c 0%, #265f5e 100%);
+    }
+    #modal-profile .pf-av-opt[data-avatar-kind="27"] {
+      background: radial-gradient(circle at 35% 30%, #4c649a 0%, #263968 100%);
+    }
+    #modal-profile .pf-av-opt:hover {
+      transform: translateY(-1px) scale(1.05);
+    }
+    #modal-profile .pf-av-opt:active {
+      transform: scale(0.95);
+    }
+    #modal-profile .pf-av-opt.is-selected {
+      border-color: #fffdf5;
+      box-shadow:
+        0 0 0 2px #d7a638,
+        0 0 0 4px rgba(42, 138, 96, 0.34),
+        0 4px 10px rgba(154, 108, 22, 0.32);
+      transform: scale(1.09);
+      z-index: 2;
+    }
+    #modal-profile .pf-av-opt:focus-visible {
+      outline: 2px solid #228157;
+      outline-offset: 2px;
+    }
+    #modal-profile .pf-mini-tile {
+      width: 21px;
+      height: 27px;
+      border-radius: 3.5px;
+      background: linear-gradient(172deg, #fffefb 0%, #f5edd9 76%, #e7dab8 100%);
+      border: 0.7px solid rgba(255, 255, 255, 0.94);
+      box-shadow:
+        1.2px 1.8px 0 #1e6b44,
+        0 2px 4px rgba(0, 0, 0, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px;
+      transform: rotate(-4deg);
+      pointer-events: none;
+    }
+    #modal-profile .pf-mini-tile .tile-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Emerald Primary Save Button & Caption */
+    #modal-profile .pf-save-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    #modal-profile .pf-save-btn {
+      position: relative;
+      width: 100%;
+      height: 40px;
+      border-radius: 10px;
+      border: 1.4px solid #d9b664;
+      background: linear-gradient(180deg, #32996c 0%, #1d714c 58%, #16593b 100%);
+      box-shadow:
+        inset 0 0 0 1.4px rgba(255, 244, 206, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        0 4px 12px rgba(18, 76, 48, 0.30);
+      color: #fffef8;
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-shadow: 0 1px 2px rgba(10, 44, 28, 0.42);
+      cursor: pointer;
+      transition: filter 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+    }
+    #modal-profile .pf-save-btn:hover {
+      filter: brightness(1.05);
+      box-shadow:
+        inset 0 0 0 1.4px rgba(255, 246, 214, 0.44),
+        inset 0 1px 0 rgba(255, 255, 255, 0.44),
+        0 5px 15px rgba(18, 76, 48, 0.36);
+    }
+    #modal-profile .pf-save-btn:active {
+      transform: scale(0.97);
+    }
+    #modal-profile .pf-save-hint {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7c674d;
+      letter-spacing: 0.02em;
+    }
+
+    /* Right Column: Cloud Sync Card + Career Stats Card */
+    #modal-profile .pf-right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      min-height: 0;
+    }
+    #modal-profile .pf-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 13px 16px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(212, 188, 140, 0.56);
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.84) 0%, rgba(251, 246, 236, 0.70) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.92),
+        0 4px 14px rgba(58, 42, 18, 0.08);
+      min-width: 0;
+    }
+    #modal-profile .pf-card.pf-stats-card {
+      flex: 1 1 auto;
+      justify-content: space-between;
+    }
+    #modal-profile .pf-card-hdr {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    #modal-profile .pf-card-ico {
+      width: 19px;
+      height: 19px;
+      color: #a6803d;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #modal-profile .pf-card-ico svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #modal-profile .pf-card-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 900;
+      color: #46321b;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Guest Status Banner */
+    #modal-profile .pf-guest-banner {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: rgba(235, 217, 188, 0.62);
+      border: 1px solid rgba(206, 178, 130, 0.45);
+      color: #5b4122;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    #modal-profile .pf-guest-ico {
+      width: 15px;
+      height: 15px;
+      color: #c58424;
+      flex-shrink: 0;
+    }
+
+    /* Google Bind Placeholder Button */
+    #modal-profile .pf-google-btn {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: 1.5px solid #d5b262;
+      background: linear-gradient(180deg, #ffffff 0%, #fcf8ee 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        0 3px 10px rgba(96, 70, 24, 0.12);
+      color: #2c2116;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    #modal-profile .pf-google-btn:hover {
+      border-color: #c49735;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 5px 14px rgba(132, 96, 28, 0.18);
+    }
+    #modal-profile .pf-google-btn:active {
+      transform: scale(0.98);
+    }
+    #modal-profile .pf-google-main {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 900;
+      color: #241b12;
+      letter-spacing: 0.02em;
+    }
+    #modal-profile .pf-google-g {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: block;
+    }
+    #modal-profile .pf-google-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: #6b563c;
+      line-height: 1.25;
+      text-align: center;
+    }
+    #modal-profile .pf-wa-note {
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #7c6548;
+      line-height: 1.25;
+    }
+
+    /* Career Stats 5-Card Grid */
+    #modal-profile .pf-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    #modal-profile .pf-stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 76px;
+      padding: 8px 4px;
+      border-radius: 11px;
+      border: 1px solid rgba(220, 204, 174, 0.72);
+      background: linear-gradient(180deg, #ffffff 0%, #fcfaf4 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        0 2px 6px rgba(64, 46, 18, 0.07);
+      text-align: center;
+      min-width: 0;
+    }
+    #modal-profile .pf-stat-lbl {
+      font-size: 11px;
+      font-weight: 800;
+      color: #756149;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    #modal-profile .pf-stat-val {
+      font-size: clamp(13.5px, 1.8vw, 16px);
+      font-weight: 900;
+      color: #2c2013;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.18;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #modal-profile .pf-stat-val.is-pos { color: #19744a; }
+    #modal-profile .pf-stat-val.is-neg { color: #b6392e; }
+    #modal-profile .pf-stat-sub {
+      font-size: 10px;
+      font-weight: 800;
+      color: #8f6b2e;
+      line-height: 1.1;
+      min-height: 0;
+    }
+    #modal-profile .pf-stat-sub:empty {
+      display: none;
+    }
+    #modal-profile .pf-stats-foot {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7c674d;
+      letter-spacing: 0.02em;
+    }
+
+    /* Compact Landscape Phone Refinements (844x390 / 375–430px height: 1 screen, zero outer scroll) */
+    @media (max-height: 430px) {
+      #modal-profile.modal-bg {
+        padding:
+          max(7px, var(--sat))
+          calc(max(var(--safe-l), var(--safe-r)) + 10px)
+          max(7px, var(--sab))
+          calc(max(var(--safe-l), var(--safe-r)) + 10px);
+      }
+      #modal-profile .pf-panel { border-radius: 15px; }
+      #modal-profile .pf-hdr { padding: 7px 14px 6.5px 16px; }
+      #modal-profile .pf-title-ico { width: 19px; height: 19px; }
+      #modal-profile .pf-title { font-size: 15px; }
+      #modal-profile .pf-close-btn { width: 26px; height: 26px; }
+      #modal-profile .pf-close-btn svg { width: 13px; height: 13px; }
+      #modal-profile .pf-body { gap: 10px; padding: 9px 13px 10px; }
+      #modal-profile .pf-left-card { padding: 8px 12px 8px; gap: 6px; border-radius: 12px; }
+      #modal-profile .pf-avatar-stage { padding-bottom: 8px; }
+      #modal-profile .pf-avatar-ring { width: 70px; height: 70px; padding: 3px; }
+      #modal-profile .pf-big-tile { width: 35px; height: 45px; border-radius: 5px; padding: 2px; box-shadow: 2px 2.5px 0 #1e6b44, 0 4px 7px rgba(34, 22, 8, 0.30); }
+      #modal-profile .pf-change-pill { padding: 2px 9px; font-size: 10px; }
+      #modal-profile .pf-change-pill svg { width: 10px; height: 10px; }
+      #modal-profile .pf-field { gap: 3px; }
+      #modal-profile .pf-label { font-size: 11px; }
+      #modal-profile input.pf-name-input { height: 31px; padding: 0 28px 0 10px; font-size: 12.5px; border-radius: 8px; }
+      #modal-profile .pf-input-ico { right: 8px; width: 12.5px; height: 12.5px; }
+      #modal-profile .pf-id-row { font-size: 11px; gap: 5px; }
+      #modal-profile .pf-copy-btn { width: 20px; height: 20px; border-radius: 5px; }
+      #modal-profile .pf-copy-btn svg { width: 11px; height: 11px; }
+      #modal-profile .pf-avatar-row { padding: 2px 1px; gap: 4px; }
+      #modal-profile .pf-av-opt { width: 33px; height: 33px; }
+      #modal-profile .pf-mini-tile { width: 17px; height: 22px; border-radius: 3px; }
+      #modal-profile .pf-save-wrap { gap: 3px; }
+      #modal-profile .pf-save-btn { height: 33px; font-size: 13px; border-radius: 9px; }
+      #modal-profile .pf-save-hint { font-size: 10px; }
+      #modal-profile .pf-right-col { gap: 8px; }
+      #modal-profile .pf-card { padding: 8px 12px 8px; gap: 6px; border-radius: 12px; }
+      #modal-profile .pf-card-ico { width: 16px; height: 16px; }
+      #modal-profile .pf-card-title { font-size: 12.5px; }
+      #modal-profile .pf-guest-banner { padding: 5px 9px; font-size: 10.5px; border-radius: 7px; gap: 5px; }
+      #modal-profile .pf-guest-ico { width: 13px; height: 13px; }
+      #modal-profile .pf-google-btn { padding: 6.5px 10px; gap: 2px; border-radius: 9px; }
+      #modal-profile .pf-google-main { font-size: 13px; gap: 6px; }
+      #modal-profile .pf-google-g { width: 15px; height: 15px; }
+      #modal-profile .pf-google-sub { font-size: 10px; }
+      #modal-profile .pf-wa-note { font-size: 9.5px; }
+      #modal-profile .pf-stats-grid { gap: 6px; }
+      #modal-profile .pf-stat-box { min-height: 60px; padding: 5px 3px; gap: 2.5px; border-radius: 9px; }
+      #modal-profile .pf-stat-lbl { font-size: 10px; }
+      #modal-profile .pf-stat-val { font-size: 12.5px; }
+      #modal-profile .pf-stat-sub { font-size: 9px; }
+      #modal-profile .pf-stats-foot { font-size: 10px; }
+    }
+    @media (max-width: 720px) {
+      #modal-profile .pf-body { grid-template-columns: 39.5% minmax(0, 1fr); gap: 8px; }
+      #modal-profile .pf-stats-grid { gap: 4.5px; }
+      #modal-profile .pf-stat-lbl { font-size: 9.5px; }
+      #modal-profile .pf-stat-val { font-size: 12px; }
+    }
+
     /* ========== v31: #screen-group FULL-SCREEN LION ROCK TWO-COLUMN GROUP HUB ========== */
     #screen-group {
       position: relative;
@@ -6216,25 +6926,159 @@
   </div>
 </div>
 
-<!-- ==================== MODAL: QUICK PLAYER NICKNAME PROFILE ==================== -->
-<div id="modal-profile" class="modal-bg hidden">
-  <div class="modal-card" style="max-width:360px;">
-    <div class="modal-hdr">
-      <h3 style="margin:0;font-size:14px;font-weight:900;color:#fcd34d;">🀄 玩家資料設定</h3>
-      <button type="button" id="btn-close-profile" class="btn xs">取消</button>
-    </div>
-    <div style="display:flex;align-items:center;gap:12px;padding:4px 0;">
-      <div class="home-profile-avatar" style="width:48px;height:48px;" aria-hidden="true">
-        <span class="home-avatar-tile" id="modal-profile-avatar-tile"></span>
+<!-- ==================== MODAL: PLAYER PROFILE (WARM IVORY DUAL-COLUMN) ==================== -->
+<div id="modal-profile" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+  <div class="pf-panel">
+    <div class="pf-hdr">
+      <div class="pf-title-wrap">
+        <span class="pf-title-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 2.5h6a1.5 1.5 0 0 1 1.5 1.5v.5h1.8A2.2 2.2 0 0 1 20.5 6.7v12.6a2.2 2.2 0 0 1-2.2 2.2H5.7a2.2 2.2 0 0 1-2.2-2.2V6.7a2.2 2.2 0 0 1 2.2-2.2h1.8V4A1.5 1.5 0 0 1 9 2.5zm1 1.5v1.5h4V4h-4zm2 5.2a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2zm0 6.5c-2.5 0-4.6 1.3-4.9 3.1a.6.6 0 0 0 .6.7h8.6a.6.6 0 0 0 .6-.7c-.3-1.8-2.4-3.1-4.9-3.1z"/>
+          </svg>
+        </span>
+        <h3 id="profile-modal-title" class="pf-title">玩家資料</h3>
       </div>
-      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
-        <label for="inp-profile-name" style="font-size:11.5px;font-weight:800;color:var(--muted);">玩家暱稱（最多 12 字，開局與進群將自動帶入）</label>
-        <input id="inp-profile-name" class="inp" type="text" maxlength="12" placeholder="例如：雀友_阿發" />
-      </div>
+      <button type="button" id="btn-close-profile" class="pf-close-btn" aria-label="關閉玩家資料">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:2px;">
-      <button type="button" id="btn-cancel-profile" class="btn xs">取消</button>
-      <button type="button" id="btn-save-profile" class="btn gold xs" style="padding:6px 14px;">✅ 儲存暱稱</button>
+
+    <div class="pf-body">
+      <!-- Left Column: Avatar Medallion, Nickname, Player ID, 5 Tile Avatars & Save CTA -->
+      <section class="pf-left-card" aria-label="基本資料設定">
+        <div class="pf-avatar-stage">
+          <div class="pf-avatar-ring" aria-hidden="true">
+            <div class="pf-avatar-core">
+              <span class="pf-big-tile" id="modal-profile-avatar-tile"></span>
+            </div>
+          </div>
+          <button type="button" id="btn-profile-pick-hint" class="pf-change-pill" aria-label="更換頭像">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            <span>更換頭像</span>
+          </button>
+        </div>
+
+        <div class="pf-field">
+          <label for="inp-profile-name" class="pf-label">玩家暱稱</label>
+          <div class="pf-input-wrap">
+            <input id="inp-profile-name" class="pf-name-input" type="text" maxlength="12" placeholder="例如：雀友_阿發" autocomplete="off" />
+            <svg class="pf-input-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="pf-id-row">
+          <span>玩家 ID: <strong id="profile-player-id" class="pf-id-val">------</strong></span>
+          <button type="button" id="btn-copy-player-id" class="pf-copy-btn" aria-label="複製玩家 ID" title="複製玩家 ID">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="11" height="11" rx="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="profile-avatar-row" class="pf-avatar-row" role="radiogroup" aria-label="選擇麻將牌頭像">
+          <button type="button" class="pf-av-opt is-selected" data-avatar-kind="31" role="radio" aria-checked="true" aria-label="紅中頭像">
+            <span class="pf-mini-tile" data-mini-tile="31"></span>
+          </button>
+          <button type="button" class="pf-av-opt" data-avatar-kind="32" role="radio" aria-checked="false" aria-label="發財頭像">
+            <span class="pf-mini-tile" data-mini-tile="32"></span>
+          </button>
+          <button type="button" class="pf-av-opt" data-avatar-kind="33" role="radio" aria-checked="false" aria-label="白板頭像">
+            <span class="pf-mini-tile" data-mini-tile="33"></span>
+          </button>
+          <button type="button" class="pf-av-opt" data-avatar-kind="9" role="radio" aria-checked="false" aria-label="一筒頭像">
+            <span class="pf-mini-tile" data-mini-tile="9"></span>
+          </button>
+          <button type="button" class="pf-av-opt" data-avatar-kind="27" role="radio" aria-checked="false" aria-label="東風頭像">
+            <span class="pf-mini-tile" data-mini-tile="27"></span>
+          </button>
+        </div>
+
+        <div class="pf-save-wrap">
+          <button type="button" id="btn-save-profile" class="pf-save-btn">儲存修改</button>
+          <div class="pf-save-hint">已儲存至本機・入座自動帶入</div>
+        </div>
+      </section>
+
+      <!-- Right Column: Cloud Sync Placeholder + Real Local Career Stats -->
+      <div class="pf-right-col">
+        <section class="pf-card pf-sync-card" aria-labelledby="pf-sync-heading">
+          <div class="pf-card-hdr">
+            <span class="pf-card-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18.4 18.8H6.5a4.5 4.5 0 0 1-.4-8.98A5.8 5.8 0 0 1 17.3 8.1a4.2 4.2 0 0 1 1.1 10.7z"/>
+              </svg>
+            </span>
+            <h4 id="pf-sync-heading" class="pf-card-title">帳號同步 (雲端備份)</h4>
+          </div>
+
+          <div class="pf-guest-banner">
+            <svg class="pf-guest-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.5a1.5 1.5 0 0 1 1.3.76l8.6 15.1A1.5 1.5 0 0 1 20.6 20.6H3.4a1.5 1.5 0 0 1-1.3-2.24l8.6-15.1A1.5 1.5 0 0 1 12 2.5zm0 6.2a1 1 0 0 0-1 1v4.2a1 1 0 1 0 2 0V9.7a1 1 0 0 0-1-1zm0 7.7a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z"/>
+            </svg>
+            <span>目前狀態：訪客模式 (資料僅存於此裝置)</span>
+          </div>
+
+          <button type="button" id="btn-profile-google-bind" class="pf-google-btn">
+            <span class="pf-google-main">
+              <svg class="pf-google-g" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              <span>綁定 Google 帳號</span>
+            </span>
+            <span class="pf-google-sub">綁定後可在跨裝置同步、永久保存群組與戰績</span>
+          </button>
+
+          <div class="pf-wa-note">*如從 WhatsApp 連結點開，請先以 Safari/Chrome 開啟後登入</div>
+        </section>
+
+        <section class="pf-card pf-stats-card" aria-labelledby="pf-stats-heading">
+          <div class="pf-card-hdr">
+            <span class="pf-card-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M9 2.5h6a1.5 1.5 0 0 1 1.5 1.5v.5h1.5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2h1.5V4A1.5 1.5 0 0 1 9 2.5zm1 1.5v1.5h4V4h-4zM7.5 10.2a.8.8 0 0 0 0 1.6h9a.8.8 0 0 0 0-1.6h-9zm0 3.8a.8.8 0 0 0 0 1.6h9a.8.8 0 0 0 0-1.6h-9zm0 3.8a.8.8 0 0 0 0 1.6h5.8a.8.8 0 0 0 0-1.6H7.5z"/>
+              </svg>
+            </span>
+            <h4 id="pf-stats-heading" class="pf-card-title">生涯戰績</h4>
+          </div>
+
+          <div class="pf-stats-grid">
+            <div class="pf-stat-box">
+              <span class="pf-stat-lbl">總局數</span>
+              <span class="pf-stat-val" id="pf-stat-rounds">0 局</span>
+            </div>
+            <div class="pf-stat-box">
+              <span class="pf-stat-lbl">糊牌率</span>
+              <span class="pf-stat-val" id="pf-stat-winrate">--</span>
+            </div>
+            <div class="pf-stat-box">
+              <span class="pf-stat-lbl">最高番數</span>
+              <span class="pf-stat-val" id="pf-stat-maxfan">--</span>
+              <span class="pf-stat-sub" id="pf-stat-maxfan-sub"></span>
+            </div>
+            <div class="pf-stat-box">
+              <span class="pf-stat-lbl">累計點數</span>
+              <span class="pf-stat-val" id="pf-stat-score">0 點</span>
+            </div>
+            <div class="pf-stat-box">
+              <span class="pf-stat-lbl">雀友群組</span>
+              <span class="pf-stat-val" id="pf-stat-groups">0 個</span>
+            </div>
+          </div>
+
+          <div class="pf-stats-foot">本地數據自動儲存，綁定帳號後永不丟失</div>
+        </section>
+      </div>
     </div>
   </div>
 </div>
@@ -8096,6 +8940,9 @@ function finishWin(winnerSeat, loserSeat, winTile, score) {
   state.seats[winnerSeat].wins++;
   if (score.isSelfDraw) state.seats[winnerSeat].selfDraws++;
   else if (loserSeat != null) state.seats[loserSeat].dealIns++;
+  if (winnerSeat === 0 && state.seats[0] && !state.seats[0].isAI && typeof recordLocalBestFan === 'function') {
+    recordLocalBestFan(score);
+  }
   state.phase = 'roundEnded';
   state.roundResult = { isDraw: false, winnerSeat, loserSeat, winTile, score };
   saveTableToGroupStore(); renderGame();
@@ -8261,6 +9108,12 @@ function runAITurn(seatIdx) {
 // 10. UI RENDERING (HOME -> GROUP HUB -> TRUE 3D TABLE -> SETTLEMENT)
 // ============================================================
 const DEFAULT_HOME_NICKNAME = '雀友_阿發';
+const PLAYER_AVATAR_KEY = 'hkmahjong.playerAvatar.v1';
+const PLAYER_BEST_FAN_KEY = 'hkmahjong.playerBestFan.v1';
+const PLAYER_DISPLAY_ID_FALLBACK_KEY = 'hkmahjong.guestDisplayId.v1';
+const PROFILE_AVATAR_KINDS = [31, 32, 33, 9, 27]; // 中, 發, 白, 一筒, 東
+let profileDraftAvatarKind = 31;
+let profilePickerPromptTimer = null;
 
 function escapeLobbyHtml(str) {
   return String(str == null ? '' : str)
@@ -8271,20 +9124,208 @@ function escapeLobbyHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function getSavedPlayerAvatar() {
+  try {
+    const raw = localStorage.getItem(PLAYER_AVATAR_KEY);
+    const num = Number(raw);
+    if (PROFILE_AVATAR_KINDS.includes(num)) return num;
+  } catch (_) {}
+  return 31;
+}
+
+function savePlayerAvatar(kind) {
+  const clean = PROFILE_AVATAR_KINDS.includes(Number(kind)) ? Number(kind) : 31;
+  try { localStorage.setItem(PLAYER_AVATAR_KEY, String(clean)); } catch (_) {}
+  return clean;
+}
+
+function getFormattedPlayerId() {
+  const cid = (window.HKNet && typeof window.HKNet.getClientId === 'function')
+    ? String(window.HKNet.getClientId() || '').trim() : '';
+  if (cid) {
+    let h = 2166136261;
+    for (let i = 0; i < cid.length; i++) {
+      h ^= cid.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return String(100000 + ((h >>> 0) % 900000));
+  }
+  try {
+    let fallback = localStorage.getItem(PLAYER_DISPLAY_ID_FALLBACK_KEY);
+    if (!fallback || !/^\d{6}$/.test(fallback)) {
+      fallback = String(100000 + Math.floor(Math.random() * 900000));
+      localStorage.setItem(PLAYER_DISPLAY_ID_FALLBACK_KEY, fallback);
+    }
+    return fallback;
+  } catch (_) {
+    return '100000';
+  }
+}
+
+function getSavedBestFan() {
+  try {
+    const raw = localStorage.getItem(PLAYER_BEST_FAN_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Number.isFinite(Number(parsed.fan)) && Number(parsed.fan) > 0) {
+      return { fan: Math.round(Number(parsed.fan)), isLimit: !!parsed.isLimit };
+    }
+  } catch (_) {}
+  return null;
+}
+
+function recordLocalBestFan(score) {
+  if (!score) return;
+  const fan = Number(score.cappedFan);
+  if (!Number.isFinite(fan) || fan <= 0) return;
+  const isLimit = !!score.isLimit;
+  const cur = getSavedBestFan();
+  if (!cur || fan > cur.fan || (fan === cur.fan && isLimit && !cur.isLimit)) {
+    try {
+      localStorage.setItem(PLAYER_BEST_FAN_KEY, JSON.stringify({ fan: Math.round(fan), isLimit }));
+    } catch (_) {}
+  }
+}
+
+function renderAvatarTileInto(el, kind) {
+  if (!el) return;
+  const k = PROFILE_AVATAR_KINDS.includes(Number(kind)) ? Number(kind) : 31;
+  if (el.dataset.avatarKind === String(k) && el.hasChildNodes()) return;
+  el.innerHTML = tileFaceHTML(k);
+  el.dataset.avatarKind = String(k);
+}
+
+function ensureProfileMiniAvatarTiles() {
+  const row = document.getElementById('profile-avatar-row');
+  if (!row) return;
+  row.querySelectorAll('.pf-mini-tile[data-mini-tile]').forEach((el) => {
+    const k = Number(el.dataset.miniTile);
+    if (PROFILE_AVATAR_KINDS.includes(k)) renderAvatarTileInto(el, k);
+  });
+}
+
+function setProfileDraftAvatar(kind) {
+  const k = PROFILE_AVATAR_KINDS.includes(Number(kind)) ? Number(kind) : 31;
+  profileDraftAvatarKind = k;
+  renderAvatarTileInto(document.getElementById('modal-profile-avatar-tile'), k);
+  const row = document.getElementById('profile-avatar-row');
+  if (row) {
+    row.querySelectorAll('.pf-av-opt').forEach((btn) => {
+      const sel = Number(btn.dataset.avatarKind) === k;
+      btn.classList.toggle('is-selected', sel);
+      btn.setAttribute('aria-checked', sel ? 'true' : 'false');
+    });
+  }
+}
+
+function computeLocalCareerStats() {
+  const groups = (window.HKGroups && typeof window.HKGroups.getGroups === 'function')
+    ? window.HKGroups.getGroups() : [];
+  const myCid = (window.HKNet && typeof window.HKNet.getClientId === 'function')
+    ? window.HKNet.getClientId() : '';
+  const myName = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
+    ? window.HKNet.getSavedPlayerName().trim() : '';
+
+  let totalRounds = 0;
+  let totalWins = 0;
+  let totalScore = 0;
+  const seenTables = new Set();
+
+  for (const g of groups) {
+    if (!g) continue;
+    const members = Array.isArray(g.members) ? g.members : [];
+    let myMem = null;
+    if (myCid) myMem = members.find(m => m && !m.isAI && m.clientId === myCid) || null;
+    if (!myMem && myName) myMem = members.find(m => m && !m.isAI && m.name === myName) || null;
+    if (!myMem && members.length === 1 && members[0] && !members[0].isAI && (!members[0].clientId || members[0].clientId === myCid)) {
+      myMem = members[0];
+    }
+    if (myMem) totalScore += Number(myMem.totalScore) || 0;
+
+    const history = Array.isArray(g.history) ? g.history : [];
+    for (const h of history) {
+      if (!h) continue;
+      if (h.tableId) {
+        if (seenTables.has(h.tableId)) continue;
+        seenTables.add(h.tableId);
+      }
+      const results = Array.isArray(h.results) ? h.results : [];
+      const myRes = results.find(r =>
+        r && !r.isAI && (
+          (myCid && r.clientId === myCid) ||
+          (myMem && r.memberId && r.memberId === myMem.id) ||
+          (myName && !r.clientId && r.name === myName)
+        )
+      );
+      if (myRes) {
+        totalRounds += Math.max(0, Number(h.roundsPlayed) || 0);
+        totalWins += Math.max(0, Number(myRes.wins) || 0);
+      }
+    }
+  }
+
+  return {
+    totalRounds,
+    totalWins,
+    winRate: totalRounds > 0 ? Math.min(100, (totalWins / totalRounds) * 100) : null,
+    bestFan: getSavedBestFan(),
+    totalScore,
+    groupCount: groups.length,
+  };
+}
+
+function renderProfileCareerStats() {
+  const st = computeLocalCareerStats();
+  const roundsEl = document.getElementById('pf-stat-rounds');
+  if (roundsEl) roundsEl.textContent = `${st.totalRounds} 局`;
+
+  const rateEl = document.getElementById('pf-stat-winrate');
+  if (rateEl) rateEl.textContent = st.winRate != null ? `${st.winRate.toFixed(1)}%` : '--';
+
+  const maxFanEl = document.getElementById('pf-stat-maxfan');
+  const maxFanSubEl = document.getElementById('pf-stat-maxfan-sub');
+  if (maxFanEl) {
+    if (st.bestFan && st.bestFan.fan > 0) {
+      maxFanEl.textContent = `${st.bestFan.fan} 番`;
+      if (maxFanSubEl) maxFanSubEl.textContent = st.bestFan.isLimit ? '(例牌)' : '';
+    } else {
+      maxFanEl.textContent = '--';
+      if (maxFanSubEl) maxFanSubEl.textContent = '';
+    }
+  }
+
+  const scoreEl = document.getElementById('pf-stat-score');
+  if (scoreEl) {
+    const sign = st.totalScore > 0 ? '+' : '';
+    scoreEl.textContent = `${sign}${st.totalScore} 點`;
+    scoreEl.classList.toggle('is-pos', st.totalScore > 0);
+    scoreEl.classList.toggle('is-neg', st.totalScore < 0);
+  }
+
+  const grpEl = document.getElementById('pf-stat-groups');
+  if (grpEl) grpEl.textContent = `${st.groupCount} 個`;
+}
+
+// Reserved clean hook for future Firebase / Google Auth cloud sync integration
+window.HKProfileAuth = window.HKProfileAuth || {
+  provider: null,
+  bindGoogle() {
+    showToast('Google 雲端同步功能開發中，目前資料已自動保存於本機');
+  },
+};
+
 function syncHomeProfileUI() {
   const saved = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
     ? window.HKNet.getSavedPlayerName().trim() : '';
   const displayName = saved || DEFAULT_HOME_NICKNAME;
+  const avatarKind = getSavedPlayerAvatar();
   const nameEl = document.getElementById('home-profile-name');
   if (nameEl) nameEl.textContent = displayName;
   const lobbyNameEl = document.getElementById('lobby-profile-name');
   if (lobbyNameEl) lobbyNameEl.textContent = displayName;
-  const avTile = document.getElementById('home-avatar-tile');
-  if (avTile && !avTile.hasChildNodes()) avTile.innerHTML = tileFaceHTML(31);
-  const lobbyAvTile = document.getElementById('lobby-avatar-tile');
-  if (lobbyAvTile && !lobbyAvTile.hasChildNodes()) lobbyAvTile.innerHTML = tileFaceHTML(31);
-  const modalAvTile = document.getElementById('modal-profile-avatar-tile');
-  if (modalAvTile && !modalAvTile.hasChildNodes()) modalAvTile.innerHTML = tileFaceHTML(31);
+  renderAvatarTileInto(document.getElementById('home-avatar-tile'), avatarKind);
+  renderAvatarTileInto(document.getElementById('lobby-avatar-tile'), avatarKind);
+  renderAvatarTileInto(document.getElementById('modal-profile-avatar-tile'), avatarKind);
 }
 
 function setHomePlayLobbyOpen(open) {
@@ -8312,19 +9353,26 @@ function setHomePlayLobbyOpen(open) {
 
 function openProfileModal() {
   syncHomeProfileUI();
+  ensureProfileMiniAvatarTiles();
   const modal = document.getElementById('modal-profile');
   const inp = document.getElementById('inp-profile-name');
   if (!modal || !inp) return;
   const saved = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
     ? window.HKNet.getSavedPlayerName().trim() : '';
-  inp.value = saved;
+  inp.value = saved || DEFAULT_HOME_NICKNAME;
+  setProfileDraftAvatar(getSavedPlayerAvatar());
+  const idEl = document.getElementById('profile-player-id');
+  if (idEl) idEl.textContent = getFormattedPlayerId();
+  renderProfileCareerStats();
   modal.classList.remove('hidden');
-  setTimeout(() => { try { inp.focus(); inp.select(); } catch (_) {} }, 40);
 }
 
 function closeProfileModal() {
   const modal = document.getElementById('modal-profile');
   if (modal) modal.classList.add('hidden');
+  clearTimeout(profilePickerPromptTimer);
+  const row = document.getElementById('profile-avatar-row');
+  if (row) row.classList.remove('is-prompted');
 }
 
 function saveProfileNickname() {
@@ -8339,13 +9387,36 @@ function saveProfileNickname() {
   if (window.HKNet && typeof window.HKNet.savePlayerName === 'function') {
     window.HKNet.savePlayerName(clean);
   }
+  savePlayerAvatar(profileDraftAvatarKind);
   const cgHost = document.getElementById('cg-host');
   if (cgHost) cgHost.value = clean;
   const jrName = document.getElementById('jr-name');
   if (jrName) jrName.value = clean;
   syncHomeProfileUI();
   closeProfileModal();
-  showToast(`已儲存暱稱「${clean}」`);
+  showToast(`已儲存玩家資料「${clean}」`);
+}
+
+function copyPlayerProfileId() {
+  const id = getFormattedPlayerId();
+  const fallbackCopy = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = id;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none;';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    } catch (_) {}
+  };
+  if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(id).catch(fallbackCopy);
+  } else {
+    fallbackCopy();
+  }
+  showToast(`已複製玩家 ID：${id}`);
 }
 
 function switchScreen(name) {
@@ -10309,6 +11380,38 @@ if (_profileModalBg) {
     if (e.target === _profileModalBg) closeProfileModal();
   });
 }
+const _profileAvatarRow = document.getElementById('profile-avatar-row');
+if (_profileAvatarRow) {
+  _profileAvatarRow.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pf-av-opt[data-avatar-kind]');
+    if (!btn) return;
+    setProfileDraftAvatar(Number(btn.dataset.avatarKind));
+  });
+}
+const _btnProfilePickHint = document.getElementById('btn-profile-pick-hint');
+if (_btnProfilePickHint) {
+  _btnProfilePickHint.onclick = () => {
+    const row = document.getElementById('profile-avatar-row');
+    if (!row) return;
+    row.classList.add('is-prompted');
+    const active = row.querySelector('.pf-av-opt.is-selected') || row.querySelector('.pf-av-opt');
+    if (active) { try { active.focus(); } catch (_) {} }
+    clearTimeout(profilePickerPromptTimer);
+    profilePickerPromptTimer = setTimeout(() => row.classList.remove('is-prompted'), 900);
+  };
+}
+const _btnCopyPlayerId = document.getElementById('btn-copy-player-id');
+if (_btnCopyPlayerId) _btnCopyPlayerId.onclick = copyPlayerProfileId;
+const _btnProfileGoogleBind = document.getElementById('btn-profile-google-bind');
+if (_btnProfileGoogleBind) {
+  _btnProfileGoogleBind.onclick = () => {
+    if (window.HKProfileAuth && typeof window.HKProfileAuth.bindGoogle === 'function') {
+      window.HKProfileAuth.bindGoogle();
+    } else {
+      showToast('Google 雲端同步功能開發中，目前資料已自動保存於本機');
+    }
+  };
+}
 
 document.getElementById('btn-hub-rules').onclick = openRulesModal;
 document.getElementById('btn-game-rules').onclick = () => { closeTopLeftMenu(); openRulesModal(); };
@@ -11844,7 +12947,12 @@ function applyGuestStateSync(msg) {
 
   if (msg.phase === 'roundEnded' && msg.roundResult) {
     if (prevPhase !== 'roundEnded') {
-      if (!msg.roundResult.isDraw) playWinFanfare();
+      if (!msg.roundResult.isDraw) {
+        playWinFanfare();
+        if (msg.roundResult.winnerSeat === 0 && msg.roundResult.score && typeof recordLocalBestFan === 'function') {
+          recordLocalBestFan(msg.roundResult.score);
+        }
+      }
       clearTimeout(state.resultModalTimer);
       state.resultModalTimer = setTimeout(() => {
         state.resultModalTimer = null;

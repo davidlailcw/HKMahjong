@@ -1031,6 +1031,7 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      overflow: hidden;
     }
     .home-avatar-tile {
       width: 55%;
@@ -1046,7 +1047,24 @@
       justify-content: center;
       padding: 1.5px;
     }
+    .home-avatar-tile.is-custom-photo {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: none;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      overflow: hidden;
+    }
     .home-avatar-tile .tile-svg { width: 100%; height: 100%; }
+    .avatar-photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
     .home-profile-meta {
       min-width: 0;
       flex: 1;
@@ -1235,6 +1253,7 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      overflow: hidden;
     }
     #modal-play-lobby .lobby-avatar-tile {
       width: 66%;
@@ -1242,6 +1261,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+    #modal-play-lobby .lobby-avatar-tile.is-custom-photo {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
     }
     #modal-play-lobby .lobby-avatar-tile .tile-svg {
       width: 100%;
@@ -4792,13 +4817,13 @@
       overflow: hidden;
     }
 
-    /* Left Column: Avatar, Nickname, ID, Quick Picker & Save */
+    /* Left Column: Avatar, Nickname, ID & Save (streamlined after moving picker to secondary modal) */
     #modal-profile .pf-left-card {
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 10px;
-      padding: 14px 16px 12px;
+      gap: 12px;
+      padding: 16px 16px 14px;
       border-radius: 14px;
       border: 1px solid rgba(212, 188, 140, 0.56);
       background: linear-gradient(180deg, rgba(255, 254, 250, 0.82) 0%, rgba(251, 246, 236, 0.68) 100%);
@@ -4813,14 +4838,15 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding-bottom: 10px;
+      padding-bottom: 12px;
       flex-shrink: 0;
     }
     #modal-profile .pf-avatar-ring {
-      width: 96px;
-      height: 96px;
+      width: 106px;
+      height: 106px;
       border-radius: 50%;
       padding: 4px;
+      border: none;
       background: linear-gradient(145deg, #f3e0ad 0%, #c8a052 48%, #987132 100%);
       box-shadow:
         0 0 0 1.5px rgba(255, 251, 238, 0.88),
@@ -4829,7 +4855,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      transition: transform 0.14s ease, filter 0.14s ease;
     }
+    #modal-profile .pf-avatar-ring:hover { filter: brightness(1.04); transform: scale(1.02); }
+    #modal-profile .pf-avatar-ring:active { transform: scale(0.97); }
     #modal-profile .pf-avatar-core {
       width: 100%;
       height: 100%;
@@ -4843,8 +4873,8 @@
       overflow: hidden;
     }
     #modal-profile .pf-big-tile {
-      width: 48px;
-      height: 62px;
+      width: 52px;
+      height: 67px;
       border-radius: 7px;
       background: linear-gradient(168deg, #fffefb 0%, #f7f0e0 68%, #e8dcc0 100%);
       border: 1px solid rgba(255, 255, 255, 0.96);
@@ -4858,6 +4888,17 @@
       padding: 3px;
       transform: rotate(-5deg) translateY(-2px);
       transition: transform 0.16s ease;
+    }
+    #modal-profile .pf-big-tile.is-custom-photo {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: none;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      transform: none;
+      overflow: hidden;
     }
     #modal-profile .pf-big-tile .tile-svg {
       width: 100%;
@@ -4997,93 +5038,6 @@
     }
     #modal-profile .pf-copy-btn:active {
       transform: scale(0.92);
-    }
-
-    /* 5 Built-in Mahjong Avatar Quick-Pick Row */
-    #modal-profile .pf-avatar-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 4px 2px;
-      border-radius: 12px;
-      transition: background 0.2s ease, box-shadow 0.2s ease;
-    }
-    #modal-profile .pf-avatar-row.is-prompted {
-      background: rgba(232, 198, 114, 0.22);
-      box-shadow: 0 0 0 2px rgba(212, 170, 62, 0.55);
-    }
-    #modal-profile .pf-av-opt {
-      position: relative;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      padding: 0;
-      border: 1.6px solid rgba(255, 255, 255, 0.92);
-      box-shadow:
-        0 0 0 1px rgba(176, 152, 112, 0.45),
-        0 2px 6px rgba(40, 28, 12, 0.16);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-    }
-    #modal-profile .pf-av-opt[data-avatar-kind="31"] {
-      background: radial-gradient(circle at 35% 30%, #a56a46 0%, #6d3a24 100%);
-    }
-    #modal-profile .pf-av-opt[data-avatar-kind="32"] {
-      background: radial-gradient(circle at 35% 30%, #3d8c69 0%, #1c593e 100%);
-    }
-    #modal-profile .pf-av-opt[data-avatar-kind="33"] {
-      background: radial-gradient(circle at 35% 30%, #8c969b 0%, #5a646b 100%);
-    }
-    #modal-profile .pf-av-opt[data-avatar-kind="9"] {
-      background: radial-gradient(circle at 35% 30%, #4b8f8c 0%, #265f5e 100%);
-    }
-    #modal-profile .pf-av-opt[data-avatar-kind="27"] {
-      background: radial-gradient(circle at 35% 30%, #4c649a 0%, #263968 100%);
-    }
-    #modal-profile .pf-av-opt:hover {
-      transform: translateY(-1px) scale(1.05);
-    }
-    #modal-profile .pf-av-opt:active {
-      transform: scale(0.95);
-    }
-    #modal-profile .pf-av-opt.is-selected {
-      border-color: #fffdf5;
-      box-shadow:
-        0 0 0 2px #d7a638,
-        0 0 0 4px rgba(42, 138, 96, 0.34),
-        0 4px 10px rgba(154, 108, 22, 0.32);
-      transform: scale(1.09);
-      z-index: 2;
-    }
-    #modal-profile .pf-av-opt:focus-visible {
-      outline: 2px solid #228157;
-      outline-offset: 2px;
-    }
-    #modal-profile .pf-mini-tile {
-      width: 21px;
-      height: 27px;
-      border-radius: 3.5px;
-      background: linear-gradient(172deg, #fffefb 0%, #f5edd9 76%, #e7dab8 100%);
-      border: 0.7px solid rgba(255, 255, 255, 0.94);
-      box-shadow:
-        1.2px 1.8px 0 #1e6b44,
-        0 2px 4px rgba(0, 0, 0, 0.32);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1px;
-      transform: rotate(-4deg);
-      pointer-events: none;
-    }
-    #modal-profile .pf-mini-tile .tile-svg {
-      width: 100%;
-      height: 100%;
-      display: block;
     }
 
     /* Emerald Primary Save Button & Caption */
@@ -5511,24 +5465,22 @@
       #modal-profile .pf-close-btn { width: 26px; height: 26px; }
       #modal-profile .pf-close-btn svg { width: 13px; height: 13px; }
       #modal-profile .pf-body { gap: 10px; padding: 9px 13px 10px; }
-      #modal-profile .pf-left-card { padding: 8px 12px 8px; gap: 6px; border-radius: 12px; }
-      #modal-profile .pf-avatar-stage { padding-bottom: 8px; }
-      #modal-profile .pf-avatar-ring { width: 70px; height: 70px; padding: 3px; }
-      #modal-profile .pf-big-tile { width: 35px; height: 45px; border-radius: 5px; padding: 2px; box-shadow: 2px 2.5px 0 #1e6b44, 0 4px 7px rgba(34, 22, 8, 0.30); }
+      #modal-profile .pf-left-card { padding: 10px 12px 9px; gap: 7px; border-radius: 12px; }
+      #modal-profile .pf-avatar-stage { padding-bottom: 9px; }
+      #modal-profile .pf-avatar-ring { width: 82px; height: 82px; padding: 3px; }
+      #modal-profile .pf-big-tile { width: 40px; height: 52px; border-radius: 5.5px; padding: 2px; box-shadow: 2px 2.5px 0 #1e6b44, 0 4px 7px rgba(34, 22, 8, 0.30); }
+      #modal-profile .pf-big-tile.is-custom-photo { width: 100%; height: 100%; border-radius: 50%; padding: 0; box-shadow: none; }
       #modal-profile .pf-change-pill { padding: 2px 9px; font-size: 10px; }
       #modal-profile .pf-change-pill svg { width: 10px; height: 10px; }
       #modal-profile .pf-field { gap: 3px; }
       #modal-profile .pf-label { font-size: 11px; }
-      #modal-profile input.pf-name-input { height: 31px; padding: 0 28px 0 10px; font-size: 12.5px; border-radius: 8px; }
+      #modal-profile input.pf-name-input { height: 32px; padding: 0 28px 0 10px; font-size: 12.5px; border-radius: 8px; }
       #modal-profile .pf-input-ico { right: 8px; width: 12.5px; height: 12.5px; }
-      #modal-profile .pf-id-row { font-size: 11px; gap: 5px; }
-      #modal-profile .pf-copy-btn { width: 20px; height: 20px; border-radius: 5px; }
+      #modal-profile .pf-id-row { font-size: 11.5px; gap: 5px; }
+      #modal-profile .pf-copy-btn { width: 21px; height: 21px; border-radius: 5px; }
       #modal-profile .pf-copy-btn svg { width: 11px; height: 11px; }
-      #modal-profile .pf-avatar-row { padding: 2px 1px; gap: 4px; }
-      #modal-profile .pf-av-opt { width: 33px; height: 33px; }
-      #modal-profile .pf-mini-tile { width: 17px; height: 22px; border-radius: 3px; }
       #modal-profile .pf-save-wrap { gap: 3px; }
-      #modal-profile .pf-save-btn { height: 33px; font-size: 13px; border-radius: 9px; }
+      #modal-profile .pf-save-btn { height: 34px; font-size: 13px; border-radius: 9px; }
       #modal-profile .pf-save-hint { font-size: 10px; }
       #modal-profile .pf-right-col { gap: 8px; }
       #modal-profile .pf-card { padding: 8px 12px 8px; gap: 6px; border-radius: 12px; }
@@ -5566,6 +5518,344 @@
       #modal-profile .pf-stats-grid { gap: 4.5px; }
       #modal-profile .pf-stat-lbl { font-size: 9.5px; }
       #modal-profile .pf-stat-val { font-size: 12px; }
+    }
+
+    /* ========== v35: #modal-avatar-picker SECONDARY AVATAR PICKER MODAL (WARM IVORY GLASS) ========== */
+    #modal-avatar-picker {
+      z-index: 105;
+    }
+    #modal-avatar-picker.modal-bg {
+      padding:
+        max(12px, var(--sat))
+        calc(max(var(--safe-l), var(--safe-r)) + 16px)
+        max(12px, var(--sab))
+        calc(max(var(--safe-l), var(--safe-r)) + 16px);
+      background: rgba(16, 12, 7, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #modal-avatar-picker .avp-panel {
+      width: min(560px, 100%);
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      border: 1.4px solid rgba(212, 175, 55, 0.72);
+      background: linear-gradient(180deg, rgba(254, 251, 244, 0.96) 0%, rgba(246, 239, 224, 0.93) 100%);
+      backdrop-filter: blur(18px) saturate(1.16);
+      -webkit-backdrop-filter: blur(18px) saturate(1.16);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        0 24px 60px rgba(18, 12, 5, 0.42),
+        0 4px 16px rgba(22, 16, 8, 0.16);
+      color: #4a351e;
+      overflow: hidden;
+    }
+    #modal-avatar-picker .avp-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 16px 10px 18px;
+      border-bottom: 1px solid rgba(206, 178, 124, 0.52);
+      background: linear-gradient(180deg, rgba(255, 254, 249, 0.82) 0%, rgba(249, 242, 228, 0.36) 100%);
+      flex-shrink: 0;
+    }
+    #modal-avatar-picker .avp-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #modal-avatar-picker .avp-title-ico {
+      width: 20px;
+      height: 20px;
+      color: #9e7838;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #modal-avatar-picker .avp-title-ico svg { width: 100%; height: 100%; display: block; }
+    #modal-avatar-picker .avp-title {
+      margin: 0;
+      font-size: clamp(15px, 2vw, 18px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #694c24;
+    }
+    #modal-avatar-picker .avp-close-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(186, 164, 128, 0.72);
+      background: rgba(255, 253, 248, 0.86);
+      color: #6b563c;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    #modal-avatar-picker .avp-close-btn svg { width: 14px; height: 14px; display: block; }
+    #modal-avatar-picker .avp-close-btn:hover { background: #fff; border-color: #c4963b; }
+    #modal-avatar-picker .avp-close-btn:active { transform: scale(0.92); }
+    #modal-avatar-picker .avp-body {
+      display: grid;
+      grid-template-columns: 36% minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px 16px 14px;
+      min-height: 0;
+      align-items: stretch;
+    }
+    #modal-avatar-picker .avp-preview-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 10px;
+      border-radius: 13px;
+      border: 1px solid rgba(212, 188, 140, 0.56);
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.84) 0%, rgba(250, 244, 232, 0.72) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    }
+    #modal-avatar-picker .avp-preview-ring {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      padding: 4.5px;
+      background: linear-gradient(145deg, #f3e0ad 0%, #c8a052 48%, #987132 100%);
+      box-shadow:
+        0 0 0 1.5px rgba(255, 251, 238, 0.9),
+        0 8px 18px rgba(68, 46, 16, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #modal-avatar-picker .avp-preview-core {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 244, 210, 0.75);
+      background: radial-gradient(circle at 38% 30%, #fffdf6 0%, #efe1c4 56%, #d4b98a 100%);
+      box-shadow: inset 0 2px 8px rgba(72, 48, 16, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #modal-avatar-picker .avp-preview-tile {
+      width: 54px;
+      height: 70px;
+      border-radius: 7px;
+      background: linear-gradient(168deg, #fffefb 0%, #f7f0e0 68%, #e8dcc0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        2.5px 3.5px 0 #1e6b44,
+        3.5px 4.5px 0 #144d30,
+        0 6px 10px rgba(34, 22, 8, 0.34);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      transform: rotate(-5deg) translateY(-2px);
+    }
+    #modal-avatar-picker .avp-preview-tile.is-custom-photo {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: none;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      transform: none;
+      overflow: hidden;
+    }
+    #modal-avatar-picker .avp-preview-tile .tile-svg { width: 100%; height: 100%; display: block; }
+    #modal-avatar-picker .avp-preview-meta {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #6b5234;
+      text-align: center;
+      line-height: 1.25;
+    }
+    #modal-avatar-picker .avp-controls-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      min-width: 0;
+    }
+    #modal-avatar-picker .avp-section {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(212, 188, 140, 0.52);
+      background: linear-gradient(180deg, rgba(255, 254, 250, 0.84) 0%, rgba(251, 246, 236, 0.68) 100%);
+    }
+    #modal-avatar-picker .avp-sec-lbl {
+      font-size: 12px;
+      font-weight: 900;
+      color: #543d22;
+      letter-spacing: 0.02em;
+    }
+    #modal-avatar-picker .avp-tile-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2px 1px;
+    }
+    #modal-avatar-picker .avp-opt {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      padding: 0;
+      border: 1.6px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 0 0 1px rgba(176, 152, 112, 0.45),
+        0 2px 6px rgba(40, 28, 12, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    #modal-avatar-picker .avp-opt[data-avatar-kind="31"] { background: radial-gradient(circle at 35% 30%, #a56a46 0%, #6d3a24 100%); }
+    #modal-avatar-picker .avp-opt[data-avatar-kind="32"] { background: radial-gradient(circle at 35% 30%, #3d8c69 0%, #1c593e 100%); }
+    #modal-avatar-picker .avp-opt[data-avatar-kind="33"] { background: radial-gradient(circle at 35% 30%, #8c969b 0%, #5a646b 100%); }
+    #modal-avatar-picker .avp-opt[data-avatar-kind="9"]  { background: radial-gradient(circle at 35% 30%, #4b8f8c 0%, #265f5e 100%); }
+    #modal-avatar-picker .avp-opt[data-avatar-kind="27"] { background: radial-gradient(circle at 35% 30%, #4c649a 0%, #263968 100%); }
+    #modal-avatar-picker .avp-opt:hover { transform: translateY(-1px) scale(1.05); }
+    #modal-avatar-picker .avp-opt:active { transform: scale(0.95); }
+    #modal-avatar-picker .avp-opt.is-selected {
+      border-color: #fffdf5;
+      box-shadow:
+        0 0 0 2px #d7a638,
+        0 0 0 4px rgba(42, 138, 96, 0.34),
+        0 4px 10px rgba(154, 108, 22, 0.32);
+      transform: scale(1.08);
+      z-index: 2;
+    }
+    #modal-avatar-picker .avp-mini-tile {
+      width: 23px;
+      height: 30px;
+      border-radius: 3.5px;
+      background: linear-gradient(172deg, #fffefb 0%, #f5edd9 76%, #e7dab8 100%);
+      border: 0.7px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 1.2px 1.8px 0 #1e6b44, 0 2px 4px rgba(0, 0, 0, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px;
+      transform: rotate(-4deg);
+      pointer-events: none;
+    }
+    #modal-avatar-picker .avp-mini-tile .tile-svg { width: 100%; height: 100%; display: block; }
+    #modal-avatar-picker .avp-upload-btn {
+      width: 100%;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: 10px;
+      border: 1.4px dashed #2e845a;
+      background: linear-gradient(180deg, rgba(238, 250, 243, 0.92) 0%, rgba(224, 244, 232, 0.84) 100%);
+      color: #165e3d;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+    }
+    #modal-avatar-picker .avp-upload-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+    #modal-avatar-picker .avp-upload-btn:hover { border-color: #1d6f48; background: rgba(224, 246, 234, 0.98); }
+    #modal-avatar-picker .avp-upload-btn:active { transform: scale(0.98); }
+    #modal-avatar-picker .avp-upload-btn.is-selected {
+      border-style: solid;
+      border-color: #d7a638;
+      box-shadow: 0 0 0 2px rgba(215, 166, 56, 0.25);
+    }
+    #modal-avatar-picker .avp-upload-hint {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #7c6548;
+      text-align: center;
+      line-height: 1.25;
+    }
+    #modal-avatar-picker .avp-actions {
+      display: grid;
+      grid-template-columns: 0.85fr 1.35fr;
+      gap: 9px;
+    }
+    #modal-avatar-picker .avp-cancel-btn {
+      height: 38px;
+      border-radius: 10px;
+      border: 1.4px solid rgba(196, 166, 118, 0.72);
+      background: linear-gradient(180deg, #ffffff 0%, #f5ebd9 100%);
+      color: #5d4528;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 6px rgba(82, 58, 22, 0.08);
+      transition: transform 0.12s ease;
+    }
+    #modal-avatar-picker .avp-cancel-btn:active { transform: scale(0.98); }
+    #modal-avatar-picker .avp-confirm-btn {
+      height: 38px;
+      border-radius: 10px;
+      border: 1.4px solid #2b8a5c;
+      background: linear-gradient(180deg, #258d5d 0%, #196b45 100%);
+      color: #fffdf6;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 3px 10px rgba(17, 74, 46, 0.24);
+      transition: transform 0.12s ease;
+    }
+    #modal-avatar-picker .avp-confirm-btn:active { transform: scale(0.98); }
+    #modal-avatar-picker .avp-confirm-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    @media (max-height: 430px) {
+      #modal-avatar-picker.modal-bg {
+        padding:
+          max(7px, var(--sat))
+          calc(max(var(--safe-l), var(--safe-r)) + 10px)
+          max(7px, var(--sab))
+          calc(max(var(--safe-l), var(--safe-r)) + 10px);
+      }
+      #modal-avatar-picker .avp-panel { width: min(520px, 100%); border-radius: 15px; }
+      #modal-avatar-picker .avp-hdr { padding: 7px 14px 6.5px 16px; }
+      #modal-avatar-picker .avp-title-ico { width: 17px; height: 17px; }
+      #modal-avatar-picker .avp-title { font-size: 14.5px; }
+      #modal-avatar-picker .avp-close-btn { width: 25px; height: 25px; }
+      #modal-avatar-picker .avp-body { gap: 10px; padding: 10px 13px 10px; }
+      #modal-avatar-picker .avp-preview-col { padding: 8px; gap: 6px; border-radius: 11px; }
+      #modal-avatar-picker .avp-preview-ring { width: 88px; height: 88px; padding: 3.5px; }
+      #modal-avatar-picker .avp-preview-tile { width: 42px; height: 55px; border-radius: 5.5px; padding: 2px; }
+      #modal-avatar-picker .avp-preview-tile.is-custom-photo { width: 100%; height: 100%; border-radius: 50%; padding: 0; }
+      #modal-avatar-picker .avp-preview-meta { font-size: 10.5px; }
+      #modal-avatar-picker .avp-controls-col { gap: 8px; }
+      #modal-avatar-picker .avp-section { padding: 7px 10px; gap: 5px; border-radius: 10px; }
+      #modal-avatar-picker .avp-sec-lbl { font-size: 11px; }
+      #modal-avatar-picker .avp-opt { width: 36px; height: 36px; }
+      #modal-avatar-picker .avp-mini-tile { width: 19px; height: 24px; border-radius: 3px; }
+      #modal-avatar-picker .avp-upload-btn { height: 32px; font-size: 12px; border-radius: 8px; }
+      #modal-avatar-picker .avp-upload-btn svg { width: 14px; height: 14px; }
+      #modal-avatar-picker .avp-upload-hint { font-size: 9.5px; }
+      #modal-avatar-picker .avp-actions { gap: 7px; }
+      #modal-avatar-picker .avp-cancel-btn, #modal-avatar-picker .avp-confirm-btn { height: 33px; font-size: 12.5px; border-radius: 9px; }
     }
 
     /* ========== v31: #screen-group FULL-SCREEN LION ROCK TWO-COLUMN GROUP HUB ========== */
@@ -7187,14 +7477,14 @@
     </div>
 
     <div class="pf-body">
-      <!-- Left Column: Avatar Medallion, Nickname, Player ID, 5 Tile Avatars & Save CTA -->
+      <!-- Left Column: Avatar Medallion, Nickname, Player ID & Save CTA -->
       <section class="pf-left-card" aria-label="基本資料設定">
         <div class="pf-avatar-stage">
-          <div class="pf-avatar-ring" aria-hidden="true">
-            <div class="pf-avatar-core">
+          <button type="button" id="btn-profile-avatar-ring" class="pf-avatar-ring" aria-label="點擊更換頭像">
+            <span class="pf-avatar-core">
               <span class="pf-big-tile" id="modal-profile-avatar-tile"></span>
-            </div>
-          </div>
+            </span>
+          </button>
           <button type="button" id="btn-profile-pick-hint" class="pf-change-pill" aria-label="更換頭像">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 20h9"/>
@@ -7221,24 +7511,6 @@
               <rect x="9" y="9" width="11" height="11" rx="2"/>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
             </svg>
-          </button>
-        </div>
-
-        <div id="profile-avatar-row" class="pf-avatar-row" role="radiogroup" aria-label="選擇麻將牌頭像">
-          <button type="button" class="pf-av-opt is-selected" data-avatar-kind="31" role="radio" aria-checked="true" aria-label="紅中頭像">
-            <span class="pf-mini-tile" data-mini-tile="31"></span>
-          </button>
-          <button type="button" class="pf-av-opt" data-avatar-kind="32" role="radio" aria-checked="false" aria-label="發財頭像">
-            <span class="pf-mini-tile" data-mini-tile="32"></span>
-          </button>
-          <button type="button" class="pf-av-opt" data-avatar-kind="33" role="radio" aria-checked="false" aria-label="白板頭像">
-            <span class="pf-mini-tile" data-mini-tile="33"></span>
-          </button>
-          <button type="button" class="pf-av-opt" data-avatar-kind="9" role="radio" aria-checked="false" aria-label="一筒頭像">
-            <span class="pf-mini-tile" data-mini-tile="9"></span>
-          </button>
-          <button type="button" class="pf-av-opt" data-avatar-kind="27" role="radio" aria-checked="false" aria-label="東風頭像">
-            <span class="pf-mini-tile" data-mini-tile="27"></span>
           </button>
         </div>
 
@@ -7353,6 +7625,80 @@
 
           <div id="pf-stats-foot" class="pf-stats-foot">本地數據自動儲存，綁定帳號後永不丟失</div>
         </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: AVATAR PICKER (SECONDARY WARM IVORY GLASS) ==================== -->
+<div id="modal-avatar-picker" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="avp-modal-title">
+  <div class="avp-panel">
+    <div class="avp-hdr">
+      <div class="avp-title-wrap">
+        <span class="avp-title-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 11.8c-4.4 0-8 2.2-8.5 5.2a.9.9 0 0 0 .9 1h15.2a.9.9 0 0 0 .9-1c-.5-3-4.1-5.2-8.5-5.2z"/>
+          </svg>
+        </span>
+        <h3 id="avp-modal-title" class="avp-title">更換頭像</h3>
+      </div>
+      <button type="button" id="btn-close-avatar-picker" class="avp-close-btn" aria-label="關閉更換頭像">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="avp-body">
+      <div class="avp-preview-col">
+        <div class="avp-preview-ring" aria-hidden="true">
+          <div class="avp-preview-core">
+            <span class="avp-preview-tile" id="avp-preview-slot"></span>
+          </div>
+        </div>
+        <div id="avp-preview-meta" class="avp-preview-meta">預設麻將牌・紅中</div>
+      </div>
+
+      <div class="avp-controls-col">
+        <div class="avp-section">
+          <div class="avp-sec-lbl">預設麻將牌頭像</div>
+          <div id="avp-tile-row" class="avp-tile-row" role="radiogroup" aria-label="選擇預設麻將牌頭像">
+            <button type="button" class="avp-opt is-selected" data-avatar-kind="31" role="radio" aria-checked="true" aria-label="紅中頭像">
+              <span class="avp-mini-tile" data-mini-tile="31"></span>
+            </button>
+            <button type="button" class="avp-opt" data-avatar-kind="32" role="radio" aria-checked="false" aria-label="發財頭像">
+              <span class="avp-mini-tile" data-mini-tile="32"></span>
+            </button>
+            <button type="button" class="avp-opt" data-avatar-kind="33" role="radio" aria-checked="false" aria-label="白板頭像">
+              <span class="avp-mini-tile" data-mini-tile="33"></span>
+            </button>
+            <button type="button" class="avp-opt" data-avatar-kind="9" role="radio" aria-checked="false" aria-label="一筒頭像">
+              <span class="avp-mini-tile" data-mini-tile="9"></span>
+            </button>
+            <button type="button" class="avp-opt" data-avatar-kind="27" role="radio" aria-checked="false" aria-label="東風頭像">
+              <span class="avp-mini-tile" data-mini-tile="27"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="avp-section">
+          <div class="avp-sec-lbl">自訂圖片頭像</div>
+          <input id="inp-avatar-file" type="file" accept="image/*" hidden />
+          <button type="button" id="btn-avp-upload" class="avp-upload-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span>上傳圖片</span>
+          </button>
+          <div class="avp-upload-hint">自動 1:1 置中裁切並壓縮（≤ 30 KB），僅私人保存</div>
+        </div>
+
+        <div class="avp-actions">
+          <button type="button" id="btn-avp-cancel" class="avp-cancel-btn">取消</button>
+          <button type="button" id="btn-avp-confirm" class="avp-confirm-btn">確認更換</button>
+        </div>
       </div>
     </div>
   </div>
@@ -9387,8 +9733,13 @@ const PLAYER_AVATAR_KEY = 'hkmahjong.playerAvatar.v1';
 const PLAYER_BEST_FAN_KEY = 'hkmahjong.playerBestFan.v1';
 const PLAYER_DISPLAY_ID_FALLBACK_KEY = 'hkmahjong.guestDisplayId.v1';
 const PROFILE_AVATAR_KINDS = [31, 32, 33, 9, 27]; // 中, 發, 白, 一筒, 東
-let profileDraftAvatarKind = 31;
-let profilePickerPromptTimer = null;
+const PROFILE_AVATAR_NAMES = { 31: '紅中', 32: '發財', 33: '白板', 9: '一筒', 27: '東風' };
+const AVATAR_OUTPUT_PX = 160;
+const AVATAR_TARGET_MAX_BYTES = 30 * 1024;
+const AVATAR_MAX_STORED_BYTES = 120 * 1024;
+const AVATAR_MAX_RAW_FILE_BYTES = 15 * 1024 * 1024;
+let avatarPickerDraft = 31;
+let avatarPickerBusy = false;
 
 function escapeLobbyHtml(str) {
   return String(str == null ? '' : str)
@@ -9399,19 +9750,36 @@ function escapeLobbyHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+function isCustomAvatarDataUrl(val) {
+  if (typeof val !== 'string') return false;
+  const s = val.trim();
+  if (!s || s.length > AVATAR_MAX_STORED_BYTES) return false;
+  return /^data:image\/(webp|jpeg|jpg|png|gif);base64,[A-Za-z0-9+/=]+$/i.test(s);
+}
+
+function normalizePlayerAvatarValue(raw) {
+  if (isCustomAvatarDataUrl(raw)) return String(raw).trim();
+  const num = Number(raw);
+  if (PROFILE_AVATAR_KINDS.includes(num)) return num;
+  return 31;
+}
+
 function getSavedPlayerAvatar() {
   try {
     const raw = localStorage.getItem(PLAYER_AVATAR_KEY);
-    const num = Number(raw);
-    if (PROFILE_AVATAR_KINDS.includes(num)) return num;
+    if (raw != null && raw !== '') return normalizePlayerAvatarValue(raw);
   } catch (_) {}
   return 31;
 }
 
-function savePlayerAvatar(kind) {
-  const clean = PROFILE_AVATAR_KINDS.includes(Number(kind)) ? Number(kind) : 31;
-  try { localStorage.setItem(PLAYER_AVATAR_KEY, String(clean)); } catch (_) {}
-  return clean;
+function savePlayerAvatar(val) {
+  const clean = normalizePlayerAvatarValue(val);
+  try {
+    localStorage.setItem(PLAYER_AVATAR_KEY, String(clean));
+    return { ok: true, value: clean };
+  } catch (err) {
+    return { ok: false, error: err };
+  }
 }
 
 function getFormattedPlayerId() {
@@ -9465,34 +9833,216 @@ function recordLocalBestFan(score) {
   }
 }
 
-function renderAvatarTileInto(el, kind) {
+// Unified player avatar renderer supporting both built-in tiles.js SVG and circular custom Data URL photos
+function renderPlayerAvatarInto(el, avatarVal) {
   if (!el) return;
-  const k = PROFILE_AVATAR_KINDS.includes(Number(kind)) ? Number(kind) : 31;
-  if (el.dataset.avatarKind === String(k) && el.hasChildNodes()) return;
-  el.innerHTML = tileFaceHTML(k);
-  el.dataset.avatarKind = String(k);
+  const norm = normalizePlayerAvatarValue(avatarVal);
+  const isPhoto = isCustomAvatarDataUrl(norm);
+  const sig = isPhoto
+    ? ('photo:' + norm.length + ':' + norm.slice(0, 40) + ':' + norm.slice(-16))
+    : ('tile:' + norm);
+  if (el.dataset.avatarSig === sig && el.hasChildNodes()) return;
+
+  el.classList.toggle('is-custom-photo', isPhoto);
+  if (isPhoto) {
+    el.innerHTML = '';
+    const img = document.createElement('img');
+    img.className = 'avatar-photo-img';
+    img.alt = '玩家頭像';
+    img.decoding = 'async';
+    img.onerror = () => {
+      el.dataset.avatarSig = '';
+      renderPlayerAvatarInto(el, 31);
+    };
+    img.src = norm;
+    el.appendChild(img);
+  } else {
+    el.innerHTML = tileFaceHTML(norm);
+  }
+  el.dataset.avatarSig = sig;
+}
+function renderAvatarTileInto(el, val) {
+  renderPlayerAvatarInto(el, val);
 }
 
-function ensureProfileMiniAvatarTiles() {
-  const row = document.getElementById('profile-avatar-row');
+function ensureAvatarPickerMiniTiles() {
+  const row = document.getElementById('avp-tile-row');
   if (!row) return;
-  row.querySelectorAll('.pf-mini-tile[data-mini-tile]').forEach((el) => {
+  row.querySelectorAll('.avp-mini-tile[data-mini-tile]').forEach((el) => {
     const k = Number(el.dataset.miniTile);
-    if (PROFILE_AVATAR_KINDS.includes(k)) renderAvatarTileInto(el, k);
+    if (PROFILE_AVATAR_KINDS.includes(k)) renderPlayerAvatarInto(el, k);
   });
 }
 
-function setProfileDraftAvatar(kind) {
-  const k = PROFILE_AVATAR_KINDS.includes(Number(kind)) ? Number(kind) : 31;
-  profileDraftAvatarKind = k;
-  renderAvatarTileInto(document.getElementById('modal-profile-avatar-tile'), k);
-  const row = document.getElementById('profile-avatar-row');
+function setAvatarPickerDraft(val) {
+  const norm = normalizePlayerAvatarValue(val);
+  avatarPickerDraft = norm;
+  const isPhoto = isCustomAvatarDataUrl(norm);
+  renderPlayerAvatarInto(document.getElementById('avp-preview-slot'), norm);
+
+  const row = document.getElementById('avp-tile-row');
   if (row) {
-    row.querySelectorAll('.pf-av-opt').forEach((btn) => {
-      const sel = Number(btn.dataset.avatarKind) === k;
+    row.querySelectorAll('.avp-opt').forEach((btn) => {
+      const sel = !isPhoto && Number(btn.dataset.avatarKind) === norm;
       btn.classList.toggle('is-selected', sel);
       btn.setAttribute('aria-checked', sel ? 'true' : 'false');
     });
+  }
+  const uploadBtn = document.getElementById('btn-avp-upload');
+  if (uploadBtn) uploadBtn.classList.toggle('is-selected', isPhoto);
+
+  const metaEl = document.getElementById('avp-preview-meta');
+  if (metaEl) {
+    if (isPhoto) {
+      const kb = Math.max(1, Math.round((norm.length / 1024) * 10) / 10);
+      metaEl.textContent = `自訂圖片・約 ${kb} KB`;
+    } else {
+      metaEl.textContent = `預設麻將牌・${PROFILE_AVATAR_NAMES[norm] || '紅中'}`;
+    }
+  }
+}
+
+function loadImageElementFromFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('讀取檔案失敗'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('圖片解碼失敗'));
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function processAvatarImageFile(file) {
+  if (!file) throw new Error('未選擇檔案');
+  if (file.size > AVATAR_MAX_RAW_FILE_BYTES) {
+    throw new Error('圖片檔案過大，請選擇 15 MB 以內的圖片');
+  }
+  if (file.type && !file.type.startsWith('image/')) {
+    throw new Error('請選擇圖片檔案（JPG／PNG／WebP）');
+  }
+
+  let srcObj = null;
+  let srcW = 0;
+  let srcH = 0;
+  let shouldCloseBitmap = false;
+
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(file);
+      srcObj = bmp;
+      srcW = bmp.width;
+      srcH = bmp.height;
+      shouldCloseBitmap = typeof bmp.close === 'function';
+    } catch (_) {
+      srcObj = null;
+    }
+  }
+
+  if (!srcObj) {
+    const img = await loadImageElementFromFile(file);
+    srcObj = img;
+    srcW = img.naturalWidth || img.width;
+    srcH = img.naturalHeight || img.height;
+  }
+
+  try {
+    if (!srcW || !srcH) throw new Error('無法讀取圖片尺寸');
+    const side = Math.min(srcW, srcH);
+    const sx = (srcW - side) / 2;
+    const sy = (srcH - side) / 2;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = AVATAR_OUTPUT_PX;
+    canvas.height = AVATAR_OUTPUT_PX;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('瀏覽器不支援圖片處理');
+
+    ctx.fillStyle = '#faf5ea';
+    ctx.fillRect(0, 0, AVATAR_OUTPUT_PX, AVATAR_OUTPUT_PX);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(srcObj, sx, sy, side, side, 0, 0, AVATAR_OUTPUT_PX, AVATAR_OUTPUT_PX);
+
+    // Prefer WebP (quality 0.82), fallback to JPEG when browser silently ignores WebP
+    let mime = 'image/webp';
+    let dataUrl = canvas.toDataURL('image/webp', 0.82);
+    if (!dataUrl.startsWith('data:image/webp;')) {
+      mime = 'image/jpeg';
+      dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+    }
+
+    // Step down quality progressively so compressed Data URL stays <= 30 KB
+    const qualities = [0.72, 0.62, 0.50, 0.40];
+    for (const q of qualities) {
+      if (dataUrl.length <= AVATAR_TARGET_MAX_BYTES) break;
+      dataUrl = canvas.toDataURL(mime, q);
+    }
+
+    if (!isCustomAvatarDataUrl(dataUrl)) {
+      throw new Error('圖片壓縮輸出異常');
+    }
+    return { dataUrl, bytes: dataUrl.length, mime };
+  } finally {
+    if (shouldCloseBitmap && srcObj && typeof srcObj.close === 'function') {
+      try { srcObj.close(); } catch (_) {}
+    }
+  }
+}
+
+function openAvatarPickerModal() {
+  ensureAvatarPickerMiniTiles();
+  setAvatarPickerDraft(getSavedPlayerAvatar());
+  const modal = document.getElementById('modal-avatar-picker');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeAvatarPickerModal() {
+  const modal = document.getElementById('modal-avatar-picker');
+  if (modal) modal.classList.add('hidden');
+  const fileInp = document.getElementById('inp-avatar-file');
+  if (fileInp) fileInp.value = '';
+}
+
+function confirmAvatarPicker() {
+  if (avatarPickerBusy) return;
+  const res = savePlayerAvatar(avatarPickerDraft);
+  if (!res.ok) {
+    showToast('本機儲存空間不足，無法套用此頭像，已保留原本頭像');
+    return;
+  }
+  closeAvatarPickerModal();
+  syncHomeProfileUI();
+  if (window.HKProfileAuth && typeof window.HKProfileAuth.scheduleSync === 'function') {
+    window.HKProfileAuth.scheduleSync('profile');
+  }
+  showToast(isCustomAvatarDataUrl(res.value) ? '已更換自訂頭像' : `已更換頭像「${PROFILE_AVATAR_NAMES[res.value] || '麻將牌'}」`);
+}
+
+async function handleAvatarFileSelected(file) {
+  if (!file || avatarPickerBusy) return;
+  avatarPickerBusy = true;
+  const confirmBtn = document.getElementById('btn-avp-confirm');
+  const uploadBtn = document.getElementById('btn-avp-upload');
+  if (confirmBtn) confirmBtn.disabled = true;
+  if (uploadBtn) uploadBtn.disabled = true;
+  try {
+    const out = await processAvatarImageFile(file);
+    setAvatarPickerDraft(out.dataUrl);
+  } catch (err) {
+    const msg = (err && err.message && /圖片|檔案/.test(err.message))
+      ? err.message
+      : '無法讀取此圖片，請改選 JPG／PNG／WebP 格式';
+    showToast(msg);
+  } finally {
+    avatarPickerBusy = false;
+    if (confirmBtn) confirmBtn.disabled = false;
+    if (uploadBtn) uploadBtn.disabled = false;
+    const fileInp = document.getElementById('inp-avatar-file');
+    if (fileInp) fileInp.value = '';
   }
 }
 
@@ -9637,7 +10187,6 @@ window.HKProfileSyncBridge = {
       if (inp && document.activeElement !== inp) {
         inp.value = saved || DEFAULT_HOME_NICKNAME;
       }
-      setProfileDraftAvatar(getSavedPlayerAvatar());
     }
 
     if (app.screen === 'group' && typeof renderGroupHub === 'function') {
@@ -9654,7 +10203,7 @@ function syncHomeProfileUI() {
   const saved = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
     ? window.HKNet.getSavedPlayerName().trim() : '';
   const displayName = saved || DEFAULT_HOME_NICKNAME;
-  const avatarKind = getSavedPlayerAvatar();
+  const avatarVal = getSavedPlayerAvatar();
   const nameEl = document.getElementById('home-profile-name');
   if (nameEl) nameEl.textContent = displayName;
   const scoreEl = document.getElementById('home-profile-score');
@@ -9666,9 +10215,9 @@ function syncHomeProfileUI() {
   }
   const lobbyNameEl = document.getElementById('lobby-profile-name');
   if (lobbyNameEl) lobbyNameEl.textContent = displayName;
-  renderAvatarTileInto(document.getElementById('home-avatar-tile'), avatarKind);
-  renderAvatarTileInto(document.getElementById('lobby-avatar-tile'), avatarKind);
-  renderAvatarTileInto(document.getElementById('modal-profile-avatar-tile'), avatarKind);
+  renderPlayerAvatarInto(document.getElementById('home-avatar-tile'), avatarVal);
+  renderPlayerAvatarInto(document.getElementById('lobby-avatar-tile'), avatarVal);
+  renderPlayerAvatarInto(document.getElementById('modal-profile-avatar-tile'), avatarVal);
 }
 
 function setHomePlayLobbyOpen(open) {
@@ -9696,14 +10245,12 @@ function setHomePlayLobbyOpen(open) {
 
 function openProfileModal() {
   syncHomeProfileUI();
-  ensureProfileMiniAvatarTiles();
   const modal = document.getElementById('modal-profile');
   const inp = document.getElementById('inp-profile-name');
   if (!modal || !inp) return;
   const saved = (window.HKNet && typeof window.HKNet.getSavedPlayerName === 'function')
     ? window.HKNet.getSavedPlayerName().trim() : '';
   inp.value = saved || DEFAULT_HOME_NICKNAME;
-  setProfileDraftAvatar(getSavedPlayerAvatar());
   const idEl = document.getElementById('profile-player-id');
   if (idEl) idEl.textContent = getFormattedPlayerId();
   renderProfileCareerStats();
@@ -9714,11 +10261,9 @@ function openProfileModal() {
 }
 
 function closeProfileModal() {
+  closeAvatarPickerModal();
   const modal = document.getElementById('modal-profile');
   if (modal) modal.classList.add('hidden');
-  clearTimeout(profilePickerPromptTimer);
-  const row = document.getElementById('profile-avatar-row');
-  if (row) row.classList.remove('is-prompted');
 }
 
 function saveProfileNickname() {
@@ -9733,7 +10278,6 @@ function saveProfileNickname() {
   if (window.HKNet && typeof window.HKNet.savePlayerName === 'function') {
     window.HKNet.savePlayerName(clean);
   }
-  savePlayerAvatar(profileDraftAvatarKind);
   const cgHost = document.getElementById('cg-host');
   if (cgHost) cgHost.value = clean;
   const jrName = document.getElementById('jr-name');
@@ -11733,25 +12277,44 @@ if (_profileModalBg) {
     if (e.target === _profileModalBg) closeProfileModal();
   });
 }
-const _profileAvatarRow = document.getElementById('profile-avatar-row');
-if (_profileAvatarRow) {
-  _profileAvatarRow.addEventListener('click', (e) => {
-    const btn = e.target.closest('.pf-av-opt[data-avatar-kind]');
-    if (!btn) return;
-    setProfileDraftAvatar(Number(btn.dataset.avatarKind));
+const _btnProfileAvatarRing = document.getElementById('btn-profile-avatar-ring');
+if (_btnProfileAvatarRing) _btnProfileAvatarRing.onclick = openAvatarPickerModal;
+const _btnProfilePickHint = document.getElementById('btn-profile-pick-hint');
+if (_btnProfilePickHint) _btnProfilePickHint.onclick = openAvatarPickerModal;
+
+const _avatarPickerBg = document.getElementById('modal-avatar-picker');
+if (_avatarPickerBg) {
+  _avatarPickerBg.addEventListener('click', (e) => {
+    if (e.target === _avatarPickerBg) closeAvatarPickerModal();
   });
 }
-const _btnProfilePickHint = document.getElementById('btn-profile-pick-hint');
-if (_btnProfilePickHint) {
-  _btnProfilePickHint.onclick = () => {
-    const row = document.getElementById('profile-avatar-row');
-    if (!row) return;
-    row.classList.add('is-prompted');
-    const active = row.querySelector('.pf-av-opt.is-selected') || row.querySelector('.pf-av-opt');
-    if (active) { try { active.focus(); } catch (_) {} }
-    clearTimeout(profilePickerPromptTimer);
-    profilePickerPromptTimer = setTimeout(() => row.classList.remove('is-prompted'), 900);
+const _btnCloseAvatarPicker = document.getElementById('btn-close-avatar-picker');
+if (_btnCloseAvatarPicker) _btnCloseAvatarPicker.onclick = closeAvatarPickerModal;
+const _btnAvpCancel = document.getElementById('btn-avp-cancel');
+if (_btnAvpCancel) _btnAvpCancel.onclick = closeAvatarPickerModal;
+const _btnAvpConfirm = document.getElementById('btn-avp-confirm');
+if (_btnAvpConfirm) _btnAvpConfirm.onclick = confirmAvatarPicker;
+
+const _avpTileRow = document.getElementById('avp-tile-row');
+if (_avpTileRow) {
+  _avpTileRow.addEventListener('click', (e) => {
+    const btn = e.target.closest('.avp-opt[data-avatar-kind]');
+    if (!btn) return;
+    setAvatarPickerDraft(Number(btn.dataset.avatarKind));
+  });
+}
+const _inpAvatarFile = document.getElementById('inp-avatar-file');
+const _btnAvpUpload = document.getElementById('btn-avp-upload');
+if (_btnAvpUpload && _inpAvatarFile) {
+  _btnAvpUpload.onclick = () => {
+    if (avatarPickerBusy) return;
+    _inpAvatarFile.value = '';
+    _inpAvatarFile.click();
   };
+  _inpAvatarFile.addEventListener('change', () => {
+    const file = _inpAvatarFile.files && _inpAvatarFile.files[0];
+    if (file) handleAvatarFileSelected(file);
+  });
 }
 const _btnCopyPlayerId = document.getElementById('btn-copy-player-id');
 if (_btnCopyPlayerId) _btnCopyPlayerId.onclick = copyPlayerProfileId;

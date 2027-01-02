@@ -8590,11 +8590,12 @@ const state = {
 
 let openingRunToken = 0;
 let guestLastOpeningKey = '';
+let roundBannerTimer = null;
 
 const OPENING_WALL_REL_LABELS = ['本家牌牆', '下家牌牆', '對家牌牆', '上家牌牆'];
 
 function isOpeningPhase(phase = state.phase) {
-  return phase === 'openingWindDraw' || phase === 'openingDice';
+  return phase === 'openingWindDraw' || phase === 'openingDice' || phase === 'openingDeal';
 }
 
 function getOpeningSpeedScale(speedKey) {
@@ -8605,6 +8606,8 @@ function getOpeningSpeedScale(speedKey) {
 }
 
 function showOpeningBanner(title, sub = '') {
+  clearTimeout(roundBannerTimer);
+  roundBannerTimer = null;
   const el = document.getElementById('opening-banner');
   const titleEl = document.getElementById('opening-banner-title');
   const subEl = document.getElementById('opening-banner-sub');
@@ -8621,10 +8624,22 @@ function showOpeningBanner(title, sub = '') {
 }
 
 function hideOpeningBanner() {
+  clearTimeout(roundBannerTimer);
+  roundBannerTimer = null;
   const el = document.getElementById('opening-banner');
   if (!el) return;
   el.classList.remove('show');
   el.classList.add('hidden');
+}
+
+function flashRoundStartBanner() {
+  const dName = (state.seats && state.seats[state.dealerSeat] && state.seats[state.dealerSeat].name)
+    ? state.seats[state.dealerSeat].name : '莊家';
+  showOpeningBanner(currentRoundLabel(), `${dName} 做莊・開局`);
+  roundBannerTimer = setTimeout(() => {
+    roundBannerTimer = null;
+    if (!isOpeningPhase()) hideOpeningBanner();
+  }, Math.round(1150 * getOpeningSpeedScale()));
 }
 
 function stopOpeningSequence() {
@@ -9111,6 +9126,75 @@ function startLocalOpeningAnimation(opening, onAdvance) {
       const relLabel = OPENING_WALL_REL_LABELS[opening.offset] || '牌牆';
       showOpeningBanner(`${sum} 點・${relLabel}`, '');
     }
+  } else if (opening.kind === 'dealing') {
+    const plan = (window.HKTable3D && typeof window.HKTable3D.buildDealPlan === 'function')
+      ? window.HKTable3D.buildDealPlan(state.wallMeta, opening.dealerSeat)
+      : null;
+    estTotalMs = Math.round((showWalls3D ? 3750 : 780) * speedScale);
+    if (plan && t3d && typeof t3d.playDealingIntro === 'function') {
+      const totalWall = plan.total || 144;
+      const updateLiveRem = (removed) => {
+        const remNum = document.getElementById('wall-rem-num');
+        if (remNum) remNum.textContent = String(Math.max(0, totalWall - (removed || 0)));
+      };
+      const info = t3d.playDealingIntro({
+        plan,
+        dealerSeat: opening.dealerSeat,
+        showWalls: showWalls3D,
+        speedScale,
+        onBeat: (beat, payload) => {
+          if (token !== openingRunToken) return;
+          if (beat === 'stackCount') {
+            if (window.HKTactile && window.HKTactile.playStackTick) {
+              window.HKTactile.playStackTick((payload ? payload.step : 1) - 1, false);
+            }
+            if (payload) {
+              showOpeningBanner(`順時針數棟 ${payload.step} / ${payload.total}`, '');
+            }
+          } else if (beat === 'wallCut') {
+            if (window.HKTactile) {
+              if (window.HKTactile.playStackTick) window.HKTactile.playStackTick(payload ? payload.diceSum : 0, true);
+              window.HKTactile.hapticTick();
+            }
+            if (payload) {
+              showOpeningBanner(`跳過 ${payload.diceSum} 棟・第 ${payload.diceSum + 1} 棟開門`, '');
+            }
+          } else if (beat === 'dealBatch') {
+            if (window.HKTactile && window.HKTactile.playDealBatch) {
+              window.HKTactile.playDealBatch(false);
+            }
+            hideOpeningBanner();
+            if (payload && payload.removedTotal != null) updateLiveRem(payload.removedTotal);
+          } else if (beat === 'dealJump') {
+            if (window.HKTactile) {
+              if (window.HKTactile.playDealBatch) window.HKTactile.playDealBatch(true);
+              window.HKTactile.hapticTick();
+            }
+            const dName = (payload && state.seats[payload.seat] && state.seats[payload.seat].name)
+              ? state.seats[payload.seat].name : '莊家';
+            showOpeningBanner(`${dName} 跳牌`, '');
+            if (payload && payload.removedTotal != null) updateLiveRem(payload.removedTotal);
+          } else if (beat === 'dealCount') {
+            if (payload && payload.removedTotal != null) updateLiveRem(payload.removedTotal);
+          } else if (beat === 'holdClosed') {
+            hideOpeningBanner();
+            if (payload && payload.removedTotal != null) updateLiveRem(payload.removedTotal);
+          } else if (beat === 'openHands') {
+            hideOpeningBanner();
+            if (window.HKTactile && window.HKTactile.playHandStandSort) {
+              window.HKTactile.playHandStandSort();
+            }
+          }
+        },
+        onDone: () => {
+          if (token !== openingRunToken) return;
+          advanceOnce();
+        },
+      });
+      if (info && info.totalMs) estTotalMs = info.totalMs;
+    } else {
+      estTotalMs = Math.round(400 * speedScale);
+    }
   }
 
   // Authoritative fallback timer so backgrounded tabs or paused rAF never deadlock progression
@@ -9197,6 +9281,24 @@ function beginOpeningDice() {
   renderGame();
   startLocalOpeningAnimation(state.opening, () => {
     if (state.phase !== 'openingDice') return;
+    beginOpeningDeal();
+  });
+}
+
+function beginOpeningDeal() {
+  const speed = (state.config && state.config.popupSpeed) || 'medium';
+  state.phase = 'openingDeal';
+  state.activeSeat = state.dealerSeat;
+  state.opening = {
+    kind: 'dealing',
+    round: state.roundNumber,
+    dealerSeat: state.dealerSeat,
+    dice: state.dice.slice(),
+    speed,
+  };
+  renderGame();
+  startLocalOpeningAnimation(state.opening, () => {
+    if (state.phase !== 'openingDeal') return;
     dealInitialHandsAndBegin();
   });
 }
@@ -9211,18 +9313,45 @@ function dealInitialHandsAndBegin() {
       : null;
   }
 
+  // 1. 4x3 dealing (slots 0..47): 3 rounds × 4 seats (CCW) × 4 tiles (CW wall head)
   for (let r = 0; r < 3; r++) {
     for (let o = 0; o < 4; o++) {
       const idx = (state.dealerSeat + o) % 4;
       for (let c = 0; c < 4; c++) state.seats[idx].hand.push(drawWallHead());
     }
   }
-  state.seats[state.dealerSeat].hand.push(drawWallHead());
-  const lastD = drawWallHead();
-  state.seats[state.dealerSeat].hand.push(lastD);
-  state.seats[state.dealerSeat].lastDrawnId = lastD.id;
-  for (let o = 1; o < 4; o++) state.seats[(state.dealerSeat + o) % 4].hand.push(drawWallHead());
-  for (const s of state.seats) sortHand(s);
+
+  // 2. Exact Dealer Jump-Draw & Non-Dealer Singles (slots 48..52):
+  //    wall[0]=A_top(48), wall[1]=A_bot(49), wall[2]=B_top(50), wall[3]=B_bot(51), wall[4]=C_top(52)
+  //    Dealer takes A_top + C_top; 下家 takes A_bot; 對家 takes B_top; 上家 takes B_bot.
+  //    Head pointer stops precisely at slot 53 (C_bot)!
+  const nextFive = state.wall.splice(0, 5);
+  if (state.wallMeta) state.wallMeta.headConsumed += nextFive.length;
+  const [tATop, tABot, tBTop, tBBot, tCTop] = nextFive;
+  if (tATop) state.seats[state.dealerSeat].hand.push(tATop);
+  if (tCTop) {
+    state.seats[state.dealerSeat].hand.push(tCTop);
+    state.seats[state.dealerSeat].lastDrawnId = tCTop.id;
+  }
+  if (tABot) state.seats[(state.dealerSeat + 1) % 4].hand.push(tABot);
+  if (tBTop) state.seats[(state.dealerSeat + 2) % 4].hand.push(tBTop);
+  if (tBBot) state.seats[(state.dealerSeat + 3) % 4].hand.push(tBBot);
+
+  // Sort opponents' hands; for Seat 0, sort if autoSortEnabled is ON (and animate smooth sort slide!)
+  for (let i = 0; i < 4; i++) {
+    if (i === 0) {
+      if (autoSortEnabled) {
+        const drawnId = state.seats[0].lastDrawnId;
+        const drawnT = drawnId != null ? state.seats[0].hand.find(t => t.id === drawnId) : null;
+        const rest = drawnT ? state.seats[0].hand.filter(t => t.id !== drawnT.id) : state.seats[0].hand.slice();
+        rest.sort((a, b) => (a.kind - b.kind) || (a.id - b.id));
+        state.seats[0].hand = drawnT ? rest.concat([drawnT]) : rest;
+        state.pendingHandAnim = { type: 'fullSort', dur: 280 };
+      }
+    } else {
+      sortHand(state.seats[i]);
+    }
+  }
 
   if (state.config.useFlowers) {
     for (let o = 1; o < 4; o++) {
@@ -9230,9 +9359,11 @@ function dealInitialHandsAndBegin() {
       if (state.seats[idx].hand.filter(t => isFlowerKind(t.kind)).length === 7) state.seats[idx].startingSevenFlowers = true;
     }
     performInitialFlowerReplacement(0);
+    if (state.phase === 'playerTurn') flashRoundStartBanner();
   } else {
     state.unrevealedTileId = null;
     enterTurn(state.dealerSeat, false, 650);
+    flashRoundStartBanner();
   }
 }
 
@@ -11720,6 +11851,8 @@ function renderGame(renderOpts = null) {
       turnEl.textContent = hideDealerUntilReveal ? '開局抽風定莊…' : `${state.seats[state.dealerSeat].name} 抽中【東】為莊`;
     } else if (state.phase === 'openingDice') {
       turnEl.textContent = `${state.seats[state.dealerSeat].name} 擲骰尋牆…`;
+    } else if (state.phase === 'openingDeal') {
+      turnEl.textContent = '順時針開牌配牌中…';
     } else if (state.phase === 'playerTurn') {
       turnEl.textContent = state.activeSeat === 0
         ? '輪到你出牌'
@@ -11774,7 +11907,7 @@ function renderGame(renderOpts = null) {
     const isAct = (
       (state.phase === 'playerTurn' || state.phase === 'flowerDecision' || state.phase === 'awaitingNextReveal') && state.activeSeat === sIdx
     ) || (
-      (state.phase === 'openingDice' || (state.phase === 'openingWindDraw' && !hideDealerUntilReveal)) && state.dealerSeat === sIdx
+      (state.phase === 'openingDice' || state.phase === 'openingDeal' || (state.phase === 'openingWindDraw' && !hideDealerUntilReveal)) && state.dealerSeat === sIdx
     );
     cardEl.classList.toggle('active', isAct);
     const windCh = hideDealerUntilReveal ? '·' : WINDS[seatWind(sIdx)];
@@ -11867,7 +12000,7 @@ function renderGame(renderOpts = null) {
       const cl0 = getClaimLegal(0, state.pendingDiscard.seat, state.pendingDiscard.tile);
       hasSelfClaimOnDiscard = !!(cl0.canWin || cl0.canKong || cl0.canPong || cl0.chows.length > 0);
     }
-    const shouldShowParkedDice = !isOpeningPhase() && state.roundNumber > 0 &&
+    const shouldShowParkedDice = (!isOpeningPhase() || state.phase === 'openingDeal') && state.roundNumber > 0 &&
       state.phase !== 'idle' && state.phase !== 'matchEnded' &&
       Array.isArray(state.dice) && state.dice.length === 3;
 
@@ -13839,6 +13972,8 @@ function buildSanitizedSeatView(viewerSeat) {
       startTileIdx: (wm.startTileIdx + S * wm.stacksPerSide * 2) % wm.total,
       headConsumed: wm.headConsumed,
       tailConsumed: wm.tailConsumed,
+      breakRingSide: wm.breakRingSide != null ? (wm.breakRingSide + S) % 4 : undefined,
+      diceSum: wm.diceSum,
     };
   }
 
@@ -13913,6 +14048,14 @@ function buildSanitizedSeatView(viewerSeat) {
         offset: op.offset,
         breakSeat: rel(op.breakSeat),
         countSeats: (op.countSeats || []).map(c => rel(c)),
+        speed: op.speed || state.config.popupSpeed || 'medium',
+      };
+    } else if (op.kind === 'dealing') {
+      rotOpening = {
+        kind: 'dealing',
+        round: op.round,
+        dealerSeat: rel(op.dealerSeat),
+        dice: op.dice.slice(),
         speed: op.speed || state.config.popupSpeed || 'medium',
       };
     }
@@ -14529,7 +14672,9 @@ function applyGuestStateSync(msg) {
       rest.sort((a, b) => (a.kind - b.kind) || (a.id - b.id));
       state.seats[0].hand = newDrawn ? rest.concat([newDrawn]) : rest;
       state.handGapAfterIds.clear();
-      if (!isNewRound && !isOpeningPhase(prevPhase) && prevDrawnId != null && newDrawnId == null && prevHand.length > state.seats[0].hand.length) {
+      if (prevPhase === 'openingDeal' && (msg.phase === 'playerTurn' || msg.phase === 'flowerDecision')) {
+        state.pendingHandAnim = { type: 'fullSort', dur: 280 };
+      } else if (!isNewRound && !isOpeningPhase(prevPhase) && prevDrawnId != null && newDrawnId == null && prevHand.length > state.seats[0].hand.length) {
         if (state.seats[0].hand.some(t => t.id === prevDrawnId)) {
           state.pendingHandAnim = { type: 'insertArc', tileId: prevDrawnId, slideDur: 200, arcDur: 320 };
         }
@@ -14563,6 +14708,10 @@ function applyGuestStateSync(msg) {
 
   if (app.screen !== 'game') switchScreen('game');
   else renderGame();
+
+  if (prevPhase === 'openingDeal' && (msg.phase === 'playerTurn' || msg.phase === 'flowerDecision')) {
+    flashRoundStartBanner();
+  }
 
   if (isOpeningPhase(msg.phase) && state.opening) {
     const openKey = `${state.tableId || ''}|${state.roundNumber}|${state.opening.kind}`;

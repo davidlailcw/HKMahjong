@@ -38,46 +38,175 @@
   }
 
   /**
-   * Convert physical wallMeta (clockwise ring startTileIdx) into 3D renderer side/stack coordinates.
-   * 3D sideDefs index directly matches local seat index: 0=Bottom(Self), 1=Right, 2=Top, 3=Left.
-   * Ring side order in table3d.js: 0=Top(seat2), 1=Right(seat1), 2=Bottom(seat0), 3=Left(seat3).
+   * Convert physical wallMeta (clockwise ring startTileIdx) into 3D renderer ring/seat coordinates.
+   * Ring side order (clockwise): 0=Top(seat2), 1=Right(seat1), 2=Bottom(seat0), 3=Left(seat3).
+   * Seat index: 0=Bottom(Self), 1=Right, 2=Top, 3=Left.
    */
-  function wallMetaTo3DOpen(meta, visualStacksPerSide = 14) {
-    const visS = Math.max(1, Math.floor(Number(visualStacksPerSide) || 14));
-    if (!meta) return { openSide: 2, openStack: Math.min(visS - 1, 5) };
-    if (meta.openSide != null) {
-      return {
-        openSide: ((Number(meta.openSide) || 0) % 4 + 4) % 4,
-        openStack: Math.min(visS - 1, Math.max(0, Math.floor(meta.openStack != null ? meta.openStack : 5))),
-      };
+  function wallMetaTo3DOpen(meta, visualStacksPerSide) {
+    if (!meta) {
+      const visS = Math.max(1, Math.floor(Number(visualStacksPerSide) || 18));
+      return { openSide: 2, ringSide: 0, openStack: Math.min(visS - 1, 5), globalStack: 5 };
     }
     const total = meta.total || meta.totalTiles || 144;
     const S = Math.max(1, meta.stacksPerSide || Math.floor(total / 8));
+    const visS = Math.max(1, Math.floor(Number(visualStacksPerSide) || S));
+    if (meta.openSide != null && meta.startTileIdx == null) {
+      const seat = ((Number(meta.openSide) || 0) % 4 + 4) % 4;
+      const ringSide = (2 - seat + 4) % 4;
+      const openStack = Math.min(visS - 1, Math.max(0, Math.floor(meta.openStack != null ? meta.openStack : 5)));
+      return { openSide: seat, ringSide, openStack, globalStack: ringSide * visS + openStack };
+    }
     const tilesPerSide = S * 2;
     const ringTotal = S * 8;
     const startIdx = (((Number(meta.startTileIdx) || 0) % ringTotal) + ringTotal) % ringTotal;
     const ringSide = Math.floor(startIdx / tilesPerSide) % 4;
     const openSide = (2 - ringSide + 4) % 4;
     const origStack = Math.floor((startIdx % tilesPerSide) / 2);
-    const openStack = Math.min(visS - 1, Math.max(0, Math.floor((origStack / S) * visS)));
-    return { openSide, openStack };
+    const openStack = (visS === S)
+      ? origStack
+      : Math.min(visS - 1, Math.max(0, Math.floor((origStack / S) * visS)));
+    return { openSide, ringSide, openStack, globalStack: ringSide * visS + openStack };
   }
 
   function createWallMeta(totalTiles, dealerSeat, dice) {
     const stacksPerSide = Math.floor(totalTiles / 8); // 18 for 144, 17 for 136
+    const totalStacks = stacksPerSide * 4;
     const brk = computeDiceBreak(dealerSeat, dice);
     // Map seat -> clockwise ring side index: 0=Top(seat2), 1=Right(seat1), 2=Bottom(seat0), 3=Left(seat3)
     const seatToSide = { 2: 0, 1: 1, 0: 2, 3: 3 };
-    const side = seatToSide[brk.breakSeat] != null ? seatToSide[brk.breakSeat] : 0;
-    const stackOffset = Math.min(stacksPerSide - 1, brk.sum % stacksPerSide);
-    const startTileIdx = (side * stacksPerSide + stackOffset) * 2;
+    const breakRingSide = seatToSide[brk.breakSeat] != null ? seatToSide[brk.breakSeat] : 0;
+    // Count S stacks clockwise from the break wall's left-side start; cross seamlessly to next wall if S >= stacksPerSide
+    const wallStartStack = breakRingSide * stacksPerSide;
+    const openGlobalStack = (wallStartStack + brk.sum) % totalStacks;
+    const startTileIdx = openGlobalStack * 2;
     return {
       total: totalTiles,
       stacksPerSide,
       startTileIdx,
+      breakRingSide,
+      diceSum: brk.sum,
       headConsumed: 0,
       tailConsumed: 0,
     };
+  }
+
+  /**
+   * Build the exact deterministic dealing plan for a round:
+   * - countStacks: S clockwise global stack indices skipped from breakRingSide's left-side start (1..S)
+   * - openGlobalStack: global stack index of stack (S+1), where dealing begins
+   * - split: whether the cut falls strictly inside a single wall side (splitAfterLocalStack >= 0) or at a corner
+   * - batches: 12 batches of 4×3 (2 adjacent stacks = 4 tile offsets each, CCW seat order starting at dealer)
+   * - singles: 4 steps for dealer jump-draw [48 (A_top), 52 (C_top)], then 下家 [49 (A_bot)], 對家 [50 (B_top)], 上家 [51 (B_bot)]
+   * - headAfterDeal: 53 (exact slot of C_bot!)
+   */
+  function buildDealPlan(meta, dealerSeat) {
+    const total = (meta && meta.total) || 144;
+    const S = (meta && meta.stacksPerSide) || Math.floor(total / 8);
+    const totalStacks = S * 4;
+    const dealer = ((Number(dealerSeat) || 0) % 4 + 4) % 4;
+    const startTileIdx = (((Number(meta && meta.startTileIdx) || 0) % total) + total) % total;
+    const openGlobalStack = Math.floor(startTileIdx / 2) % totalStacks;
+    const diceSum = Math.max(3, Math.min(18, Number(meta && meta.diceSum) || 8));
+    const breakRingSide = (meta && meta.breakRingSide != null)
+      ? (((Number(meta.breakRingSide) || 0) % 4 + 4) % 4)
+      : Math.floor((((openGlobalStack - diceSum) % totalStacks + totalStacks) % totalStacks) / S);
+
+    const wallStartStack = breakRingSide * S;
+    const countStacks = [];
+    for (let i = 0; i < diceSum; i++) {
+      const gStack = (wallStartStack + i) % totalStacks;
+      countStacks.push({
+        step: i + 1,
+        globalStack: gStack,
+        ringSide: Math.floor(gStack / S),
+        localStack: gStack % S,
+      });
+    }
+
+    const openRingSide = Math.floor(openGlobalStack / S);
+    const openLocalStack = openGlobalStack % S;
+    // Cut sits strictly inside a single wall side whenever openLocalStack > 0
+    const split = openLocalStack > 0
+      ? { inSide: true, ringSide: openRingSide, cutBeforeLocalStack: openLocalStack }
+      : { inSide: false, ringSide: openRingSide, cutBeforeLocalStack: 0 };
+
+    const batches = [];
+    let cursorOffset = 0;
+    for (let round = 0; round < 3; round++) {
+      for (let o = 0; o < 4; o++) {
+        const seat = (dealer + o) % 4;
+        const offsets = [cursorOffset, cursorOffset + 1, cursorOffset + 2, cursorOffset + 3];
+        batches.push({
+          kind: 'batch4',
+          round,
+          seat,
+          offsets,
+          globalStacks: [
+            (openGlobalStack + Math.floor(cursorOffset / 2)) % totalStacks,
+            (openGlobalStack + Math.floor(cursorOffset / 2) + 1) % totalStacks,
+          ],
+        });
+        cursorOffset += 4;
+      }
+    }
+
+    // Dealer jump-draw (A_top=48, C_top=52), then 下家 A_bot=49, 對家 B_top=50, 上家 B_bot=51 -> head stops at 53 (C_bot)
+    const singles = [
+      { kind: 'jump2', seat: dealer,           offsets: [48, 52], isJump: true },
+      { kind: 'single1', seat: (dealer + 1) % 4, offsets: [49],     isJump: false },
+      { kind: 'single1', seat: (dealer + 2) % 4, offsets: [50],     isJump: false },
+      { kind: 'single1', seat: (dealer + 3) % 4, offsets: [51],     isJump: false },
+    ];
+
+    return {
+      total,
+      stacksPerSide: S,
+      totalStacks,
+      startTileIdx,
+      breakRingSide,
+      diceSum,
+      openGlobalStack,
+      openRingSide,
+      openLocalStack,
+      split,
+      countStacks,
+      batches,
+      singles,
+      headAfterDeal: 53,
+    };
+  }
+
+  /**
+   * Compute per-tile presence Uint8Array(total) in clockwise ring order (0=Top L->R, 1=Right T->B, 2=Bottom R->L, 3=Left B->T).
+   * If removedHeadOffsets (Set/Array of head offsets from startTileIdx) is provided, uses that exact set for head removal
+   * (enabling non-contiguous dealer jump-draw visualization where slot 52 is gone while 49..51 and 53 remain!).
+   */
+  function computeWallPresence(meta, removedHeadOffsets = null) {
+    const total = (meta && meta.total) || 144;
+    const startIdx = (((Number(meta && meta.startTileIdx) || 0) % total) + total) % total;
+    const present = new Uint8Array(total);
+    present.fill(1);
+
+    if (removedHeadOffsets != null) {
+      for (const off of removedHeadOffsets) {
+        const idx = ((startIdx + off) % total + total) % total;
+        present[idx] = 0;
+      }
+    } else {
+      const head = Math.min(total, (meta && meta.headConsumed) || 0);
+      for (let i = 0; i < head; i++) {
+        present[(startIdx + i) % total] = 0;
+      }
+    }
+
+    const tail = Math.min(total, (meta && meta.tailConsumed) || 0);
+    for (let i = 0; i < tail; i++) {
+      const stackBack = Math.floor(i / 2) + 1;
+      const tailStackBase = (startIdx - stackBack * 2 + total * 4) % total;
+      const idx = (tailStackBase + (i % 2)) % total; // upper (0) first, then lower (1)
+      present[idx] = 0;
+    }
+    return present;
   }
 
   /**
@@ -87,20 +216,7 @@
   function computeWallState(meta) {
     const total = meta.total || 144;
     const S = meta.stacksPerSide || Math.floor(total / 8);
-    const present = new Uint8Array(total);
-    present.fill(1);
-
-    const head = Math.min(total, meta.headConsumed || 0);
-    for (let i = 0; i < head; i++) {
-      present[(meta.startTileIdx + i) % total] = 0;
-    }
-    const tail = Math.min(total - head, meta.tailConsumed || 0);
-    for (let i = 0; i < tail; i++) {
-      const stackBack = Math.floor(i / 2) + 1;
-      const tailStackBase = (meta.startTileIdx - stackBack * 2 + total * 4) % total;
-      const idx = (tailStackBase + (i % 2)) % total; // upper (0) first, then lower (1)
-      present[idx] = 0;
-    }
+    const present = computeWallPresence(meta, null);
 
     // Build 4 arrays of stack states: [top, right, bottom, left]
     const sides = [[], [], [], []];
@@ -225,6 +341,8 @@
     computeDiceBreak,
     wallMetaTo3DOpen,
     createWallMeta,
+    buildDealPlan,
+    computeWallPresence,
     computeWallState,
     renderAllWalls,
     renderStandingRackHTML,

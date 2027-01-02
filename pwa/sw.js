@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hkmahjong-pwa-v39';
+const CACHE_NAME = 'hkmahjong-pwa-v40';
 const ASSETS = [
   './',
   './index.html',

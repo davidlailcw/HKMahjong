@@ -474,6 +474,118 @@
     });
   }
 
+  // ---- Batch 2 Dealing Ceremony WebAudio (Stack Count Tick, Cut, Deal Batch / Jump, Stand & Sort) ----
+  function playStackTick(stepIdx = 0, isCut = false) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (isCut) {
+      // Crisp tile-wall separation clack + subtle golden ring
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920, t);
+      osc.frequency.exponentialRampToValueAtTime(310, t + 0.055);
+      g.gain.setValueAtTime(0.11, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.08);
+
+      const chime = ctx.createOscillator();
+      const cg = ctx.createGain();
+      chime.type = 'sine';
+      chime.frequency.setValueAtTime(784, t + 0.02);
+      cg.gain.setValueAtTime(0.065, t + 0.02);
+      cg.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      chime.connect(cg);
+      cg.connect(ctx.destination);
+      chime.start(t + 0.02);
+      chime.stop(t + 0.24);
+      return;
+    }
+    const pitch = 520 + ((Number(stepIdx) || 0) % 6) * 42;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(pitch, t);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.72, t + 0.026);
+    g.gain.setValueAtTime(0.048, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.036);
+  }
+
+  function playDealBatch(isJump = false) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (noiseBuf) {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(isJump ? 1850 : 1280, t);
+      filt.Q.setValueAtTime(1.5, t);
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(isJump ? 0.085 : 0.06, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+      src.connect(filt);
+      filt.connect(ng);
+      ng.connect(ctx.destination);
+      src.start(t);
+    }
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(isJump ? 960 : 660, t);
+    osc.frequency.exponentialRampToValueAtTime(isJump ? 540 : 280, t + 0.042);
+    g.gain.setValueAtTime(isJump ? 0.09 : 0.065, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.052);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + 0.058);
+
+    if (isJump) {
+      // Bright second tap for the jumped C_top tile
+      const o2 = ctx.createOscillator();
+      const g2 = ctx.createGain();
+      o2.type = 'sine';
+      o2.frequency.setValueAtTime(1046.5, t + 0.095);
+      g2.gain.setValueAtTime(0.085, t + 0.095);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      o2.connect(g2);
+      g2.connect(ctx.destination);
+      o2.start(t + 0.095);
+      o2.stop(t + 0.25);
+    }
+  }
+
+  function playHandStandSort() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const base = ctx.currentTime;
+    // Crisp cascading ivory sweep as all hands flip upright and align
+    for (let i = 0; i < 4; i++) {
+      const t = base + i * 0.032;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(740 + i * 110, t);
+      osc.frequency.exponentialRampToValueAtTime(340 + i * 45, t + 0.034);
+      g.gain.setValueAtTime(0.062, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.048);
+    }
+  }
+
   global.HKTactile = {
     initHaptics,
     setSoundEnabled,
@@ -496,6 +608,9 @@
     playDiceHit,
     playWallTick,
     playDealerChime,
+    playStackTick,
+    playDealBatch,
+    playHandStandSort,
     isStageRotated,
     toStageDelta,
     triggerTableShake,

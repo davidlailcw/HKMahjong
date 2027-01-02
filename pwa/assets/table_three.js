@@ -1454,6 +1454,46 @@
       blending: THREE.AdditiveBlending,
     });
 
+    const WALL_TILE_SCALE = 0.79;
+    const stackBeaconGeo = new THREE.PlaneGeometry(TILE_W * WALL_TILE_SCALE * 1.38, TILE_H * WALL_TILE_SCALE * 1.32);
+    const stackBeaconMat = new THREE.MeshBasicMaterial({
+      map: goldBaseMat.map,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const stackBeaconMesh = new THREE.Mesh(stackBeaconGeo, stackBeaconMat);
+    stackBeaconMesh.rotation.order = 'YXZ';
+    stackBeaconMesh.rotation.x = -Math.PI / 2;
+    stackBeaconMesh.visible = false;
+    stackBeaconMesh.raycast = noopRaycast;
+    scene.add(stackBeaconMesh);
+
+    const openCapMat = new THREE.MeshBasicMaterial({
+      map: goldBaseMat.map,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const openCapMesh = new THREE.Mesh(stackBeaconGeo, openCapMat);
+    openCapMesh.rotation.order = 'YXZ';
+    openCapMesh.rotation.x = -Math.PI / 2;
+    openCapMesh.visible = false;
+    openCapMesh.raycast = noopRaycast;
+    scene.add(openCapMesh);
+
+    const jumpGlowGeo = new THREE.PlaneGeometry(TILE_W * 1.32, TILE_H * 1.24);
+    const jumpGlowMat = new THREE.MeshBasicMaterial({
+      map: goldBaseMat.map,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+
     // Foreground 3D Self Hand Anchor (attached to camera space, exact 1.0 scale, FLUSH TO BOTTOM)
     const selfHandAnchor = new THREE.Group();
     scene.add(camera);
@@ -1472,6 +1512,9 @@
     let claimableDiscardMesh = null;
     let claimBasePos = new THREE.Vector3();
     let oppRackNodes = { 1: [], 2: [], 3: [] };
+    let wallSlotEntries = []; // Indexed by clockwise tile slot 0..total-1 -> { mesh, topSeam, globalStack, ringSide, localStack, isTop, baseX, baseY, baseZ, rotY }
+    let wallCurrentStacksPerSide = 18;
+    let wallCurrentTotalTiles = 144;
     let oppAnim = null;
     let drawFlyAnim = null;
     let introAnim = null;
@@ -1743,153 +1786,221 @@
     let lastTailWallPos = new THREE.Vector3(4.5, TILE_D * 1.5, -8.00);
     let flyingHideHandTileId = null;
 
-    // ---- Build Realistic 4-Sided Double-Tier Tile Walls ----
+    // ---- Clockwise Ring Wall Geometry (EXACT 1:1 match with table3d.js: 0=Top L->R, 1=Right T->B, 2=Bottom R->L, 3=Left B->T) ----
+    const WALL_DIST = 8.00;
+    const WALL_STEP_W = TILE_W * WALL_TILE_SCALE * 1.004;
+    const WALL_BOT_Y = (TILE_D * WALL_TILE_SCALE) / 2 + 0.002;
+    const WALL_TOP_Y = (TILE_D * WALL_TILE_SCALE) * 1.5 + 0.004;
+    const WALL_SEAM_Y = (TILE_D * WALL_TILE_SCALE) + 0.003;
+    const RING_SIDE_DEFS = [
+      { ringSide: 0, seat: 2, rotY: Math.PI,      posFn: (a) => [a, -WALL_DIST],  tx:  1, tz:  0 }, // Top: Left -> Right (CW)
+      { ringSide: 1, seat: 1, rotY: Math.PI / 2,  posFn: (a) => [WALL_DIST, a],   tx:  0, tz:  1 }, // Right: Top -> Bottom (CW)
+      { ringSide: 2, seat: 0, rotY: 0,            posFn: (a) => [-a, WALL_DIST],  tx: -1, tz:  0 }, // Bottom: Right -> Left (CW)
+      { ringSide: 3, seat: 3, rotY: -Math.PI / 2, posFn: (a) => [-WALL_DIST, -a], tx:  0, tz: -1 }, // Left: Bottom -> Top (CW)
+    ];
+
+    function getRingStackPose(globalStack, isTop, stacksPerSide = wallCurrentStacksPerSide, splitOpt = null) {
+      const S = Math.max(1, stacksPerSide || 18);
+      const totalStacks = S * 4;
+      const g = ((globalStack % totalStacks) + totalStacks) % totalStacks;
+      const ringSide = Math.floor(g / S);
+      const k = g % S;
+      const rd = RING_SIDE_DEFS[ringSide];
+      const spanStart = -((S - 1) * WALL_STEP_W) / 2;
+      const a = spanStart + k * WALL_STEP_W;
+      let [wx, wz] = rd.posFn(a);
+      if (splitOpt && splitOpt.inSide && splitOpt.ringSide === ringSide && splitOpt.amount > 0) {
+        const dir = (k < splitOpt.cutBeforeLocalStack) ? -1 : 1;
+        wx += rd.tx * dir * splitOpt.amount;
+        wz += rd.tz * dir * splitOpt.amount;
+      }
+      return {
+        x: wx,
+        y: isTop ? WALL_TOP_Y : WALL_BOT_Y,
+        z: wz,
+        rotY: rd.rotY,
+        ringSide,
+        localStack: k,
+        tx: rd.tx,
+        tz: rd.tz,
+      };
+    }
+
+    // ---- Build Realistic 4-Sided Double-Tier Tile Walls (1:1 18 stacks/side for 144 tiles, 17 for 136 tiles) ----
     function buildWalls(data) {
       wallGroup.visible = data.showWalls !== false;
-      const WALL_DIST = 8.00;
-      const wallStacksPerSide = 14;
-      const wallStepW = TILE_W * 1.002; // Seamless tight packing matching REF6C05007.jpg
-      const WALL_BOT_Y = TILE_D / 2 + 0.002;
-      const WALL_TOP_Y = TILE_D * 1.5 + 0.004;
-      const WALL_SEAM_Y = TILE_D + 0.003;
-      const wallSpanStart = -((wallStacksPerSide - 1) * wallStepW) / 2;
-      const sideDefs = [
-        { side: 0, rotY: 0,            posFn: (a) => [a, WALL_DIST] },
-        { side: 1, rotY: Math.PI / 2,  posFn: (a) => [WALL_DIST, -a] },
-        { side: 2, rotY: Math.PI,      posFn: (a) => [-a, -WALL_DIST] },
-        { side: 3, rotY: -Math.PI / 2, posFn: (a) => [-WALL_DIST, a] },
-      ];
-
-      const totalStacks = wallStacksPerSide * 4;
-      const totalVisualTiles = totalStacks * 2;
-      const slotPos = (startLinear, stepIdx, isTop) => {
-        const sClamped = ((stepIdx % totalStacks) + totalStacks) % totalStacks;
-        const lin = (startLinear + sClamped) % totalStacks;
-        const side = Math.floor(lin / wallStacksPerSide);
-        const k = lin % wallStacksPerSide;
-        const wd = sideDefs[side];
-        const a = wallSpanStart + k * wallStepW;
-        const [wx, wz] = wd.posFn(a);
-        return new THREE.Vector3(wx, isTop ? WALL_TOP_Y : WALL_BOT_Y, wz);
-      };
+      wallSlotEntries = [];
 
       const addWallTierSeam = (wx, wz, rotY) => {
         const ao = new THREE.Mesh(wallTierAoGeo, wallTierAoMat);
         ao.rotation.order = 'YXZ';
         ao.rotation.x = -Math.PI / 2;
         ao.rotation.y = rotY;
+        ao.scale.set(WALL_TILE_SCALE, WALL_TILE_SCALE, 1);
         ao.position.set(wx, WALL_SEAM_Y, wz);
         ao.raycast = noopRaycast;
         wallGroup.add(ao);
+        return ao;
       };
 
       const hasLiveWall = data.wallMeta != null || (data.useLiveWallCount && data.wallLeft != null);
       if (hasLiveWall) {
-        const wm = data.wallMeta || { totalTiles: 144, headConsumed: Math.max(0, 144 - (data.wallLeft || 0)), tailConsumed: 0, openSide: 2, openStack: 5 };
-        const scale = totalVisualTiles / Math.max(1, wm.totalTiles || wm.total || 144);
-        const headVis = Math.min(totalVisualTiles, Math.round((wm.headConsumed || 0) * scale));
-        const tailVis = Math.min(totalVisualTiles - headVis, Math.round((wm.tailConsumed || 0) * scale));
-        let openSide = 2;
-        let openStack = 5;
-        if (global.HKTable3D && typeof global.HKTable3D.wallMetaTo3DOpen === 'function') {
-          const resolved = global.HKTable3D.wallMetaTo3DOpen(wm, wallStacksPerSide);
-          openSide = resolved.openSide;
-          openStack = resolved.openStack;
+        const wm = data.wallMeta || {
+          total: 144,
+          stacksPerSide: 18,
+          startTileIdx: 10,
+          headConsumed: Math.max(0, 144 - (data.wallLeft || 0)),
+          tailConsumed: 0,
+        };
+        const totalTiles = wm.total || wm.totalTiles || 144;
+        const stacksPerSide = wm.stacksPerSide || Math.floor(totalTiles / 8) || 18;
+        const totalStacks = stacksPerSide * 4;
+        wallCurrentStacksPerSide = stacksPerSide;
+        wallCurrentTotalTiles = totalStacks * 2;
+        wallSlotEntries = new Array(wallCurrentTotalTiles).fill(null);
+
+        let startTileIdx = 0;
+        if (wm.startTileIdx != null) {
+          startTileIdx = ((wm.startTileIdx % wallCurrentTotalTiles) + wallCurrentTotalTiles) % wallCurrentTotalTiles;
         } else if (wm.openSide != null) {
-          openSide = ((wm.openSide % 4) + 4) % 4;
-          openStack = Math.min(wallStacksPerSide - 1, Math.max(0, wm.openStack != null ? wm.openStack : 5));
-        } else if (wm.startTileIdx != null) {
-          const tot = wm.total || wm.totalTiles || 144;
-          const origS = Math.max(1, wm.stacksPerSide || Math.floor(tot / 8));
-          const ringTotal = origS * 8;
-          const sIdx = (((wm.startTileIdx % ringTotal) + ringTotal) % ringTotal);
-          const ringSide = Math.floor(sIdx / (origS * 2)) % 4;
-          openSide = (2 - ringSide + 4) % 4;
-          openStack = Math.min(wallStacksPerSide - 1, Math.max(0, Math.floor((Math.floor((sIdx % (origS * 2)) / 2) / origS) * wallStacksPerSide)));
+          const rs = (2 - (((wm.openSide % 4) + 4) % 4) + 4) % 4;
+          const os = Math.min(stacksPerSide - 1, Math.max(0, wm.openStack != null ? wm.openStack : 5));
+          startTileIdx = (rs * stacksPerSide + os) * 2;
         }
-        const startLinear = openSide * wallStacksPerSide + openStack;
 
-        // Record exact 3D coordinates of next & most-recently-consumed head/tail tiles!
-        const nextHeadOrder = Math.min(totalVisualTiles - 1, Math.max(0, headVis));
-        const prevHeadOrder = Math.min(totalVisualTiles - 1, Math.max(0, headVis - 1));
-        nextHeadWallPos = slotPos(startLinear, Math.floor(nextHeadOrder / 2), nextHeadOrder % 2 === 0);
-        lastHeadWallPos = slotPos(startLinear, Math.floor(prevHeadOrder / 2), prevHeadOrder % 2 === 0);
+        const headConsumed = Math.min(wallCurrentTotalTiles, Math.max(0, wm.headConsumed || 0));
+        const tailConsumed = Math.min(wallCurrentTotalTiles - headConsumed, Math.max(0, wm.tailConsumed || 0));
 
-        const nextTailOrder = Math.min(totalVisualTiles - 1, Math.max(0, tailVis));
-        const prevTailOrder = Math.min(totalVisualTiles - 1, Math.max(0, tailVis - 1));
-        nextTailWallPos = slotPos(startLinear, totalStacks - 1 - Math.floor(nextTailOrder / 2), nextTailOrder % 2 === 0);
-        lastTailWallPos = slotPos(startLinear, totalStacks - 1 - Math.floor(prevTailOrder / 2), prevTailOrder % 2 === 0);
+        // Exact 1:1 per-tile presence (clockwise head, counter-clockwise tail)
+        let present;
+        if (global.HKTable3D && typeof global.HKTable3D.computeWallPresence === 'function') {
+          present = global.HKTable3D.computeWallPresence({
+            total: wallCurrentTotalTiles,
+            stacksPerSide,
+            startTileIdx,
+            headConsumed,
+            tailConsumed,
+          }, null);
+        } else {
+          present = new Uint8Array(wallCurrentTotalTiles);
+          present.fill(1);
+          for (let i = 0; i < headConsumed; i++) present[(startTileIdx + i) % wallCurrentTotalTiles] = 0;
+          for (let i = 0; i < tailConsumed; i++) {
+            const stackBack = Math.floor(i / 2) + 1;
+            const tailStackBase = (startTileIdx - stackBack * 2 + wallCurrentTotalTiles * 4) % wallCurrentTotalTiles;
+            present[(tailStackBase + (i % 2)) % wallCurrentTotalTiles] = 0;
+          }
+        }
 
-        for (let step = 0; step < totalStacks; step++) {
-          const lin = (startLinear + step) % totalStacks;
-          const side = Math.floor(lin / wallStacksPerSide);
-          const k = lin % wallStacksPerSide;
-          const wd = sideDefs[side];
-          const a = wallSpanStart + k * wallStepW;
-          const [wx, wz] = wd.posFn(a);
+        // Exact 3D world coordinates for next & last head/tail draws (clockwise head, CCW tail)
+        const tileSlotToVec3 = (tileIdx) => {
+          const idx = ((tileIdx % wallCurrentTotalTiles) + wallCurrentTotalTiles) % wallCurrentTotalTiles;
+          const gStack = Math.floor(idx / 2);
+          const isTop = (idx % 2 === 0);
+          const pose = getRingStackPose(gStack, isTop, stacksPerSide, null);
+          return new THREE.Vector3(pose.x, pose.y, pose.z);
+        };
+        const tailOrderToTileIdx = (ord) => {
+          const o = Math.max(0, ord);
+          const stackBack = Math.floor(o / 2) + 1;
+          const base = (startTileIdx - stackBack * 2 + wallCurrentTotalTiles * 4) % wallCurrentTotalTiles;
+          return (base + (o % 2)) % wallCurrentTotalTiles;
+        };
 
-          const headTopOrder = step * 2;
-          const headBotOrder = step * 2 + 1;
-          const revStep = totalStacks - 1 - step;
-          const tailTopOrder = revStep * 2;
-          const tailBotOrder = revStep * 2 + 1;
+        nextHeadWallPos = tileSlotToVec3(startTileIdx + Math.min(wallCurrentTotalTiles - 1, headConsumed));
+        lastHeadWallPos = tileSlotToVec3(startTileIdx + Math.max(0, headConsumed - 1));
+        nextTailWallPos = tileSlotToVec3(tailOrderToTileIdx(Math.min(wallCurrentTotalTiles - 1, tailConsumed)));
+        lastTailWallPos = tileSlotToVec3(tailOrderToTileIdx(Math.max(0, tailConsumed - 1)));
 
-          const aliveTop = (headTopOrder >= headVis) && (tailTopOrder >= tailVis);
-          const aliveBot = (headBotOrder >= headVis) && (tailBotOrder >= tailVis);
+        for (let gStack = 0; gStack < totalStacks; gStack++) {
+          const upIdx = gStack * 2;
+          const loIdx = gStack * 2 + 1;
+          const aliveTop = present[upIdx] === 1;
+          const aliveBot = present[loIdx] === 1;
           if (!aliveTop && !aliveBot) continue;
+
+          const pBot = getRingStackPose(gStack, false, stacksPerSide, null);
+          const pTop = getRingStackPose(gStack, true, stacksPerSide, null);
+          let seamMesh = null;
 
           if (aliveBot) {
             const wb = buildTileMesh(-1);
             wb.rotation.order = 'YXZ';
             wb.rotation.x = Math.PI / 2;
-            wb.rotation.y = wd.rotY;
-            wb.position.set(wx, WALL_BOT_Y, wz);
+            wb.rotation.y = pBot.rotY;
+            wb.scale.setScalar(WALL_TILE_SCALE);
+            wb.position.set(pBot.x, pBot.y, pBot.z);
             wallGroup.add(wb);
+            wallSlotEntries[loIdx] = {
+              mesh: wb, topSeam: null, globalStack: gStack, ringSide: pBot.ringSide,
+              localStack: pBot.localStack, isTop: false, baseX: pBot.x, baseY: pBot.y, baseZ: pBot.z,
+              rotY: pBot.rotY, tx: pBot.tx, tz: pBot.tz,
+            };
           }
           if (aliveTop && aliveBot) {
-            addWallTierSeam(wx, wz, wd.rotY);
+            seamMesh = addWallTierSeam(pBot.x, pBot.z, pBot.rotY);
+            if (wallSlotEntries[loIdx]) wallSlotEntries[loIdx].topSeam = seamMesh;
           }
           if (aliveTop) {
             const wt = buildTileMesh(-1);
             wt.rotation.order = 'YXZ';
             wt.rotation.x = Math.PI / 2;
-            wt.rotation.y = wd.rotY;
-            wt.position.set(wx, aliveBot ? WALL_TOP_Y : WALL_BOT_Y, wz);
+            wt.rotation.y = pTop.rotY;
+            wt.scale.setScalar(WALL_TILE_SCALE);
+            const yUse = aliveBot ? pTop.y : pBot.y;
+            wt.position.set(pTop.x, yUse, pTop.z);
             wallGroup.add(wt);
+            wallSlotEntries[upIdx] = {
+              mesh: wt, topSeam: seamMesh, globalStack: gStack, ringSide: pTop.ringSide,
+              localStack: pTop.localStack, isTop: true, baseX: pTop.x, baseY: yUse, baseZ: pTop.z,
+              rotY: pTop.rotY, tx: pTop.tx, tz: pTop.tz,
+            };
           }
         }
         return;
       }
 
-      // Sandbox fallback wall (also records valid head & tail coordinates)
-      const startLinear = 2 * wallStacksPerSide + 4;
-      nextHeadWallPos = slotPos(startLinear, 0, false);
-      lastHeadWallPos = slotPos(startLinear, 0, true);
-      nextTailWallPos = slotPos(startLinear, totalStacks - 1, true);
-      lastTailWallPos = slotPos(startLinear, totalStacks - 1, true);
+      // Sandbox fallback wall (18 stacks/side clockwise)
+      const fallbackS = 18;
+      wallCurrentStacksPerSide = fallbackS;
+      wallCurrentTotalTiles = fallbackS * 8;
+      const pH = getRingStackPose(4, true, fallbackS, null);
+      nextHeadWallPos = new THREE.Vector3(pH.x, pH.y, pH.z);
+      lastHeadWallPos = nextHeadWallPos.clone();
+      const pT = getRingStackPose(3, true, fallbackS, null);
+      nextTailWallPos = new THREE.Vector3(pT.x, pT.y, pT.z);
+      lastTailWallPos = nextTailWallPos.clone();
 
-      const wallDef = [
-        { side: 0, rotY: 0,            posFn: (a) => [a, WALL_DIST],   skipStart: 1, skipEnd: 2 },
-        { side: 1, rotY: Math.PI / 2,  posFn: (a) => [WALL_DIST, -a],  skipStart: 0, skipEnd: 5 },
-        { side: 2, rotY: Math.PI,      posFn: (a) => [-a, -WALL_DIST], skipStart: 4, skipEnd: 0 },
-        { side: 3, rotY: -Math.PI / 2, posFn: (a) => [-WALL_DIST, a],  skipStart: 0, skipEnd: 3 },
+      const skipMap = [
+        { ringSide: 0, skipStart: 4, skipEnd: 0 },
+        { ringSide: 1, skipStart: 0, skipEnd: 5 },
+        { ringSide: 2, skipStart: 1, skipEnd: 2 },
+        { ringSide: 3, skipStart: 0, skipEnd: 3 },
       ];
-      for (const wd of wallDef) {
-        for (let k = 0; k < wallStacksPerSide; k++) {
-          if (k < wd.skipStart || k >= wallStacksPerSide - wd.skipEnd) continue;
-          const a = wallSpanStart + k * wallStepW;
-          const [wx, wz] = wd.posFn(a);
-          const hasTop = !(wd.side === 2 && k === wd.skipStart);
-          for (let tier = 0; tier < 2; tier++) {
-            if (tier === 1 && !hasTop) continue;
+      for (const sm of skipMap) {
+        for (let k = 0; k < fallbackS; k++) {
+          if (k < sm.skipStart || k >= fallbackS - sm.skipEnd) continue;
+          const gStack = sm.ringSide * fallbackS + k;
+          const pBot = getRingStackPose(gStack, false, fallbackS, null);
+          const pTop = getRingStackPose(gStack, true, fallbackS, null);
+          const hasTop = !(sm.ringSide === 0 && k === sm.skipStart);
+          const wb = buildTileMesh(-1);
+          wb.rotation.order = 'YXZ';
+          wb.rotation.x = Math.PI / 2;
+          wb.rotation.y = pBot.rotY;
+          wb.scale.setScalar(WALL_TILE_SCALE);
+          wb.position.set(pBot.x, pBot.y, pBot.z);
+          wallGroup.add(wb);
+          if (hasTop) {
+            addWallTierSeam(pBot.x, pBot.z, pBot.rotY);
             const wt = buildTileMesh(-1);
             wt.rotation.order = 'YXZ';
             wt.rotation.x = Math.PI / 2;
-            wt.rotation.y = wd.rotY;
-            wt.position.set(wx, tier === 0 ? WALL_BOT_Y : WALL_TOP_Y, wz);
+            wt.rotation.y = pTop.rotY;
+            wt.scale.setScalar(WALL_TILE_SCALE);
+            wt.position.set(pTop.x, pTop.y, pTop.z);
             wallGroup.add(wt);
           }
-          if (hasTop) addWallTierSeam(wx, wz, wd.rotY);
         }
       }
     }
@@ -2360,13 +2471,22 @@
       wallHighlightMesh.visible = true;
 
       if (wallGroup.visible) {
-        wallHighlightTopMesh.position.set(sp.x, TILE_D * 2 + 0.045, sp.z);
+        wallHighlightTopMesh.position.set(sp.x, TILE_D * WALL_TILE_SCALE * 2 + 0.045, sp.z);
         wallHighlightTopMesh.rotation.y = sp.rotY;
         wallHighlightTopMat.opacity = opacity * 0.68;
         wallHighlightTopMesh.visible = true;
       } else {
         wallHighlightTopMesh.visible = false;
         wallHighlightTopMat.opacity = 0;
+      }
+    }
+
+    function resetWallSplitOffsets() {
+      for (let i = 0; i < wallSlotEntries.length; i++) {
+        const e = wallSlotEntries[i];
+        if (!e || !e.mesh) continue;
+        e.mesh.position.set(e.baseX, e.baseY, e.baseZ);
+        if (e.topSeam) e.topSeam.position.set(e.baseX, WALL_SEAM_Y, e.baseZ);
       }
     }
 
@@ -2377,8 +2497,243 @@
       }
       introDisposables = [];
       positionWallHighlight(null, 0);
+      stackBeaconMesh.visible = false;
+      stackBeaconMat.opacity = 0;
+      openCapMesh.visible = false;
+      openCapMat.opacity = 0;
       dealerGlowMat.opacity = 0;
+      resetWallSplitOffsets();
       renderer.shadowMap.needsUpdate = true;
+    }
+
+    // Authentic face-down "4 隻 2 棟" (2 stacks × 2 tiers per block) landing coordinates in front of each seat
+    const DEAL_TILE_SCALE = 0.86;
+    const DEAL_STEP_W = TILE_W * DEAL_TILE_SCALE * 1.005;
+    const DEAL_BLOCK_GAP = 0.18;
+    const DEAL_BOT_Y = (TILE_D * DEAL_TILE_SCALE) / 2 + 0.004;
+    const DEAL_TOP_Y = (TILE_D * DEAL_TILE_SCALE) * 1.5 + 0.006;
+
+    function getDealtStackPose(seat, slotIdx) {
+      const s = ((Number(seat) || 0) % 4 + 4) % 4;
+      const idx = Math.max(0, Math.min(13, Math.floor(slotIdx)));
+      let stackPos = 0;
+      let isTop = false;
+      if (idx < 12) {
+        const block = Math.floor(idx / 4); // 0, 1, 2
+        const inBlock = idx % 4;
+        const stackInBlock = Math.floor(inBlock / 2); // 0 or 1 (2 stacks side by side!)
+        isTop = (inBlock % 2 === 0); // upper tile first, lower tile beneath -> 2 tiers!
+        stackPos = block * (2 * DEAL_STEP_W + DEAL_BLOCK_GAP) + stackInBlock * DEAL_STEP_W;
+      } else {
+        // Extra jump/single tiles sit cleanly as 7th stack beside block 2 (bottom=12, top=13 for dealer)
+        stackPos = 3 * (2 * DEAL_STEP_W + DEAL_BLOCK_GAP);
+        isTop = (idx === 13);
+      }
+      const totalSpan = 6 * DEAL_STEP_W + 3 * DEAL_BLOCK_GAP;
+      const a = stackPos - totalSpan / 2;
+      const y = isTop ? DEAL_TOP_Y : DEAL_BOT_Y;
+      if (s === 0) return { x: a,      y, z:  10.65, rotY: 0 };
+      if (s === 1) return { x:  11.35, y, z: -a,     rotY: Math.PI / 2 };
+      if (s === 2) return { x: -a,     y, z: -10.85, rotY: Math.PI };
+      return             { x: -11.35,  y, z:  a,     rotY: -Math.PI / 2 };
+    }
+
+    function applyWallCutSplit(splitInfo, amount) {
+      if (!splitInfo || !splitInfo.inSide) return;
+      for (let i = 0; i < wallSlotEntries.length; i++) {
+        const e = wallSlotEntries[i];
+        if (!e || !e.mesh || e.ringSide !== splitInfo.ringSide) continue;
+        const dir = (e.localStack < splitInfo.cutBeforeLocalStack) ? -1 : 1;
+        const nx = e.baseX + e.tx * dir * amount;
+        const nz = e.baseZ + e.tz * dir * amount;
+        e.mesh.position.set(nx, e.baseY, nz);
+        if (e.topSeam) e.topSeam.position.set(nx, WALL_SEAM_Y, nz);
+      }
+    }
+
+    function hideWallTileAtOffset(startTileIdx, headOffset) {
+      const total = wallCurrentTotalTiles || 144;
+      const idx = ((startTileIdx + headOffset) % total + total) % total;
+      const e = wallSlotEntries[idx];
+      if (e && e.mesh) {
+        e.mesh.visible = false;
+        if (e.topSeam) e.topSeam.visible = false;
+      }
+      return idx;
+    }
+
+    function playDealingIntro(cfg = {}) {
+      clearIntroMeshes();
+      introAnim = null;
+
+      const plan = cfg.plan;
+      if (!plan) return { totalMs: 0 };
+
+      const dealerSeat = ((Number(cfg.dealerSeat) || 0) % 4 + 4) % 4;
+      const speedScale = Math.max(0.45, Math.min(2.0, Number(cfg.speedScale) || 1.0));
+      const showWalls = cfg.showWalls !== false && wallGroup.visible;
+      const S = (ms) => Math.round(ms * speedScale);
+      const splitMax = 0.13; // ±0.13 -> 0.26 total cut gap, guaranteed inside green felt & clear of corners!
+
+      const seatFillCount = [0, 0, 0, 0];
+      const flights = [];
+      const landedMeshes = []; // All face-down dealt meshes to flip/stand up together after 0.5s hold!
+
+      if (!showWalls) {
+        // Degraded fast path when showWalls3D is OFF: place neat face-down 4-tile-2-stack blocks -> 0.5s hold -> open
+        for (let seat = 0; seat < 4; seat++) {
+          const cnt = seat === dealerSeat ? 14 : 13;
+          for (let slot = 0; slot < cnt; slot++) {
+            const lp = getDealtStackPose(seat, slot);
+            const m = buildTileMesh(-1);
+            m.rotation.order = 'YXZ';
+            m.rotation.set(Math.PI / 2, lp.rotY, 0);
+            m.scale.setScalar(DEAL_TILE_SCALE);
+            m.position.set(lp.x, lp.y, lp.z);
+            m.userData.tileMesh.raycast = noopRaycast;
+            introGroup.add(m);
+            landedMeshes.push({ mesh: m, seat, lp });
+          }
+        }
+        const tHoldEnd = S(500);
+        const tTotal = tHoldEnd + S(260);
+        introAnim = {
+          type: 'dealing',
+          start: 0,
+          showWalls: false,
+          plan,
+          dealerSeat,
+          splitMax: 0,
+          tCountEnd: 0,
+          tCutEnd: 0,
+          tSinglesEnd: 0,
+          tHoldEnd,
+          tTotal,
+          lastCountStep: plan.countStacks.length,
+          cutFired: true,
+          openFired: false,
+          flights: [],
+          landedMeshes,
+          removedTotal: 53,
+          onBeat: typeof cfg.onBeat === 'function' ? cfg.onBeat : null,
+          onDone: typeof cfg.onDone === 'function' ? cfg.onDone : null,
+        };
+        if (introAnim.onBeat) introAnim.onBeat('holdClosed', { removedTotal: 53 });
+        renderer.shadowMap.needsUpdate = true;
+        return { totalMs: tTotal };
+      }
+
+      // Full 3D wall path: Count 1..S -> Cut split -> 4×3 batches -> Dealer jump (A_top, C_top) + 3 singles -> 0.5s hold -> Open
+      const countLen = plan.countStacks.length;
+      const countStepMs = Math.round(Math.max(42, Math.min(110, 740 / Math.max(1, countLen))) * speedScale);
+      const tCountEnd = countLen * countStepMs;
+      const tCutEnd = tCountEnd + S(280);
+
+      const batchStagger = S(95);
+      const batchFlyDur = S(210);
+      let cursorMs = tCutEnd;
+
+      // Schedule 12 batches of 4×3 (2 adjacent stacks = 4 tiles each)
+      for (let bIdx = 0; bIdx < plan.batches.length; bIdx++) {
+        const b = plan.batches[bIdx];
+        const launchAt = cursorMs;
+        const slots = [];
+        for (let i = 0; i < b.offsets.length; i++) {
+          const headOff = b.offsets[i];
+          const destIdx = seatFillCount[b.seat]++;
+          slots.push({ headOff, destIdx, seat: b.seat, isJump: false });
+        }
+        flights.push({
+          kind: 'batch4',
+          batchIdx: bIdx,
+          seat: b.seat,
+          launchAt,
+          dur: batchFlyDur,
+          isJump: false,
+          slots,
+          launched: false,
+          landed: false,
+          items: [],
+        });
+        cursorMs += batchStagger;
+      }
+
+      const tBatchesLaunchEnd = cursorMs + S(120);
+
+      // Schedule dealer jump-draw (A_top=48, C_top=52 with golden trail!) + 下家 A_bot=49 + 對家 B_top=50 + 上家 B_bot=51
+      const jumpStagger = S(85);
+      const jumpFlyDur = S(255);
+      const singleStagger = S(115);
+      const singleFlyDur = S(215);
+
+      const dealerJump = plan.singles[0]; // offsets [48, 52]
+      for (let j = 0; j < dealerJump.offsets.length; j++) {
+        const destIdx = seatFillCount[dealerJump.seat]++;
+        flights.push({
+          kind: 'jump1',
+          seat: dealerJump.seat,
+          launchAt: tBatchesLaunchEnd + j * jumpStagger,
+          dur: jumpFlyDur,
+          isJump: true,
+          jumpPart: j,
+          slots: [{ headOff: dealerJump.offsets[j], destIdx, seat: dealerJump.seat, isJump: true }],
+          launched: false,
+          landed: false,
+          items: [],
+        });
+      }
+
+      let singleCursor = tBatchesLaunchEnd + jumpStagger + S(130);
+      for (let sIdx = 1; sIdx < plan.singles.length; sIdx++) {
+        const sg = plan.singles[sIdx];
+        const destIdx = seatFillCount[sg.seat]++;
+        flights.push({
+          kind: 'single1',
+          seat: sg.seat,
+          launchAt: singleCursor,
+          dur: singleFlyDur,
+          isJump: false,
+          slots: [{ headOff: sg.offsets[0], destIdx, seat: sg.seat, isJump: false }],
+          launched: false,
+          landed: false,
+          items: [],
+        });
+        singleCursor += singleStagger;
+      }
+
+      let tSinglesEnd = tBatchesLaunchEnd;
+      for (let i = 0; i < flights.length; i++) {
+        tSinglesEnd = Math.max(tSinglesEnd, flights[i].launchAt + flights[i].dur);
+      }
+
+      const tHoldEnd = tSinglesEnd + S(520); // ~0.5s hold keeping neat face-down "4 隻 2 棟" formation!
+      const tTotal = tHoldEnd + S(280);
+
+      introAnim = {
+        type: 'dealing',
+        start: 0,
+        showWalls: true,
+        plan,
+        dealerSeat,
+        splitMax,
+        countStepMs,
+        tCountEnd,
+        tCutEnd,
+        tSinglesEnd,
+        tHoldEnd,
+        tTotal,
+        lastCountStep: -1,
+        cutFired: false,
+        holdFired: false,
+        openFired: false,
+        flights,
+        landedMeshes,
+        removedTotal: 0,
+        onBeat: typeof cfg.onBeat === 'function' ? cfg.onBeat : null,
+        onDone: typeof cfg.onDone === 'function' ? cfg.onDone : null,
+      };
+      renderer.shadowMap.needsUpdate = true;
+      return { totalMs: tTotal };
     }
 
     function createIntroWindTile(kind) {
@@ -2856,6 +3211,208 @@
           introAnim = null;
           clearIntroMeshes();
           syncParkedDice(desiredParkedDice);
+          if (cb) cb();
+        }
+        return;
+      }
+
+      if (anim.type === 'dealing') {
+        const plan = anim.plan;
+        const stacksS = plan.stacksPerSide || wallCurrentStacksPerSide || 18;
+        const capY = WALL_TOP_Y + (TILE_D * WALL_TILE_SCALE) / 2 + 0.04;
+
+        // Segment 1: Clockwise stack counting (1 -> ... -> S, supporting cross-wall)
+        if (anim.showWalls && elapsed < anim.tCountEnd) {
+          const stepIdx = Math.min(plan.countStacks.length - 1, Math.floor(elapsed / Math.max(1, anim.countStepMs)));
+          const cs = plan.countStacks[stepIdx];
+          if (stepIdx > anim.lastCountStep) {
+            anim.lastCountStep = stepIdx;
+            if (anim.onBeat) {
+              anim.onBeat('stackCount', {
+                step: cs.step,
+                total: plan.diceSum,
+                ringSide: cs.ringSide,
+                localStack: cs.localStack,
+                globalStack: cs.globalStack,
+              });
+            }
+          }
+          const pose = getRingStackPose(cs.globalStack, true, stacksS, null);
+          const within = (elapsed - stepIdx * anim.countStepMs) / Math.max(1, anim.countStepMs);
+          stackBeaconMesh.position.set(pose.x, capY, pose.z);
+          stackBeaconMesh.rotation.y = pose.rotY;
+          stackBeaconMat.opacity = 0.55 + 0.42 * Math.sin(Math.min(1, Math.max(0, within)) * Math.PI);
+          stackBeaconMesh.visible = true;
+          return;
+        }
+
+        // Segment 2: Crisp cut separation between stack S and S+1 + golden opening marker on stack S+1
+        if (anim.showWalls) {
+          stackBeaconMesh.visible = false;
+          stackBeaconMat.opacity = 0;
+
+          if (!anim.cutFired) {
+            anim.cutFired = true;
+            if (anim.onBeat) {
+              anim.onBeat('wallCut', {
+                diceSum: plan.diceSum,
+                openRingSide: plan.openRingSide,
+                openLocalStack: plan.openLocalStack,
+                openGlobalStack: plan.openGlobalStack,
+              });
+            }
+          }
+          const cutP = Math.min(1, Math.max(0, (elapsed - anim.tCountEnd) / Math.max(1, anim.tCutEnd - anim.tCountEnd)));
+          const splitAmt = easeOutCubic(cutP) * anim.splitMax;
+          applyWallCutSplit(plan.split, splitAmt);
+
+          if (elapsed < anim.tSinglesEnd) {
+            const splitOpt = { ...plan.split, amount: splitAmt };
+            const openPose = getRingStackPose(plan.openGlobalStack, true, stacksS, splitOpt);
+            openCapMesh.position.set(openPose.x, capY, openPose.z);
+            openCapMesh.rotation.y = openPose.rotY;
+            const pulse = 0.5 + 0.5 * Math.sin((elapsed - anim.tCountEnd) * 0.011);
+            // Fade opening cap cleanly once first batch removes open stack
+            const capFade = elapsed < anim.tCutEnd + 160 ? 1 : Math.max(0, 1 - (elapsed - (anim.tCutEnd + 160)) / 240);
+            openCapMat.opacity = (0.62 + 0.34 * pulse) * capFade;
+            openCapMesh.visible = openCapMat.opacity > 0.02;
+          } else {
+            openCapMesh.visible = false;
+            openCapMat.opacity = 0;
+          }
+        }
+
+        // Segment 3 & 4: Launch & fly 4x3 batches + dealer jump-draw (A_top, C_top) + 3 non-dealer singles
+        const splitOptNow = anim.showWalls ? { ...plan.split, amount: anim.splitMax } : null;
+        for (let i = 0; i < anim.flights.length; i++) {
+          const fl = anim.flights[i];
+          if (elapsed < fl.launchAt) continue;
+
+          if (!fl.launched) {
+            fl.launched = true;
+            for (let k = 0; k < fl.slots.length; k++) {
+              const sl = fl.slots[k];
+              const tileIdx = hideWallTileAtOffset(plan.startTileIdx, sl.headOff);
+              const gStack = Math.floor(tileIdx / 2);
+              const isTop = (tileIdx % 2 === 0);
+              const sp = getRingStackPose(gStack, isTop, stacksS, splitOptNow);
+              const lp = getDealtStackPose(sl.seat, sl.destIdx);
+
+              const mesh = buildTileMesh(-1);
+              mesh.rotation.order = 'YXZ';
+              mesh.rotation.set(Math.PI / 2, sp.rotY, 0);
+              mesh.scale.setScalar(WALL_TILE_SCALE);
+              mesh.position.set(sp.x, sp.y, sp.z);
+              mesh.userData.tileMesh.raycast = noopRaycast;
+
+              let glowMesh = null;
+              if (sl.isJump) {
+                glowMesh = new THREE.Mesh(jumpGlowGeo, jumpGlowMat);
+                // Tile is face-down (rotation.x = +PI/2), so tile local XY is horizontal and -Z points up!
+                glowMesh.position.set(0, 0, -TILE_D * 0.56);
+                glowMesh.raycast = noopRaycast;
+                mesh.add(glowMesh);
+              }
+              introGroup.add(mesh);
+
+              // Shortest yaw delta from wall rotY to seat landing rotY
+              let dYaw = lp.rotY - sp.rotY;
+              while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+              while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+
+              fl.items.push({
+                mesh,
+                glowMesh,
+                seat: sl.seat,
+                startPos: new THREE.Vector3(sp.x, sp.y, sp.z),
+                endPos: new THREE.Vector3(lp.x, lp.y, lp.z),
+                startRotY: sp.rotY,
+                dYaw,
+                lp,
+              });
+            }
+            anim.removedTotal += fl.slots.length;
+            if (anim.onBeat) {
+              if (fl.kind === 'jump1' && fl.jumpPart === 0) {
+                anim.onBeat('dealJump', { seat: fl.seat, removedTotal: anim.removedTotal });
+              } else if (fl.kind === 'batch4' || fl.kind === 'single1') {
+                anim.onBeat('dealBatch', { kind: fl.kind, seat: fl.seat, removedTotal: anim.removedTotal });
+              } else if (fl.kind === 'jump1') {
+                anim.onBeat('dealCount', { removedTotal: anim.removedTotal });
+              }
+            }
+          }
+
+          if (!fl.landed) {
+            const p = Math.min(1, (elapsed - fl.launchAt) / Math.max(1, fl.dur));
+            const e = easeOutCubic(p);
+            const arcH = fl.isJump ? 2.35 : 1.75;
+            for (let k = 0; k < fl.items.length; k++) {
+              const it = fl.items[k];
+              it.mesh.position.lerpVectors(it.startPos, it.endPos, e);
+              it.mesh.position.y += Math.sin(p * Math.PI) * arcH;
+              it.mesh.rotation.set(Math.PI / 2, it.startRotY + it.dYaw * e, 0);
+              it.mesh.scale.setScalar(WALL_TILE_SCALE + (DEAL_TILE_SCALE - WALL_TILE_SCALE) * e);
+              if (it.glowMesh) {
+                it.glowMesh.visible = p < 0.94;
+              }
+            }
+            if (p >= 1) {
+              fl.landed = true;
+              for (let k = 0; k < fl.items.length; k++) {
+                const it = fl.items[k];
+                it.mesh.position.copy(it.endPos);
+                it.mesh.rotation.set(Math.PI / 2, it.lp.rotY, 0);
+                it.mesh.scale.setScalar(DEAL_TILE_SCALE);
+                if (it.glowMesh) {
+                  it.mesh.remove(it.glowMesh);
+                  it.glowMesh = null;
+                }
+                anim.landedMeshes.push({ mesh: it.mesh, seat: it.seat, lp: it.lp });
+              }
+            }
+          }
+        }
+
+        // Segment 5: ~0.5s hold maintaining neat face-down "4 隻 2 棟" formation!
+        if (elapsed >= anim.tSinglesEnd && elapsed < anim.tHoldEnd) {
+          if (!anim.holdFired) {
+            anim.holdFired = true;
+            if (anim.onBeat) anim.onBeat('holdClosed', { removedTotal: anim.removedTotal });
+          }
+          return;
+        }
+
+        // Segment 6: Simultaneous flip-open & stand-up into playable hands!
+        if (elapsed >= anim.tHoldEnd) {
+          if (!anim.openFired) {
+            anim.openFired = true;
+            if (anim.onBeat) anim.onBeat('openHands');
+          }
+          const op = Math.min(1, (elapsed - anim.tHoldEnd) / Math.max(1, anim.tTotal - anim.tHoldEnd));
+          const oe = easeInOutCubic(op);
+          const standY = (TILE_H * DEAL_TILE_SCALE) / 2;
+          for (let i = 0; i < anim.landedMeshes.length; i++) {
+            const lm = anim.landedMeshes[i];
+            if (lm.seat === 0) {
+              // Seat 0 face-down stacks pitch upright & glide forward smoothly into foreground hand
+              lm.mesh.rotation.x = (Math.PI / 2) * (1 - oe);
+              lm.mesh.position.y = lm.lp.y + (standY - lm.lp.y) * oe + Math.sin(op * Math.PI) * 0.25;
+              lm.mesh.position.z = lm.lp.z + 2.1 * oe;
+              lm.mesh.scale.setScalar(DEAL_TILE_SCALE * (1 + 0.14 * oe));
+            } else {
+              // Opponents' stacks pitch upright into their standing concealed racks
+              lm.mesh.rotation.x = (Math.PI / 2) * (1 - oe);
+              lm.mesh.position.y = lm.lp.y + (TILE_H / 2 - lm.lp.y) * oe;
+              lm.mesh.scale.setScalar(DEAL_TILE_SCALE + (1.0 - DEAL_TILE_SCALE) * oe);
+            }
+          }
+        }
+
+        if (elapsed >= anim.tTotal) {
+          const cb = anim.onDone;
+          introAnim = null;
+          clearIntroMeshes();
           if (cb) cb();
         }
       }
@@ -3556,9 +4113,24 @@
       animateOpponentDiscard,
       playWindDrawIntro,
       playDiceIntro,
+      playDealingIntro,
       cancelIntro,
       finishIntro,
       isIntroRunning() { return !!introAnim; },
+      getWallDebugCounts() {
+        let visibleTiles = 0;
+        if (wallGroup.visible) {
+          for (let i = 0; i < wallSlotEntries.length; i++) {
+            if (wallSlotEntries[i] && wallSlotEntries[i].mesh && wallSlotEntries[i].mesh.visible) visibleTiles++;
+          }
+        }
+        return {
+          visibleTiles,
+          wallsVisible: !!wallGroup.visible,
+          stacksPerSide: wallCurrentStacksPerSide,
+          totalSlots: wallCurrentTotalTiles,
+        };
+      },
       getParkedDiceState() {
         return {
           visible: parkedDiceGroup.visible,
@@ -3640,8 +4212,8 @@
         if (wallHighlightTex) wallHighlightTex.dispose();
         diceFaceTexs.forEach(t => { if (t) t.dispose(); });
         diceMats.forEach(m => { if (m) m.dispose(); });
-        [tileGeo, dieGeo, wallHighlightGeo, dealerGlowGeo, wallTierAoGeo, compassInsetAoGeo, compassBaseGeo, compassFaceGeo, railHGeo, railVGeo, apronVGeo, apronHGeo, lipHGeo, lipVGeo].forEach(g => g.dispose());
-        [bodyMat, cyanBodyMat, wallHighlightMat, wallHighlightTopMat, dealerGlowMat, wallTierAoMat, peekBackFaceMat, feltMat, woodMatH, woodMatV, outerDeckMat, railTrimMat, compassInsetAoMat, compassBaseMat, compassFaceMat].forEach(m => m.dispose());
+        [tileGeo, dieGeo, wallHighlightGeo, dealerGlowGeo, stackBeaconGeo, jumpGlowGeo, wallTierAoGeo, compassInsetAoGeo, compassBaseGeo, compassFaceGeo, railHGeo, railVGeo, apronVGeo, apronHGeo, lipHGeo, lipVGeo].forEach(g => g.dispose());
+        [bodyMat, cyanBodyMat, wallHighlightMat, wallHighlightTopMat, dealerGlowMat, stackBeaconMat, openCapMat, jumpGlowMat, wallTierAoMat, peekBackFaceMat, feltMat, woodMatH, woodMatV, outerDeckMat, railTrimMat, compassInsetAoMat, compassBaseMat, compassFaceMat].forEach(m => m.dispose());
         renderer.dispose();
       },
     };

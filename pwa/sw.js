@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hkmahjong-pwa-v38';
+const CACHE_NAME = 'hkmahjong-pwa-v39';
 const ASSETS = [
   './',
   './index.html',
@@ -33,6 +33,17 @@ const BYPASS_HOST_SUFFIXES = [
   'googleusercontent.com',
 ];
 
+const OAUTH_QUERY_PARAMS = [
+  'code',
+  'state',
+  'error',
+  'id_token',
+  'access_token',
+  'authuser',
+  'oobCode',
+  'mode',
+];
+
 function shouldBypassAuthOrCloud(url) {
   const host = url.hostname.toLowerCase();
   if (BYPASS_HOST_SUFFIXES.some((s) => host === s || host.endsWith('.' + s))) {
@@ -40,6 +51,10 @@ function shouldBypassAuthOrCloud(url) {
   }
   // Never intercept Firebase Hosting auth handler / reserved paths (root or subpath deploy)
   if (/\/__(auth|firebase)(\/|$)/i.test(url.pathname)) {
+    return true;
+  }
+  // Never intercept or cache OAuth callback URLs carrying auth query parameters
+  if (url.search && OAUTH_QUERY_PARAMS.some((k) => url.searchParams.has(k))) {
     return true;
   }
   return false;

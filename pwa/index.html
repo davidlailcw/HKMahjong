@@ -10735,6 +10735,11 @@ window.HKProfileAuth = window.HKProfileAuth || {
 
 // Bridge called by assets/auth-sync.js after cloud merge to silently refresh memory & all UI panels
 window.HKProfileSyncBridge = {
+  onAuthReturn() {
+    if (app.screen === 'home') {
+      openProfileModal();
+    }
+  },
   applySyncedState(payload) {
     const prefs = payload && payload.prefs ? payload.prefs : null;
     if (prefs) {
@@ -10838,8 +10843,13 @@ function openProfileModal() {
   const idEl = document.getElementById('profile-player-id');
   if (idEl) idEl.textContent = getFormattedPlayerId();
   renderProfileCareerStats();
-  if (window.HKProfileAuth && typeof window.HKProfileAuth.refreshUI === 'function') {
-    window.HKProfileAuth.refreshUI();
+  if (window.HKProfileAuth) {
+    if (typeof window.HKProfileAuth.preload === 'function') {
+      window.HKProfileAuth.preload();
+    }
+    if (typeof window.HKProfileAuth.refreshUI === 'function') {
+      window.HKProfileAuth.refreshUI();
+    }
   }
   modal.classList.remove('hidden');
 }
@@ -14773,6 +14783,6 @@ try {
   }
 } catch (_) {}
 </script>
-<script type="module" src="assets/auth-sync.js?v=34"></script>
+<script type="module" src="assets/auth-sync.js?v=39"></script>
 </body>
 </html>

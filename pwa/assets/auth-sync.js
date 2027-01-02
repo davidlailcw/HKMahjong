@@ -13,10 +13,13 @@ export const FIREBASE_CONFIG = {
   messagingSenderId: '1038406666933',
   appId: '1:1038406666933:web:438f75e4b2fd2659274cfc',
   firestoreDatabaseId: 'hkmahjong-db',
+  googleOAuthClientId: '1038406666933-9emqatri5a2qtsf3f196vn1dujlturbg.apps.googleusercontent.com',
+  oidcRedirectUris: ['https://davidlailcw.github.io/HKMahjong/'],
 };
 
 const FIREBASE_SDK_VERSION = '11.6.0';
 const FIREBASE_CDN_BASE = `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}`;
+const GOOGLE_OIDC_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 
 // ==================== 2. STORAGE KEYS & CONSTANTS ====================
 const KEYS = {
@@ -28,11 +31,13 @@ const KEYS = {
   SHOW_WALLS_3D: 'hkmahjong.showWalls3D',
   SYNC_META: 'hkmahjong.syncMeta.v1',
   REDIRECT_PENDING: 'hkmahjong.authRedirectPending.v1',
+  OIDC_PENDING: 'hkmahjong.oidcPending.v1',
 };
 
 const VALID_POPUP_SPEEDS = new Set(['short', 'medium', 'long']);
 const VALID_TURN_TIMES = new Set([0, 10, 30, 60]);
 const SYNC_DEBOUNCE_MS = 1800;
+const OIDC_PENDING_TTL_MS = 10 * 60 * 1000;
 const MAX_AVATAR_DATA_URL_BYTES = 120 * 1024;
 const MAX_FIRESTORE_DOC_BYTES = 850 * 1024;
 const MAX_LINKED_CLIENT_IDS = 20;
@@ -101,6 +106,166 @@ export function isIosStandalonePwa() {
 function isOnline() {
   if (typeof navigator === 'undefined') return true;
   return navigator.onLine !== false;
+}
+
+export function getCanonicalOidcRedirectUri(cfg = getActiveFirebaseConfig(), currentHref) {
+  const clientId = String((cfg && cfg.googleOAuthClientId) || '').trim();
+  if (!clientId) return '';
+  const list = Array.isArray(cfg && cfg.oidcRedirectUris) ? cfg.oidcRedirectUris : [];
+  if (list.length === 0) return '';
+  const href = currentHref != null
+    ? String(currentHref)
+    : (typeof window !== 'undefined' && window.location ? window.location.href : '');
+  if (!href) return '';
+  try {
+    const cur = new URL(href);
+    const curPathNorm = cur.pathname.replace(/\/index\.html$/i, '/');
+    for (const raw of list) {
+      const regStr = String(raw || '').trim();
+      if (!regStr) continue;
+      const reg = new URL(regStr);
+      if (cur.origin !== reg.origin) continue;
+      const regPath = reg.pathname;
+      if (cur.pathname === regPath || curPathNorm === regPath || `${curPathNorm}/` === regPath) {
+        return regStr;
+      }
+    }
+  } catch (_) {}
+  return '';
+}
+
+export function canUseSameOriginOidc(cfg = getActiveFirebaseConfig(), currentHref) {
+  return !!getCanonicalOidcRedirectUri(cfg, currentHref);
+}
+
+export function generateRandomToken(byteLen = 24) {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(byteLen);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (_) {}
+  let out = '';
+  for (let i = 0; i < byteLen; i++) {
+    out += Math.floor(Math.random() * 256).toString(16).padStart(2, '0');
+  }
+  return out;
+}
+
+export function buildGoogleOidcAuthUrl({ clientId, redirectUri, state, nonce }) {
+  const url = new URL(GOOGLE_OIDC_AUTH_ENDPOINT);
+  url.searchParams.set('client_id', String(clientId || '').trim());
+  url.searchParams.set('redirect_uri', String(redirectUri || '').trim());
+  url.searchParams.set('response_type', 'id_token');
+  url.searchParams.set('scope', 'openid email profile');
+  url.searchParams.set('nonce', String(nonce || '').trim());
+  url.searchParams.set('state', String(state || '').trim());
+  url.searchParams.set('prompt', 'select_account');
+  return url.toString();
+}
+
+export function parseOidcHashFragment(hashStr) {
+  const raw = String(hashStr || '').replace(/^#/, '');
+  if (!raw || !/(^|&)(id_token|error|state)=/.test(raw)) return null;
+  const params = new URLSearchParams(raw);
+  const idToken = params.get('id_token') || '';
+  const state = params.get('state') || '';
+  const error = params.get('error') || '';
+  const errorDescription = params.get('error_description') || '';
+  if (!idToken && !error) return null;
+  return { idToken, state, error, errorDescription };
+}
+
+export function decodeJwtPayload(jwt) {
+  const parts = String(jwt || '').split('.');
+  if (parts.length !== 3 || !parts[1]) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padLen = (4 - (base64.length % 4)) % 4;
+    const padded = base64 + '='.repeat(padLen);
+    let jsonStr = '';
+    if (typeof atob === 'function') {
+      const bin = atob(padded);
+      if (typeof TextDecoder !== 'undefined') {
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        jsonStr = new TextDecoder().decode(bytes);
+      } else {
+        jsonStr = bin;
+      }
+    } else if (typeof Buffer !== 'undefined') {
+      jsonStr = Buffer.from(padded, 'base64').toString('utf8');
+    } else {
+      return null;
+    }
+    const parsed = JSON.parse(jsonStr);
+    return (parsed && typeof parsed === 'object') ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function validateOidcCallback(parsedHash, pending, expectedClientId, nowMs = Date.now()) {
+  if (!parsedHash) return { ok: false, code: 'hk/oidc-empty', reason: 'missing_callback' };
+  if (parsedHash.error) {
+    const isCancel = parsedHash.error === 'access_denied';
+    return {
+      ok: false,
+      code: isCancel ? 'hk/oidc-cancelled' : 'hk/oidc-error',
+      reason: parsedHash.error,
+      detail: parsedHash.errorDescription || '',
+    };
+  }
+  if (!parsedHash.idToken) {
+    return { ok: false, code: 'hk/oidc-missing-token', reason: 'missing_id_token' };
+  }
+  if (!pending || !pending.state || !pending.nonce) {
+    return { ok: false, code: 'hk/oidc-state-mismatch', reason: 'missing_pending_state' };
+  }
+  if (Number(pending.createdAt) > 0 && nowMs - Number(pending.createdAt) > OIDC_PENDING_TTL_MS) {
+    return { ok: false, code: 'hk/oidc-expired', reason: 'pending_state_expired' };
+  }
+  if (parsedHash.state !== pending.state) {
+    return { ok: false, code: 'hk/oidc-state-mismatch', reason: 'state_mismatch' };
+  }
+  const payload = decodeJwtPayload(parsedHash.idToken);
+  if (!payload) {
+    return { ok: false, code: 'hk/oidc-invalid-token', reason: 'jwt_decode_failed' };
+  }
+  if (payload.nonce !== pending.nonce) {
+    return { ok: false, code: 'hk/oidc-state-mismatch', reason: 'nonce_mismatch' };
+  }
+  if (expectedClientId && payload.aud !== expectedClientId) {
+    return { ok: false, code: 'hk/oidc-invalid-token', reason: 'aud_mismatch' };
+  }
+  if (Number.isFinite(Number(payload.exp)) && Number(payload.exp) * 1000 < nowMs - 60000) {
+    return { ok: false, code: 'hk/oidc-expired', reason: 'jwt_expired' };
+  }
+  return { ok: true, idToken: parsedHash.idToken, payload };
+}
+
+function getAuthEnvSnapshot() {
+  const cfg = getActiveFirebaseConfig();
+  return {
+    isIos: isIosDevice(),
+    isStandalone: isStandaloneDisplayMode(),
+    origin: typeof window !== 'undefined' && window.location ? window.location.origin : '',
+    pathname: typeof window !== 'undefined' && window.location ? window.location.pathname : '',
+    authDomain: cfg.authDomain || '',
+    hasOidcClientId: !!cfg.googleOAuthClientId,
+    canOidc: canUseSameOriginOidc(cfg),
+    online: isOnline(),
+    sdkReady: !!fb,
+  };
+}
+
+function logAuthDiag(level, event, detail = {}) {
+  try {
+    const fn = level === 'error' ? console.error : (level === 'warn' ? console.warn : console.info);
+    if (typeof fn !== 'function') return;
+    fn('[HKAuth]', event, Object.assign({ env: getAuthEnvSnapshot() }, detail));
+  } catch (_) {}
 }
 
 function notifyToast(msg) {
@@ -411,11 +576,14 @@ function applyMergedToLocal(merged, meta) {
 }
 
 // ==================== 6. FIREBASE RUNTIME & STATE ====================
-let fb = null; // { app, auth, db, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, doc, getDoc, setDoc }
+let fb = null; // { app, auth, db, GoogleAuthProvider, signInWithPopup, signInWithCredential, getRedirectResult, signOut, onAuthStateChanged, doc, getDoc, setDoc }
 let fbInitPromise = null;
 let currentUser = null;
 let syncInFlight = null;
 let debounceTimer = null;
+let interactiveSignInInFlight = false;
+let activePopupInFlight = false;
+let oidcRedirectInFlight = false;
 let syncMeta = loadSyncMeta();
 
 const uiState = {
@@ -469,7 +637,7 @@ async function ensureFirebaseReady() {
       db,
       GoogleAuthProvider: authMod.GoogleAuthProvider,
       signInWithPopup: authMod.signInWithPopup,
-      signInWithRedirect: authMod.signInWithRedirect,
+      signInWithCredential: authMod.signInWithCredential,
       getRedirectResult: authMod.getRedirectResult,
       signOut: authMod.signOut,
       onAuthStateChanged: authMod.onAuthStateChanged,
@@ -486,6 +654,26 @@ async function ensureFirebaseReady() {
     fbInitPromise = null;
     throw err;
   }
+}
+
+function preloadFirebase() {
+  if (!isFirebaseConfigured() || !isOnline()) return Promise.resolve(null);
+  if (fb) {
+    attachAuthListenerIfNeeded(fb);
+    return Promise.resolve(fb);
+  }
+  return ensureFirebaseReady()
+    .then((sdk) => {
+      attachAuthListenerIfNeeded(sdk);
+      return sdk;
+    })
+    .catch((err) => {
+      logAuthDiag('warn', 'preload_failed', {
+        code: String((err && err.code) || ''),
+        message: err instanceof Error ? err.message : String(err),
+      });
+      return null;
+    });
 }
 
 function logFirestorePermissionError(error, operationType, path) {
@@ -671,21 +859,194 @@ function scheduleSync(section = 'all') {
 }
 
 // ==================== 8. GOOGLE BIND / SIGN-OUT FLOWS ====================
-function formatSyncError(err) {
+function saveOidcPending(record) {
+  const payload = JSON.stringify(record);
+  try { sessionStorage.setItem(KEYS.OIDC_PENDING, payload); } catch (_) {}
+  try { localStorage.setItem(KEYS.OIDC_PENDING, payload); } catch (_) {}
+}
+
+function loadOidcPending() {
+  let raw = '';
+  try { raw = sessionStorage.getItem(KEYS.OIDC_PENDING) || ''; } catch (_) {}
+  if (!raw) {
+    try { raw = localStorage.getItem(KEYS.OIDC_PENDING) || ''; } catch (_) {}
+  }
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return (parsed && typeof parsed === 'object') ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function clearOidcPending() {
+  try { sessionStorage.removeItem(KEYS.OIDC_PENDING); } catch (_) {}
+  try { localStorage.removeItem(KEYS.OIDC_PENDING); } catch (_) {}
+}
+
+function clearLegacyRedirectPending() {
+  try { sessionStorage.removeItem(KEYS.REDIRECT_PENDING); } catch (_) {}
+}
+
+function cleanOidcHashFromUrl() {
+  try {
+    if (typeof window === 'undefined' || !window.location) return;
+    if (!window.location.hash) return;
+    const cleanUrl = `${window.location.pathname || '/'}${window.location.search || ''}`;
+    if (window.history && typeof window.history.replaceState === 'function') {
+      window.history.replaceState(null, (typeof document !== 'undefined' && document.title) || '', cleanUrl);
+    } else {
+      window.location.hash = '';
+    }
+  } catch (_) {}
+}
+
+function notifyAuthReturnToHost() {
+  try {
+    if (typeof window !== 'undefined' && window.HKProfileSyncBridge && typeof window.HKProfileSyncBridge.onAuthReturn === 'function') {
+      window.HKProfileSyncBridge.onAuthReturn();
+    }
+  } catch (_) {}
+}
+
+export function formatSyncError(err) {
   const code = String((err && err.code) || '');
   if (code === 'hk/not-configured') return '尚未設定 Firebase 專案金鑰，目前資料僅存於本機';
   if (code === 'hk/offline' || code === 'unavailable' || code === 'auth/network-request-failed') {
-    return '網路連線不穩，恢復連線後將自動補同步';
+    return '網路連線不穩，請確認網路後再試（本機資料已安全保留）';
   }
   if (code === 'permission-denied') return '雲端權限驗證失敗，請重新登入 Google 帳號';
-  if (code === 'auth/unauthorized-domain') return '此網域尚未加入 Firebase Authorized Domains';
-  if (code === 'auth/popup-blocked') return '瀏覽器阻擋登入視窗，已改為頁面跳轉登入';
+  if (code === 'auth/unauthorized-domain') return '此網域尚未加入 Firebase 授權網域，請改從正式網址開啟';
+  if (code === 'auth/popup-blocked') {
+    return '瀏覽器封鎖了 Google 登入視窗，請在瀏覽器設定中允許彈出式視窗後再點一次';
+  }
+  if (code === 'auth/operation-not-supported-in-this-environment' || code === 'hk/standalone-popup-unsupported') {
+    return '目前視窗環境不支援彈出式登入，請確認由正式網址開啟主畫面 App 或更新至最新版後再試';
+  }
   if (code === 'auth/disallowed-useragent') return '請改用 Safari 或 Chrome 開啟後再登入 Google';
-  return '雲端同步暫時失敗，本機資料已安全保留';
+  if (code === 'auth/invalid-credential' || code === 'hk/oidc-invalid-token') {
+    return 'Google 登入憑證驗證失敗，請重新點擊「綁定 Google 帳號」';
+  }
+  if (code === 'hk/oidc-state-mismatch' || code === 'hk/oidc-expired') {
+    return 'Google 登入驗證狀態已逾時或失效，請重新點擊「綁定 Google 帳號」';
+  }
+  if (code === 'hk/oidc-error') {
+    return 'Google 驗證回傳異常，請稍後再試（本機資料已安全保留）';
+  }
+  if (code === 'hk/legacy-redirect-isolated') {
+    return '偵測到舊版跨網域跳轉快取，請重新整理 App 後再點擊「綁定 Google 帳號」';
+  }
+  return 'Google 登入或雲端同步暫時失敗，本機資料已安全保留';
 }
 
-async function bindGoogle() {
-  if (uiState.mode === 'loading' || uiState.syncing) return;
+function startGoogleOidcRedirect(cfg, reason) {
+  const redirectUri = getCanonicalOidcRedirectUri(cfg);
+  const clientId = String((cfg && cfg.googleOAuthClientId) || '').trim();
+  if (!redirectUri || !clientId) {
+    return false;
+  }
+
+  const state = generateRandomToken(24);
+  const nonce = generateRandomToken(24);
+  saveOidcPending({
+    state,
+    nonce,
+    redirectUri,
+    reason: reason || 'oidc_redirect',
+    createdAt: Date.now(),
+    openProfileOnReturn: true,
+  });
+
+  const authUrl = buildGoogleOidcAuthUrl({ clientId, redirectUri, state, nonce });
+  oidcRedirectInFlight = true;
+  uiState.mode = 'loading';
+  uiState.loadingText = '正在前往 Google 驗證頁面…';
+  uiState.errorText = '';
+  uiState.webviewAppName = '';
+  renderSyncCardUI();
+
+  logAuthDiag('info', 'start_oidc_redirect', { reason, redirectUri });
+  if (typeof window !== 'undefined' && window.location && typeof window.location.assign === 'function') {
+    window.location.assign(authUrl);
+  }
+  return true;
+}
+
+function launchPopupSync(sdk, cfg) {
+  attachAuthListenerIfNeeded(sdk);
+  const provider = new sdk.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+
+  uiState.mode = 'loading';
+  uiState.loadingText = '正在連接 Google 帳號…';
+  uiState.errorText = '';
+  uiState.webviewAppName = '';
+  renderSyncCardUI();
+
+  activePopupInFlight = true;
+  interactiveSignInInFlight = true;
+  logAuthDiag('info', 'start_popup_signin', { syncGesture: true });
+
+  let popupPromise;
+  try {
+    // CRITICAL: Keep this call strictly synchronous within the click handler turn for iOS Safari.
+    popupPromise = sdk.signInWithPopup(sdk.auth, provider);
+  } catch (syncErr) {
+    activePopupInFlight = false;
+    interactiveSignInInFlight = false;
+    popupPromise = Promise.reject(syncErr);
+  }
+
+  return Promise.resolve(popupPromise)
+    .then(async (cred) => {
+      activePopupInFlight = false;
+      if (cred && cred.user) {
+        currentUser = cred.user;
+        logAuthDiag('info', 'popup_signin_success', { uid: cred.user.uid });
+        await performCloudSync({ silent: false, showLoading: true });
+      } else {
+        uiState.mode = currentUser ? 'bound' : 'guest';
+        renderSyncCardUI();
+      }
+    })
+    .catch((popupErr) => {
+      activePopupInFlight = false;
+      const code = String((popupErr && popupErr.code) || '');
+      logAuthDiag('warn', 'popup_signin_error', {
+        code,
+        message: popupErr instanceof Error ? popupErr.message : String(popupErr),
+      });
+
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        uiState.mode = currentUser ? 'bound' : 'guest';
+        if (isIosStandalonePwa() && !currentUser) {
+          uiState.errorText = '登入視窗已關閉，若主畫面模式無法彈窗，請改從正式網址開啟後重試';
+        }
+        renderSyncCardUI();
+        return;
+      }
+
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        // Fallback to same-origin Google OIDC redirect (never legacy cross-origin signInWithRedirect)
+        if (canUseSameOriginOidc(cfg)) {
+          startGoogleOidcRedirect(cfg, code === 'auth/popup-blocked' ? 'popup_blocked_fallback' : 'popup_unsupported_fallback');
+          return;
+        }
+      }
+
+      uiState.mode = currentUser ? 'bound' : 'guest';
+      uiState.errorText = formatSyncError(popupErr);
+      renderSyncCardUI();
+      notifyToast(uiState.errorText);
+    })
+    .finally(() => {
+      interactiveSignInInFlight = false;
+    });
+}
+
+function bindGoogle() {
+  if (uiState.mode === 'loading' || uiState.syncing || activePopupInFlight || oidcRedirectInFlight) return;
 
   // 1. Intercept In-App WebViews (WhatsApp, LINE, Facebook, Instagram, WeChat, etc.)
   const webview = detectInAppBrowser();
@@ -693,12 +1054,14 @@ async function bindGoogle() {
     uiState.webviewAppName = webview.appName;
     uiState.errorText = '';
     renderSyncCardUI();
+    logAuthDiag('warn', 'blocked_in_app_webview', { appName: webview.appName });
     notifyToast(`偵測到 ${webview.appName} 內建瀏覽器，請改用 Safari／Chrome 開啟後再登入`);
     return;
   }
 
   // 2. Check Firebase configuration cleanly without throwing
-  if (!isFirebaseConfigured()) {
+  const cfg = getActiveFirebaseConfig();
+  if (!isFirebaseConfigured(cfg)) {
     uiState.errorText = '尚未填入 Firebase 專案設定（pwa/assets/auth-sync.js），離線訪客模式可正常遊玩';
     renderSyncCardUI();
     notifyToast('尚未設定 Firebase 金鑰，請先於 auth-sync.js 填入專案設定');
@@ -707,6 +1070,7 @@ async function bindGoogle() {
 
   // 3. Offline check
   if (!isOnline()) {
+    logAuthDiag('warn', 'bind_offline');
     notifyToast('目前處於離線狀態，請連線後再綁定 Google 帳號');
     return;
   }
@@ -721,60 +1085,54 @@ async function bindGoogle() {
     }
   } catch (_) {}
 
+  // 5. iOS Standalone PWA: use same-origin Google OIDC Redirect + signInWithCredential()
+  //    (avoids cross-origin firebaseapp.com iframe / SFSafariViewController storage isolation & lost window.opener)
+  if (isIosStandalonePwa() && canUseSameOriginOidc(cfg)) {
+    startGoogleOidcRedirect(cfg, 'ios_standalone');
+    return;
+  }
+
+  // 6. Standard browsers (Desktop, Android, iOS Safari):
+  //    If SDK is preloaded, invoke signInWithPopup() synchronously with ZERO awaits to preserve iOS Safari user gesture.
+  if (fb) {
+    return launchPopupSync(fb, cfg);
+  }
+
+  // 7. SDK still loading (e.g. user clicked right after coming online): preload then continue cleanly
   uiState.mode = 'loading';
-  uiState.loadingText = '正在連接 Google 帳號…';
+  uiState.loadingText = '正在準備 Google 登入元件…';
   uiState.errorText = '';
   uiState.webviewAppName = '';
   renderSyncCardUI();
+  logAuthDiag('info', 'bind_waiting_for_sdk');
 
-  try {
-    const sdk = await ensureFirebaseReady();
-    attachAuthListenerIfNeeded(sdk);
-
-    const provider = new sdk.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-
-    // iOS Standalone PWA prefers signInWithRedirect
-    if (isIosStandalonePwa()) {
-      try { sessionStorage.setItem(KEYS.REDIRECT_PENDING, String(Date.now())); } catch (_) {}
-      uiState.loadingText = '正在前往 Google 驗證頁面…';
+  return ensureFirebaseReady()
+    .then((sdk) => {
+      if (isIosDevice() && canUseSameOriginOidc(cfg)) {
+        // After an async network import on iOS, Safari drops transient user activation for window.open;
+        // seamlessly switch to same-origin Google OIDC redirect instead of failing with popup-blocked.
+        startGoogleOidcRedirect(cfg, 'ios_after_async_sdk_load');
+        return;
+      }
+      return launchPopupSync(sdk, cfg);
+    })
+    .catch((err) => {
+      logAuthDiag('error', 'bind_sdk_load_failed', {
+        code: String((err && err.code) || ''),
+        message: err instanceof Error ? err.message : String(err),
+      });
+      uiState.mode = currentUser ? 'bound' : 'guest';
+      uiState.errorText = formatSyncError(err);
       renderSyncCardUI();
-      await sdk.signInWithRedirect(sdk.auth, provider);
-      return;
-    }
-
-    try {
-      const cred = await sdk.signInWithPopup(sdk.auth, provider);
-      if (cred && cred.user) {
-        currentUser = cred.user;
-        await performCloudSync({ silent: false, showLoading: true });
-      }
-    } catch (popupErr) {
-      const code = String((popupErr && popupErr.code) || '');
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        uiState.mode = currentUser ? 'bound' : 'guest';
-        renderSyncCardUI();
-        return;
-      }
-      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-        try { sessionStorage.setItem(KEYS.REDIRECT_PENDING, String(Date.now())); } catch (_) {}
-        uiState.loadingText = '視窗被阻擋，改為頁面跳轉登入…';
-        renderSyncCardUI();
-        await sdk.signInWithRedirect(sdk.auth, provider);
-        return;
-      }
-      throw popupErr;
-    }
-  } catch (err) {
-    uiState.mode = currentUser ? 'bound' : 'guest';
-    uiState.errorText = formatSyncError(err);
-    renderSyncCardUI();
-    notifyToast(uiState.errorText);
-  }
+      notifyToast(uiState.errorText);
+    });
 }
 
 async function signOutGoogle() {
   clearTimeout(debounceTimer);
+  clearOidcPending();
+  clearLegacyRedirectPending();
+  oidcRedirectInFlight = false;
   uiState.mode = 'loading';
   uiState.loadingText = '正在登出…';
   renderSyncCardUI();
@@ -836,10 +1194,12 @@ function attachAuthListenerIfNeeded(sdk) {
       uiState.accountLabel = user.email || user.displayName || 'Google 帳號';
       uiState.errorText = '';
       renderSyncCardUI();
-      performCloudSync({ silent: true, showLoading: false });
+      if (!interactiveSignInInFlight) {
+        performCloudSync({ silent: true, showLoading: false });
+      }
     } else {
       currentUser = null;
-      if (isOnline()) {
+      if (isOnline() && !interactiveSignInInFlight && !oidcRedirectInFlight) {
         syncMeta.cachedAccount = null;
         saveSyncMeta(syncMeta);
         uiState.mode = 'guest';
@@ -851,15 +1211,97 @@ function attachAuthListenerIfNeeded(sdk) {
   });
 }
 
+async function handleOidcHashCallbackIfPresent() {
+  if (typeof window === 'undefined' || !window.location) return { handled: false };
+  const parsedHash = parseOidcHashFragment(window.location.hash || '');
+  const pending = loadOidcPending();
+
+  if (!parsedHash) {
+    // If user returned without hash (e.g. tapped Done/Cancel on iOS SFSafariViewController), clean stale pending record
+    if (pending) {
+      clearOidcPending();
+      logAuthDiag('info', 'oidc_pending_cleared_without_hash', { reason: pending.reason || '' });
+    }
+    return { handled: false };
+  }
+
+  // Strip #id_token / #error from address bar immediately
+  cleanOidcHashFromUrl();
+  clearOidcPending();
+  oidcRedirectInFlight = false;
+
+  const cfg = getActiveFirebaseConfig();
+  const check = validateOidcCallback(parsedHash, pending, cfg.googleOAuthClientId);
+  if (pending && pending.openProfileOnReturn) {
+    notifyAuthReturnToHost();
+  }
+
+  if (!check.ok) {
+    logAuthDiag('warn', 'oidc_callback_rejected', {
+      code: check.code,
+      reason: check.reason,
+      detail: check.detail || '',
+    });
+    uiState.mode = currentUser ? 'bound' : 'guest';
+    if (check.code === 'hk/oidc-cancelled') {
+      uiState.errorText = '';
+      renderSyncCardUI();
+      notifyToast('已取消 Google 帳號登入');
+    } else {
+      uiState.errorText = formatSyncError({ code: check.code });
+      renderSyncCardUI();
+      notifyToast(uiState.errorText);
+    }
+    return { handled: true, ok: false, code: check.code };
+  }
+
+  uiState.mode = 'loading';
+  uiState.loadingText = '正在完成 Google 登入驗證…';
+  uiState.errorText = '';
+  renderSyncCardUI();
+
+  interactiveSignInInFlight = true;
+  try {
+    const sdk = await ensureFirebaseReady();
+    attachAuthListenerIfNeeded(sdk);
+    const credential = sdk.GoogleAuthProvider.credential(check.idToken);
+    const cred = await sdk.signInWithCredential(sdk.auth, credential);
+    if (cred && cred.user) {
+      currentUser = cred.user;
+      logAuthDiag('info', 'oidc_signin_success', { uid: cred.user.uid });
+      await performCloudSync({ silent: false, showLoading: true });
+      return { handled: true, ok: true };
+    }
+    throw Object.assign(new Error('OIDC_EMPTY_USER'), { code: 'hk/oidc-invalid-token' });
+  } catch (err) {
+    logAuthDiag('error', 'oidc_signin_failed', {
+      code: String((err && err.code) || ''),
+      message: err instanceof Error ? err.message : String(err),
+    });
+    uiState.mode = currentUser ? 'bound' : 'guest';
+    uiState.errorText = formatSyncError(err);
+    renderSyncCardUI();
+    notifyToast(uiState.errorText);
+    return { handled: true, ok: false, code: String((err && err.code) || '') };
+  } finally {
+    interactiveSignInInFlight = false;
+  }
+}
+
 async function bootstrapAuthSession() {
   if (!isFirebaseConfigured() || !isOnline()) return;
 
-  let hasRedirectPending = false;
+  // 1. Prioritize same-origin Google OIDC hash callback (works cleanly in iOS Standalone PWA without 3P cookies/iframe)
+  const oidcResult = await handleOidcHashCallbackIfPresent();
+  if (oidcResult && oidcResult.handled) return;
+
+  // 2. Check legacy redirect flag (from older v34-v38 cached sessions)
+  let hasLegacyRedirectPending = false;
   try {
-    hasRedirectPending = !!sessionStorage.getItem(KEYS.REDIRECT_PENDING);
+    hasLegacyRedirectPending = !!sessionStorage.getItem(KEYS.REDIRECT_PENDING);
   } catch (_) {}
 
-  if (hasRedirectPending) {
+  if (hasLegacyRedirectPending) {
     uiState.mode = 'loading';
     uiState.loadingText = '正在完成 Google 登入驗證…';
     renderSyncCardUI();
@@ -869,21 +1311,26 @@ async function bootstrapAuthSession() {
     const sdk = await ensureFirebaseReady();
     attachAuthListenerIfNeeded(sdk);
 
-    const res = await sdk.getRedirectResult(sdk.auth);
-    if (hasRedirectPending) {
-      try { sessionStorage.removeItem(KEYS.REDIRECT_PENDING); } catch (_) {}
-    }
-    if (res && res.user) {
-      currentUser = res.user;
-      await performCloudSync({ silent: false, showLoading: true });
-    } else if (hasRedirectPending && !sdk.auth.currentUser) {
-      uiState.mode = 'guest';
-      uiState.errorText = '無法完成跳轉登入（iOS 主畫面模式可能受瀏覽器 Cookie 限制），請以 Safari 開啟登入一次';
-      renderSyncCardUI();
+    if (hasLegacyRedirectPending && typeof sdk.getRedirectResult === 'function') {
+      const res = await sdk.getRedirectResult(sdk.auth);
+      clearLegacyRedirectPending();
+      if (res && res.user) {
+        currentUser = res.user;
+        await performCloudSync({ silent: false, showLoading: true });
+      } else if (!sdk.auth.currentUser) {
+        logAuthDiag('warn', 'legacy_redirect_empty_result');
+        uiState.mode = 'guest';
+        uiState.errorText = formatSyncError({ code: 'hk/legacy-redirect-isolated' });
+        renderSyncCardUI();
+      }
     }
   } catch (err) {
-    if (hasRedirectPending) {
-      try { sessionStorage.removeItem(KEYS.REDIRECT_PENDING); } catch (_) {}
+    logAuthDiag('warn', 'bootstrap_auth_error', {
+      code: String((err && err.code) || ''),
+      message: err instanceof Error ? err.message : String(err),
+    });
+    if (hasLegacyRedirectPending) {
+      clearLegacyRedirectPending();
       uiState.mode = currentUser ? 'bound' : 'guest';
       uiState.errorText = formatSyncError(err);
       renderSyncCardUI();
@@ -1014,10 +1461,33 @@ function wireSyncUiControls() {
   renderSyncCardUI();
 }
 
+function recoverStaleLoadingIfCancelled() {
+  if (!oidcRedirectInFlight) return;
+  if (typeof window !== 'undefined' && window.location && parseOidcHashFragment(window.location.hash || '')) {
+    handleOidcHashCallbackIfPresent();
+    return;
+  }
+  setTimeout(() => {
+    if (!oidcRedirectInFlight) return;
+    if (typeof window !== 'undefined' && window.location && parseOidcHashFragment(window.location.hash || '')) {
+      handleOidcHashCallbackIfPresent();
+      return;
+    }
+    oidcRedirectInFlight = false;
+    clearOidcPending();
+    if (uiState.mode === 'loading' && !syncInFlight && !activePopupInFlight) {
+      uiState.mode = currentUser ? 'bound' : 'guest';
+      renderSyncCardUI();
+      logAuthDiag('info', 'oidc_redirect_cancelled_return');
+    }
+  }, 600);
+}
+
 // ==================== 11. PUBLIC HOOK & EVENT LISTENERS ====================
 const api = {
   provider: 'firebase-google',
   isConfigured: () => isFirebaseConfigured(),
+  preload: preloadFirebase,
   bindGoogle,
   syncNow,
   signOut: signOutGoogle,
@@ -1027,6 +1497,7 @@ const api = {
     return Object.assign({}, uiState, {
       uid: currentUser ? currentUser.uid : (syncMeta.cachedAccount && syncMeta.cachedAccount.uid) || null,
       configured: isFirebaseConfigured(),
+      sdkReady: !!fb,
     });
   },
   getLinkedClientIds() {
@@ -1038,9 +1509,29 @@ const api = {
     mergeProfileSection,
     mergePrefsSection,
     enforceFirestorePayloadLimit,
+    getCanonicalOidcRedirectUri,
+    canUseSameOriginOidc,
+    buildGoogleOidcAuthUrl,
+    parseOidcHashFragment,
+    decodeJwtPayload,
+    validateOidcCallback,
+    formatSyncError,
+    handleOidcHashCallbackIfPresent,
     setUiState(patch) {
       Object.assign(uiState, patch || {});
       renderSyncCardUI();
+    },
+    setRuntimeForTest(mockSdk) {
+      fb = mockSdk || null;
+      fbInitPromise = null;
+      authListenerAttached = false;
+      activePopupInFlight = false;
+      interactiveSignInInFlight = false;
+      oidcRedirectInFlight = false;
+      currentUser = null;
+      uiState.mode = 'guest';
+      uiState.syncing = false;
+      uiState.errorText = '';
     },
   },
 };
@@ -1073,13 +1564,25 @@ if (typeof window !== 'undefined') {
     }
   });
 
+  window.addEventListener('pageshow', () => {
+    recoverStaleLoadingIfCancelled();
+  });
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        recoverStaleLoadingIfCancelled();
+      }
+    });
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', wireSyncUiControls);
   } else {
     wireSyncUiControls();
   }
 
-  // Kick off background auth restore & redirect completion without blocking page render
+  // Kick off background auth restore & OIDC/redirect completion without blocking page render
   bootstrapAuthSession();
 }
 
